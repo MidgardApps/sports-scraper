@@ -65,7 +65,7 @@ def test_lock_and_run_once(session: Session, settings: Settings) -> None:
         stop: Callable[[], bool],
     ) -> None:
         """Fake serve."""
-        _ = (settings.api_key, sleep, stop)
+        _ = (settings.environment, sleep, stop)
 
     worker.serve = fake_serve
     main()

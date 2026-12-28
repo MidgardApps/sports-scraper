@@ -38,9 +38,7 @@ def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refused: set[str]) 
         return _RawResponse(200, httpx.Headers(), b"ok")
 
     monkeypatch.setattr(SafeClient, "_exchange", exchange)
-    settings = Settings(
-        api_key="test-api-key-0123456789", http_delay_seconds=0.0, cache_dir=tmp_path
-    )
+    settings = Settings(http_delay_seconds=0.0, cache_dir=tmp_path)
     client = SafeClient(settings, resolver=lambda _host: _FOUND)
     try:
         assert client.fetch("https://example.test/race").body == b"ok"

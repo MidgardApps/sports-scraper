@@ -8,6 +8,7 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client, _event
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from sports_api.models import SyncJob
 from sports_api.queries import decode_cursor, encode_cursor
@@ -21,12 +22,12 @@ def test_admin_sync_auth_and_queue(session: Session, settings: Settings) -> None
     denied = call(
         client, "POST", "/api/v1/admin/sync", body={"kind": "events", "source_id": "atrp"}
     )
-    assert denied.status_code in {401, 422}
+    assert denied.status_code == 403
     rejected = call(
         client,
         "POST",
         "/api/v1/admin/sync",
-        headers={"X-API-Key": "nope"},
+        headers={"Authorization": "Bearer nope"},
         body={"kind": "events", "source_id": "atrp"},
     )
     assert rejected.status_code == 401
@@ -34,7 +35,7 @@ def test_admin_sync_auth_and_queue(session: Session, settings: Settings) -> None
         client,
         "POST",
         "/api/v1/admin/sync",
-        headers={"X-API-Key": settings.api_key},
+        headers=OPERATOR,
         body={"kind": "events", "source_id": "atrp"},
     )
     assert job.status_code == 202
@@ -57,7 +58,7 @@ def test_a_job_that_cannot_run_is_refused(
         _client(settings),
         "POST",
         "/api/v1/admin/sync",
-        headers={"X-API-Key": settings.api_key},
+        headers=OPERATOR,
         body={"kind": kind, "source_id": source},
     )
     assert answer.status_code == 400

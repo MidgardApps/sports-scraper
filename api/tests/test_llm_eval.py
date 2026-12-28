@@ -18,7 +18,6 @@ from sports_api.pipeline import upsert_event
 def _llm_settings(*, model: str = "gpt-test", budget: int = 10) -> Settings:
     """Build test settings with server-side LLM options."""
     return Settings(
-        api_key="test-api-key-0123456789",
         llm_default_base_url="https://llm.example.test/v1",
         llm_default_model=model,
         llm_default_api_key=SecretStr("secret-llm-key"),
@@ -125,7 +124,7 @@ def test_daily_budget_and_rules_only_fallback(session: Session) -> None:
     assert granted == [True, False, True]
     event = upsert_event(session, _draft("atrp"))
     session.commit()
-    no_llm = Settings(api_key="test-api-key-0123456789")
+    no_llm = Settings()
     body = b"<html><body><p>Equipamento obrigatorio: frontal e apito.</p></body></html>"
     assert read_into(session, event, "https://example.test/p", body, no_llm) is True
     assert event.extracted_by_model == "rules" and "frontal" in event.mandatory_gear_summary

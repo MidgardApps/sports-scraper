@@ -29,7 +29,6 @@ from sports_api.pipeline import open_run, upsert_event
 def _cfg(*, budget: int = 5) -> Settings:
     """Build LLM-enabled settings."""
     return Settings(
-        api_key="test-api-key-0123456789",
         llm_default_base_url="https://llm.example.test/v1",
         llm_default_model="gpt-test",
         llm_default_api_key=SecretStr("secret"),
@@ -161,7 +160,7 @@ def test_workerenrich_event_fetches_regulamento(session: Session) -> None:
         _ok_fetch,
         datetime(2026, 6, 1, tzinfo=UTC),
         open_run(session, "atrp"),
-        Settings(api_key="test-api-key-0123456789"),
+        Settings(),
     )
     enrich_event(crawl, event, FetchResult("https://example.test/p", 200, body, "", False))
     assert "manta" in event.mandatory_gear_summary

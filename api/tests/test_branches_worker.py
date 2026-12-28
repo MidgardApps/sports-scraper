@@ -41,7 +41,7 @@ def test_worker_edges(session: Session, settings: Settings) -> None:
     session.add(SyncJob(kind="events", source_id="atrp", status="queued"))
     session.commit()
     assert process_queue(session, registry, boom, datetime.now(UTC)) == 1
-    empty = Settings(database_url="", api_key=settings.api_key, http_delay_seconds=0)
+    empty = Settings(database_url="", http_delay_seconds=0)
     assert run_once(session, empty, lambda url: FetchResult(url, 200, b"", "", False)) == 0
 
 
@@ -76,7 +76,7 @@ def test_results_job_skips_the_fetch(session: Session) -> None:
 
 def test_bad_pdf_and_app_attribute(settings: Settings) -> None:
     """Reject a truncated PDF and load the ASGI app attribute."""
-    _ = settings.api_key
+    _ = settings
     with pytest.raises(PdfRejectedError):
         extract_pdf_text(b"%PDF-1.4 not a real document")
     assert load_attr("app") is not None

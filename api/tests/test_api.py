@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from readjson import read_model
 from sqlalchemy.orm import Session
 
+from accesskit import READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
@@ -23,7 +24,7 @@ from sports_api.textutil import normalize_name, slug_for
 def _client(settings: Settings) -> TestClient:
     """Client."""
     engine = make_engine(settings)
-    return TestClient(create_app(settings, make_session_factory(engine)))
+    return TestClient(create_app(settings, make_session_factory(engine)), headers=READER)
 
 
 def _event(session: Session, name: str = "Trail Ficticio", region: str = "mainland") -> Event:

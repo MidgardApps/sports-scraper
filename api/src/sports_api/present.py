@@ -1,6 +1,5 @@
 """Response shaping and request filters for the HTTP API."""
 
-import hmac
 import uuid
 from datetime import UTC, date, datetime, time
 from typing import Annotated
@@ -21,7 +20,6 @@ from sports_api.models import (
 from sports_api.phases import offered
 from sports_api.present_links import ics_path, series_labels, source_labels
 from sports_api.queries import EventFilters
-from sports_api.runtime import current_settings
 from sports_api.schemas import (
     DistanceOut,
     EventDetailOut,
@@ -158,13 +156,6 @@ def _choices(values: list[str] | str | None) -> tuple[str, ...]:
     if isinstance(values, str):
         return (values,)
     return tuple(item for item in values if item)
-
-
-def _require_key(presented: str) -> None:
-    """Require key."""
-    expected = current_settings().api_key
-    if not hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8")):
-        raise ApiError(401, "unauthorized", "API key was rejected")
 
 
 def _event_or_404(session: Session, event_id: str) -> Event:

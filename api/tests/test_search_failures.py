@@ -70,7 +70,7 @@ def test_no_answer_and_a_huge_answer(service: Callable[[httpx.Request], httpx.Re
 
 def test_the_settings_choose_the_provider() -> None:
     """No key means no provider, and the key never shows in the settings."""
-    base = Settings(api_key="test-api-key-0123456789")
+    base = Settings()
     assert search_provider(base) is None
     keyed = base.model_copy(update={"search_api_key": SecretStr(KEY)})
     assert isinstance(search_provider(keyed), TavilySearch)

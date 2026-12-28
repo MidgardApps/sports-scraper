@@ -4,6 +4,7 @@ from callapi import call
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 
 
@@ -22,10 +23,10 @@ def test_public_and_private_answers_carry_the_headers(session: Session, settings
     assert {name: public.headers.get(name) for name in expected} == expected
     assert "geolocation=()" in public.headers["permissions-policy"]
     assert "cache-control" not in public.headers
-    private = call(client, "GET", "/api/v1/admin/runs", headers={"X-API-Key": settings.api_key})
+    private = call(client, "GET", "/api/v1/admin/runs", headers=OPERATOR)
     assert private.headers["cache-control"] == "no-store"
     refused = call(client, "GET", "/api/v1/admin/runs")
-    assert refused.status_code == 401
+    assert refused.status_code == 403
     assert refused.headers["x-content-type-options"] == "nosniff"
 
 

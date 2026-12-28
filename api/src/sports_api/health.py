@@ -1,6 +1,7 @@
 """Health totals for the explorer."""
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from sports_api.models import Event, ScrapeRun, SyncJob
@@ -37,12 +38,25 @@ def health_report(session: Session) -> HealthOut:
     )
 
 
+def reachable(session: Session) -> HealthOut:
+    """Say only that the database answers.
+
+    Args:
+        session: Open database session.
+
+    Returns:
+        A payload without facts about the catalog.
+    """
+    session.execute(select(1))
+    return HealthOut(database="ok", adapters={})
+
+
 def _latest_success(session: Session) -> dict[str, ScrapeRun]:
     """Return the newest successful run per source using PostgreSQL DISTINCT ON."""
     stmt = (
         select(ScrapeRun)
         .where(ScrapeRun.status == "success")
-        .distinct(ScrapeRun.source_id)
+        .ext(distinct_on(ScrapeRun.source_id))
         .order_by(ScrapeRun.source_id, ScrapeRun.finished_at.desc().nullslast())
     )
     return {run.source_id: run for run in session.scalars(stmt).all()}

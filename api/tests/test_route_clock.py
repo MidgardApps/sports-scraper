@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from test_api import _event
 
+from accesskit import OPERATOR, READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
@@ -15,7 +16,7 @@ from sports_api.db import make_engine, make_session_factory
 def _app(settings: Settings, moment: datetime) -> TestClient:
     """Return an app whose clock stands still."""
     factory = make_session_factory(make_engine(settings))
-    return TestClient(create_app(settings, factory, clock=lambda: moment))
+    return TestClient(create_app(settings, factory, clock=lambda: moment), headers=READER)
 
 
 def test_a_fixed_clock_decides_what_is_upcoming(session: Session, settings: Settings) -> None:
@@ -24,7 +25,7 @@ def test_a_fixed_clock_decides_what_is_upcoming(session: Session, settings: Sett
     for row in list(event.distances):
         session.delete(row)
     session.commit()
-    headers = {"X-API-Key": settings.api_key}
+    headers = OPERATOR
     before = _app(settings, datetime(2026, 6, 1, tzinfo=UTC))
     after = _app(settings, datetime(2030, 1, 1, tzinfo=UTC))
     assert len(items_of(call(before, "GET", "/api/v1/admin/review", headers=headers))) == 1

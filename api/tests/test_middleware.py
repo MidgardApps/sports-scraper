@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
 
+from accesskit import READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.middleware import MAX_BODY, BodyLimit, Unhandled
@@ -18,7 +19,9 @@ _ROW = "Maria Exemplo, 912 345 678"
 
 def _client(settings: Settings, session: Session) -> TestClient:
     """Return a client that sees an error as the outside does."""
-    return TestClient(create_app(settings, lambda: session), raise_server_exceptions=False)
+    return TestClient(
+        create_app(settings, lambda: session), headers=READER, raise_server_exceptions=False
+    )
 
 
 def _too_large(client: TestClient, path: str, size: int) -> bool:

@@ -100,7 +100,7 @@ def test_the_model_fills_a_gap_that_the_page_confirms(session: Session, tmp_path
         _read(session, tmp_path, GAP, transport=past)
     assert caught.value.code == "no_race"
     with pytest.raises(ApiError):
-        _read(session, tmp_path, GAP, Settings(api_key="test-api-key-0123456789"))
+        _read(session, tmp_path, GAP, Settings())
 
 
 def test_a_page_without_a_town_still_fills_the_rest(session: Session, tmp_path: Path) -> None:
@@ -108,7 +108,7 @@ def test_a_page_without_a_town_still_fills_the_rest(session: Session, tmp_path: 
 
     The model must still name a town, as it must for discovery.
     """
-    out = _read(session, tmp_path, TOWNLESS, Settings(api_key="test-api-key-0123456789"))
+    out = _read(session, tmp_path, TOWNLESS, Settings())
     assert (out.name, out.start_date, out.read_by) == (
         "Grande Corrida de Ano Novo",
         date(2027, 3, 1),

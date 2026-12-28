@@ -19,7 +19,6 @@ from sports_api.httpclient import (
 def _settings(tmp_path: Path) -> Settings:
     """Settings."""
     return Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=0,
         cache_dir=tmp_path,
         body_limit_bytes=20_000,

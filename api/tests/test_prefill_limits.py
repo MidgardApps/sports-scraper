@@ -22,7 +22,6 @@ from sports_api.submission_prefill import prefill_submission
 from test_prefill import GAP, TODAY, URL, WRITTEN
 
 SETTINGS = Settings(
-    api_key="test-api-key-0123456789",
     llm_default_base_url="https://llm.example.test/v1",
     llm_default_model="gpt-test",
     llm_default_api_key=SecretStr("secret"),

@@ -6,6 +6,7 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from sports_api.schema_edit_out import CapabilitiesOut, EventEditOut
 
@@ -14,16 +15,16 @@ BASE = "/api/v1/admin/events"
 
 def _key(settings: Settings) -> dict[str, str]:
     """Return the operator header."""
-    return {"X-API-Key": settings.api_key}
+    return OPERATOR
 
 
-def test_every_route_needs_the_key(session: Session, settings: Settings) -> None:
+def test_every_route_needs_an_operator(session: Session, settings: Settings) -> None:
     """Without the operator key nothing is shown, changed, or analysed."""
     url, client = f"{BASE}/{crawled(session).slug}", _client(settings)
-    assert call(client, "GET", url).status_code == 401
-    assert call(client, "PATCH", url, body={}).status_code == 401
-    assert call(client, "POST", f"{url}/analysis").status_code == 401
-    assert call(client, "GET", "/api/v1/admin/capabilities").status_code == 401
+    assert call(client, "GET", url).status_code == 403
+    assert call(client, "PATCH", url, body={}).status_code == 403
+    assert call(client, "POST", f"{url}/analysis").status_code == 403
+    assert call(client, "GET", "/api/v1/admin/capabilities").status_code == 403
 
 
 def test_without_a_model_there_is_no_analysis(session: Session, settings: Settings) -> None:

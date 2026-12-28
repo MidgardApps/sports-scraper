@@ -83,6 +83,8 @@ def test_a_command_is_needed(capsys: pytest.CaptureFixture[str]) -> None:
 def test_every_table_gets_a_row_and_no_check_refuses_it() -> None:
     """The seed fits the schema of this tree, so a new constraint cannot break it unseen."""
     with psycopg.connect(rows.address()) as connection:
+        # The callers of the tests before this one. The rollback brings them back.
+        connection.execute("DELETE FROM access_tokens")
         rows.seed(connection)
         found = rows.counts(connection)
         connection.rollback()

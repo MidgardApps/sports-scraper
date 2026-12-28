@@ -24,7 +24,7 @@ BODY: dict[str, BodyValue] = {
 def test_the_test_button_says_what_happened(session: Session) -> None:
     """One call of the budget, and the reason when it fails."""
     with pytest.raises(ApiError) as off:
-        try_model(session, Settings(api_key="test-api-key-0123456789ab"), "worker")
+        try_model(session, Settings(), "worker")
     assert off.value.code == "model_off"
     good = try_model(
         session, llm_settings(), "worker", FakeService(chat({"town": "Faro"})).transport

@@ -60,11 +60,11 @@ def test_a_policy_expires_with_the_clock() -> None:
 
 def test_shared_clients_are_few_and_the_same_for_the_same_settings() -> None:
     """The ninth set of settings pushes the first client out, which is closed."""
-    first_settings = Settings(api_key="test-api-key-0123456789", http_delay_seconds=0.5)
+    first_settings = Settings(http_delay_seconds=0.5)
     first = shared_client(first_settings)
     assert shared_client(first_settings) is first
     for index in range(1, 10):
-        shared_client(Settings(api_key="test-api-key-0123456789", http_delay_seconds=0.5 + index))
+        shared_client(Settings(http_delay_seconds=0.5 + index))
     assert shared_client(first_settings) is not first
 
 

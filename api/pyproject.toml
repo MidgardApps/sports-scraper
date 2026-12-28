@@ -1,6 +1,6 @@
 [project]
 name = "sports-api"
-version = "1.10.0"
+version = "2.0.0"
 description = "Portugal running and trail-running calendar API."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -22,6 +22,7 @@ dependencies = [
   "uvicorn>=0.34",
   "defusedxml>=0.7.1",
   "cryptography>=46",
+  "pyjwt>=2.10",
 ]
 
 [project.optional-dependencies]

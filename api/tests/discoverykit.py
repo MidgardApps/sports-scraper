@@ -14,7 +14,7 @@ from sports_api.pipeline import upsert_event
 from sports_api.search_provider import SearchProvider
 
 NOW = datetime(2027, 1, 10, 8, 0, tzinfo=UTC)
-PLAIN = Settings(api_key="test-api-key-0123456789")
+PLAIN = Settings()
 CLUB = "https://clube.example.pt/"
 RACE = f"{CLUB}provas/trail-de-faro-2027"
 TRAIL = """<h1>Trail de Faro 2027</h1><p>Data: 14 de março de 2027</p>
