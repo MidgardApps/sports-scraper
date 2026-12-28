@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
+# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish web-lint web-build web-handoff web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -290,7 +290,9 @@ ran browser
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped image-guard "runs only on a Dependabot pull request"
+skipped api-handoff "pushes the image for the scan, which needs the registry. The scan runs above"
 skipped api-publish "pushes and signs the image, which needs the registry and a tag"
+skipped web-handoff "pushes the image for the scan, which needs the registry. The scan runs above"
 skipped web-publish "pushes and signs the image, which needs the registry and a tag"
 skipped dependency-review "needs the pull request diff from the GitHub API"
 skipped codeql "needs the code scanning upload"

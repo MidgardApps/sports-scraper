@@ -1,6 +1,6 @@
 [project]
 name = "sports-api"
-version = "2.2.0"
+version = "2.2.1"
 description = "Portugal running and trail-running calendar API."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -162,7 +162,7 @@ check-yield-types = false
 
 [tool.mutmut]
 source_paths = ["src/sports_api/textutil.py", "src/sports_api/gazetteer.py", "src/sports_api/prose.py"]
-also_copy = ["alembic", "alembic.ini", "src", "scripts"]
+also_copy = ["alembic", "alembic.ini", "src", "scripts", "openapi.json", "dev"]
 pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cacheprovider"]
 
 [tool.deptry]

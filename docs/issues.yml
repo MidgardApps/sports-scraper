@@ -3217,3 +3217,29 @@ milestones:
             instructions:
               files: [api/src/sports_api/schema_layouts.py, api/src/sports_api/app.py, scripts/check-login.py]
             verification: [sh scripts/check-ci-local.sh]
+
+      - id: RACE-065
+        status: open
+        title: Move the project to the organisation MidgardApps
+        overview:
+          problem: >-
+            The apps are published for other people from a personal account, next to private work. A second
+            maintainer cannot get rights for one project without rights for the account.
+          goal: Code, images, and links have one public home, and the shared workflows stay where they are.
+        decision: >-
+          In the context of apps that are published for others, facing a personal account that mixes them with
+          private work, we decided to move the repository to MidgardApps and to keep the shared workflows of
+          pirlruc, to achieve one public home with its own rights, accepting a token that reads the private
+          CI images of the old owner.
+        acceptance_criteria:
+          - No link or image name of this repository points to the old owner, except in the changelog and the backlog
+          - Every check of a pull request passes in the new organisation
+          - The images of the first release there can be pulled without a login, and their signature is checked
+        guardrail_refs: [SC-SIGN-004, CI-034, DOCKER-SEC-001]
+        tasks:
+          - id: RACE-065-T1
+            status: open
+            title: Change links, image names, and the access to the CI images, and release 2.2.1
+            instructions:
+              files: [docker-compose.prod.yml, .github/workflows/ci.yml, .github/workflows/images.yml, .github/workflows/release.yml, .github/workflows/rescan.yml, web/src/source.ts]
+            verification: [sh scripts/check-ci-local.sh, gh attestation verify]

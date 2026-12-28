@@ -53,4 +53,13 @@ require .github/workflows/release.yml "attach_sbom: true"
 require .github/workflows/release.yml "sign: false"
 require .github/workflows/rescan.yml "container-published-rescan.yml@${CONTAINER}"
 require .github/workflows/rescan.yml "common-deviation-reminder.yml@${COMMON}"
+# DOCKER-SEC-001: every job that builds an image scans it too.
+for file in .github/workflows/images.yml .github/workflows/release.yml; do
+	builds="$(grep -c 'container-build.yml@' "${file}" || true)"
+	scans="$(grep -cE '^      scan_local: true$|container-scan.yml@' "${file}" || true)"
+	if [ "${builds}" != "${scans}" ]; then
+		echo "${file} builds ${builds} images and scans ${scans}" >&2
+		exit 1
+	fi
+done
 echo "workflow callers ok"

@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Do not open a public issue for a vulnerability. Report it privately with GitHub private vulnerability reporting:
-<https://github.com/pirlruc/sports-scraper/security/advisories/new>. Describe the affected component and how to reproduce
+<https://github.com/MidgardApps/sports-scraper/security/advisories/new>. Describe the affected component and how to reproduce
 the problem. Do not put a secret or personal data in the report.
 
 ## Disclosure timeline

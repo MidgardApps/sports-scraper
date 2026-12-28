@@ -103,7 +103,8 @@ def test_resume_cursor_is_set_on_every_page(session: Session, settings: Settings
 def test_a_rolled_back_savepoint_stamps_nothing(session: Session) -> None:
     """The trigger waits for the commit and does not see a row that was rolled back."""
     first, _second = two_events(session)
-    before = cell(session, "SELECT last_value FROM event_feed_seq")
+    # A sequence that nobody used yet shows its first number before and after the first use.
+    before = cell(session, "SELECT nextval('event_feed_seq')")
     with session.begin_nested() as savepoint:
         session.add(change(first, "date_changed"))
         session.flush()
