@@ -8,7 +8,7 @@ from dataclasses import replace
 from sports_api.adapters import DistanceDraft, EventDraft
 from sports_api.models import Event, EventSource
 from sports_api.pipeline_windows import effective_windows
-from sports_api.textutil import normalize_name
+from sports_api.textutil import field_of, normalize_name
 
 METRICS = (
     "elevation_gain_m",
@@ -72,8 +72,8 @@ def _key(item: DistanceDraft) -> str:
 
 def _facts(item: DistanceDraft) -> Facts:
     """Return the stated values of a distance as text."""
-    values = {name: getattr(item, name) for name in (*METRICS, *_TEXTS, "start_datetime")}
-    facts = {name: str(value) for name, value in values.items() if value not in (None, "")}
+    values = {name: field_of(item, name) for name in (*METRICS, *_TEXTS, "start_datetime")}
+    facts: Facts = {name: str(value) for name, value in values.items() if value not in (None, "")}
     if item.surface_type != "mixed":
         facts["surface_type"] = item.surface_type
     for tier in effective_windows(item):

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import DistanceDraft, WindowDraft
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.textutil import field_of
 
 
 def effective_windows(item: DistanceDraft) -> list[WindowDraft]:
@@ -108,8 +109,8 @@ def _update_window(window: EnrollmentWindow, tier: WindowDraft, *, repeats: bool
         window.closes_at = tier.closes_at
         window.price_cents = tier.price_cents
     for name in ("federated_price_cents", "insurance_cents"):
-        value = getattr(tier, name)
-        if value is not None and not (repeats and getattr(window, name) is not None):
+        value = field_of(tier, name)
+        if value is not None and not (repeats and field_of(window, name) is not None):
             setattr(window, name, value)
 
 

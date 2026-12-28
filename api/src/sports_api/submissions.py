@@ -18,7 +18,7 @@ from sports_api.models import Event, EventSubmission
 from sports_api.pipeline import unique_event_slug
 from sports_api.present import ApiError
 from sports_api.schemas import SubmissionIn, SubmissionOut
-from sports_api.textutil import normalize_name, slug_for
+from sports_api.textutil import field_of, normalize_name, slug_for
 from sports_api.urls import require_http_url
 from sports_api.worker_lock import wait_for_the_worker
 
@@ -69,9 +69,9 @@ def _reject_pii_in_address(value: str, field_name: str) -> None:
 def _reject_personal_data(body: SubmissionIn) -> None:
     """Check every text and address of a submission."""
     for field in _FREE_TEXT:
-        _reject_pii(getattr(body, field), field)
+        _reject_pii(str(field_of(body, field)), field)
     for field in _URLS:
-        _reject_pii_in_address(getattr(body, field), field)
+        _reject_pii_in_address(str(field_of(body, field)), field)
 
 
 def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:

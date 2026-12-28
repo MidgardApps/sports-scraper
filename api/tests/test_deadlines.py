@@ -45,14 +45,15 @@ def test_a_late_reading_asks_no_model(
 def test_redirects_share_one_deadline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Each hop is quick, and all of them together are not."""
     asked: list[str] = []
-    clock = SimpleNamespace(now=100.0)
-    monkeypatch.setattr(httpclient, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    now = 100.0
+    monkeypatch.setattr(httpclient, "time", SimpleNamespace(monotonic=lambda: now))
 
     def answer(request: httpx.Request) -> httpx.Response:
+        nonlocal now
         if request.url.path in ("/robots.txt", "/.well-known/tdmrep.json"):
             return httpx.Response(404)
         asked.append(request.url.path)
-        clock.now += 0.1
+        now += 0.1
         return httpx.Response(302, headers={"location": f"/{len(asked)}"})
 
     client = _client(tmp_path, httpx.MockTransport(answer))
