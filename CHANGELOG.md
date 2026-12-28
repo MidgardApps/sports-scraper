@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
+### Added
+
+- People sign in at an OpenID Connect provider, and its groups make them readers or operators. `docker-compose.prod.yml` has Authelia for that and a Cloudflare tunnel, both in the profile `internet`, with `scripts/login-setup.sh` and `scripts/login-user.sh`. Operators need a second factor.
+- Tokens for programs and calendar links with a key of their own. They are stored as hashes and can be deleted, in `/ops/acessos`, in `/conta`, or with `python -m sports_api.tokens`.
+- The local stack has a small identity provider for development.
+- The off-site backup includes the login server.
+
+### Changed
+
+- **Breaking:** every route needs a login or a token, except the login and `/api/v1/health`, which tells a stranger only whether the database works.
+- **Breaking:** the code lists that can grow, such as the sources, the job kinds, and the rejection reasons, are plain strings with the known codes in the description. The event type, the region, and the status of a job and of a submission stay closed for 2.x. An unknown code shows as it is.
+- **Breaking:** `PUBLIC_URL` is required in the production file, and the containers of the proxy have fixed addresses (`WEB_ADDRESS`, `TUNNEL_ADDRESS`).
+- A subscribed calendar needs a new address, which "Subscrever" makes.
+
+### Removed
+
+- **Breaking:** the shared operator key: `API_KEY` and the header `X-API-Key`.
+- **Breaking:** the model variables from before 1.8.0, `LLM_*` and `LLM_ANALYSIS_*`. Rename them to `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`.
+
+### Security
+
+- The browser keeps the login in a cookie that no script can read, and a change from another site is refused.
+- A forwarded client address counts only from the web container and the tunnel, and no longer from every host of the proxy network.
+
 ## [1.10.0] - 2026-12-28
 
 ### Added
