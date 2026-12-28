@@ -77,7 +77,7 @@ To upgrade, make a backup, download the `release.env` of the new release over th
 
 ### Backup and restore
 
-`scripts/backup.sh` and `scripts/restore.sh` are the runbook, and two checks keep them honest: `scripts/check-backup.sh` checks that both name the same stores and cover every volume of the Compose files, and `scripts/restore-check.sh` restores a backup of the seeded stack into an empty one and compares the rows of every table. Their comments say what each one does. The catalog (`sports_pg`) is backed up as a logical dump. `sports_cache` holds downloaded pages and the worker heartbeat and is not backed up, because the worker fetches the pages again. Make a backup once a day and copy it off the VM, so at most one day is lost. A restore takes a few minutes.
+`scripts/backup.sh` and `scripts/restore.sh` are the runbook, and two checks keep them honest: `scripts/check-backup.sh` checks that both name the same stores and cover every volume of the Compose files, and `scripts/restore-check.sh` restores a backup of the seeded stack into an empty one and compares the rows of every table. Their comments say what each one does. The catalog (`sports_pg`) is backed up as a logical dump. `sports_cache` holds downloaded pages and the worker heartbeat and is not backed up, because the worker fetches the pages again. At most one day of the catalog may be lost (RPO 24 hours), and a restore on a new machine may take 4 hours (RTO); the restore itself takes a few minutes.
 
 ```bash
 sh scripts/backup.sh backups
@@ -88,6 +88,28 @@ docker compose -f docker-compose.prod.yml up -d --wait
 ```
 
 A restore must not disable triggers. The change feed relies on the triggers of the schema, and a restore with triggers off keeps the provisional feed values that the triggers would have replaced. `restore.sh` never passes `--disable-triggers`, and the check fails if a script does.
+
+#### Off-site copy
+
+`scripts/backup-offsite.sh` makes a backup, encrypts it together with `.env`, and stores it in a bucket with the S3 API. The VM can encrypt but not decrypt, and it cannot change a stored copy.
+
+1. Create a private bucket. Lock its objects for 30 days, and delete them after 35. Create a key for this bucket alone.
+2. On your own computer, create a key pair, and copy only the public half to `secrets/backup-public.asc` on the VM. Without the private half no backup opens, so keep it and its passphrase in two places.
+
+   ```bash
+   gpg --quick-generate-key "sports backup" default default never
+   gpg --armor --export "sports backup" > backup-public.asc
+   ```
+
+3. Create a check in a service that writes to you when a daily call does not come, such as Healthchecks.io.
+4. Copy `.env.backup.example` to `.env.backup` (mode 600) and fill it in. Run `sh scripts/backup-offsite.sh` once.
+5. Copy the two files of `deploy/` to `~/.config/systemd/user/`, then run `systemctl --user enable --now sports-backup.timer` and `sudo loginctl enable-linger "$USER"`.
+
+To restore, download a copy to your own computer, open it with `gpg --decrypt sports-<time>.tar.gpg | tar -xf -`, and send the dump and `env` to the machine. Do it once after the first start and then every three months, and write down the date.
+
+### Let another service on the machine read the calendar
+
+A Compose stack that joins the network `sports_catalog` reaches the API at `http://sports-api:8000`. The network leads nowhere else.
 
 ## License
 

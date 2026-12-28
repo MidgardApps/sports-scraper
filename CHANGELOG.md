@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The page of a race links its results. For two weeks after a race, the crawler reads its page again and keeps the link when the page has one. Lap2Go, Recorde Pessoal, and Portugal Running link them. Only the address is stored. The results themselves are never read.
+- `scripts/backup-offsite.sh` stores an encrypted backup in a bucket every night, and `deploy/` has its timer. A backup that fails is reported by the missing call to your monitoring service.
+- Another Compose stack on the same machine can read the calendar over the private network `sports_catalog`.
 - The deadlines page says when there are more phases than it can show.
 
 ### Changed

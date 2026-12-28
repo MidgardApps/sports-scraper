@@ -110,7 +110,13 @@ services:
       FORWARDED_ALLOW_IPS: *proxy_subnet
       SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
     # The outside network lets it download GPX tracks. The proxy network is the one of the web proxy.
-    networks: [database, outside, proxy]
+    # The catalog network is for another service of this machine that reads the calendar.
+    networks:
+      database:
+      outside:
+      proxy:
+      catalog:
+        aliases: [sports-api]
     depends_on:
       postgres:
         condition: service_healthy
@@ -195,6 +201,12 @@ networks:
     ipam:
       config:
         - subnet: *proxy_subnet
+
+  # Has a fixed name, so another stack can join it and call http://sports-api:8000. It leads nowhere
+  # else, and a forwarded address from it does not count.
+  catalog:
+    name: ${CATALOG_NETWORK:-sports_catalog}
+    internal: true
 
 volumes:
   sports_pg:

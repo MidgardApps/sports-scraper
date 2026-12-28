@@ -1,0 +1,11 @@
+[Unit]
+Description=Every night: encrypted off-site backup of sports-scraper
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+RandomizedDelaySec=10min
+# Runs after a start of the machine when it was off at that time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

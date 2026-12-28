@@ -1,0 +1,10 @@
+# A user unit: copy both files to ~/.config/systemd/user/. The stack is in ~/sports-scraper.
+[Unit]
+Description=Encrypted off-site backup of sports-scraper
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/sports-scraper
+Environment=COMPOSE_ENV_FILES=.env,release.env
+ExecStart=/bin/sh scripts/backup-offsite.sh
+TimeoutStartSec=30min
