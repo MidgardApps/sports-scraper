@@ -32,7 +32,7 @@ COPY --from=build --chown=10001:10001 /src/alembic.ini /opt/sports/alembic.ini
 FROM scratch
 LABEL org.opencontainers.image.title="sports-scraper" \
       org.opencontainers.image.source="https://github.com/pirlruc/sports-scraper" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY --from=runtime /lib /lib
 COPY --from=runtime /usr/lib /usr/lib
 COPY --from=runtime /usr/local /usr/local

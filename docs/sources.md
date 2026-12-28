@@ -6,7 +6,7 @@ listed below were audited on 2026-12-19 unless otherwise noted.
 
 ## Scope, License & Premises
 
-- **License:** `GPL-3.0-only` (kept to preserve copyleft; Tier 1B sources with
+- **License:** `AGPL-3.0-only` (kept to preserve copyleft; Tier 1B sources with
   non-commercial / no-redistribution restrictions remain disabled by default).
 - **Zero-PII premise:** Athlete names, registrant lists, start lists, and
   classified results are never scraped or stored (`SafeClient` blocks GDPR paths

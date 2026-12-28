@@ -55,7 +55,7 @@ jobs:
       blocking: true
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
       license_engine: spdx-deny
-      # SC-LIC-005: the org list plus the licenses that cannot join a GPL-3.0-only work. The
+      # SC-LIC-005: the org list plus the licenses that cannot join an AGPL-3.0-only work. The
       # match is a case-insensitive substring: "GPL-2.0-only" also names "LGPL-2.0-only".
       license_deny_list: '["AGPL-3.0","SSPL-1.0","BUSL-1.1","Commons-Clause","CC-BY-NC","GPL-2.0-only","CDDL-1.0","CDDL-1.1","EPL-1.0","MPL-1.1","BSD-4-Clause","CPL-1.0"]'
 

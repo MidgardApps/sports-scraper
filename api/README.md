@@ -2,7 +2,7 @@
 
 HTTP API and ingestion worker for the zero-PII Portugal running and trail running catalog.
 
-Copyright (C) 2026 pirlruc. SPDX-License-Identifier: GPL-3.0-only.
+Copyright (C) 2026 Nuno Monteiro (MidgardApps). SPDX-License-Identifier: AGPL-3.0-only.
 
 ```bash
 uv sync

@@ -31,11 +31,16 @@ jobs:
       typecheck_strict: true
       uv_workspace: false
       installable_app: true
+      # Every dependency, but this project only as a path: its own AGPL-3.0-only would match the deny list
+      # below, which is for third-party packages (SC-LIC-004). The gate cannot leave out a package by name yet.
+      app_install_command: >-
+        uv sync --all-groups --all-extras --no-install-project &&
+        echo "$PWD/src" >"$(.venv/bin/python -c 'import site; print(site.getsitepackages()[0])')/project.pth"
       working_directory: api
       python_version: "3.13"
       devops_repository: pirlruc/pydevops
       devops_ref: c062711dfefb96233b34f7ed4cd115f080213a96 # 4.1.0
-      # SC-LIC-005: the org list plus the licenses that cannot join a GPL-3.0-only work.
+      # SC-LIC-005: the org list plus the licenses that cannot join an AGPL-3.0-only work.
       # Substring match, case-insensitive: "GPL-2.0-only" also names "LGPL-2.0-only".
       license_deny_list: '["AGPL-3.0", "SSPL-1.0", "BUSL-1.1", "Commons-Clause", "CC-BY-NC", "GPL-2.0-only", "CDDL-1.0", "CDDL-1.1", "EPL-1.0", "MPL-1.1", "BSD-4-Clause", "CPL-1.0"]'
       test_compose_file: docker-compose.test.yml

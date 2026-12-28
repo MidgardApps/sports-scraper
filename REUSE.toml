@@ -1,29 +1,17 @@
 version = 1
 
-[[package]]
-name = "sports-scraper"
-SPDX-PackageName = "sports-scraper"
-license = "GPL-3.0-only"
-copyright = "Copyright (C) 2026 pirlruc"
+[[annotations]]
 path = "**"
+SPDX-FileCopyrightText = "2026 Nuno Monteiro (MidgardApps)"
+SPDX-License-Identifier = "AGPL-3.0-only"
 
-[[package]]
-name = "gpl-3.0"
-SPDX-PackageName = "GPL-3.0-only"
-license = "GPL-3.0-only"
-copyright = "Copyright (C) 2007 Free Software Foundation, Inc."
-path = "LICENSE"
+# CAOP 2025: the municipality centroids, the parish names, and the gazetteer that is made from them.
+[[annotations]]
+path = ["api/src/sports_api/data/concelhos.csv", "api/src/sports_api/data/freguesias.csv", "api/src/sports_api/data/gazetteer.json"]
+SPDX-FileCopyrightText = "Direção-Geral do Território"
+SPDX-License-Identifier = "CC-BY-4.0"
 
-[[package]]
-name = "caop-centroids"
-SPDX-PackageName = "CAOP 2025 municipality centroids"
-license = "CC-BY-4.0"
-copyright = "Copyright Direção-Geral do Território"
-path = "api/src/sports_api/data/concelhos.csv"
-
-[[package]]
-name = "caop-parishes"
-SPDX-PackageName = "CAOP 2025 parish names"
-license = "CC-BY-4.0"
-copyright = "Copyright Direção-Geral do Território"
-path = "api/src/sports_api/data/freguesias.csv"
+[[annotations]]
+path = "web/public/places/**"
+SPDX-FileCopyrightText = "The authors named in web/src/places/credits.json"
+SPDX-License-Identifier = "LicenseRef-Commons-photos"

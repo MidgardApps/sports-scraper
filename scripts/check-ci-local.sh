@@ -223,8 +223,14 @@ image_gates() {
 	done
 }
 
-echo "==> ops, api, web, and images, at the same time"
+# The licence of every file, and the licence gate of release.yml
+license_gates() {
+	sh scripts/check-licenses.sh
+}
+
+echo "==> ops, licences, api, web, and images, at the same time"
 start_part ops_and_release
+start_part license_gates
 start_part api_gates
 start_part web_gates
 start_part image_gates
@@ -232,7 +238,7 @@ finish_parts
 ran docs policy migration pins scaffold-verify threshold-drift backup
 ran version-preflight
 skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and the code scanning upload of a tag run"
+skipped supply-chain "needs the code scanning upload of a tag run. Its licence gate ran above"
 skipped release "needs contents: write on a tag"
 skipped release-digests "needs the published images and contents: write"
 skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"

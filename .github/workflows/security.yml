@@ -24,7 +24,7 @@ jobs:
     uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       # The action accepts SPDX ids only. Commons-Clause stays on python-quality. SC-LIC-005: the
-      # org list plus the licenses that cannot join a GPL-3.0-only work.
+      # org list plus the licenses that cannot join an AGPL-3.0-only work.
       fail_on_severity: high
       deny_licenses: AGPL-3.0-only,AGPL-3.0-or-later,SSPL-1.0,BUSL-1.1,CC-BY-NC-4.0,CC-BY-NC-SA-4.0,CC-BY-NC-ND-4.0,GPL-2.0-only,CDDL-1.0,CDDL-1.1,EPL-1.0,MPL-1.1,BSD-4-Clause,CPL-1.0
 

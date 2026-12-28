@@ -124,6 +124,7 @@ export const catalog = {
   circuitsByLine: "Circuitos (um por linha)",
   photoBy: "Foto",
   photoCredits: "Créditos das fotografias",
+  sourceCode: "Código-fonte (AGPL-3.0)",
   photoCreditsHelp:
     "As fotografias vêm do Wikimedia Commons, com licenças que permitem o seu uso. Foram recortadas e reduzidas. Mostram o concelho, e não o percurso da prova.",
   photoOriginal: "original",

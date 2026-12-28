@@ -9,6 +9,7 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from sports_api import __version__
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.invalid_request import invalid_request, unstorable_value
@@ -79,7 +80,9 @@ def create_app(
     is_open = settings.environment != "production"
     app = FastAPI(
         title="sports-scraper",
-        version="2.1.0",
+        version=__version__,
+        # The web proxy speaks http, so a redirect that drops a slash would leave HTTPS.
+        redirect_slashes=False,
         openapi_url="/api/v1/openapi.json" if is_open else None,
         docs_url="/api/v1/docs" if is_open else None,
         redoc_url=None,

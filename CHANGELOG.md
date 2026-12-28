@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-28
+
+### Added
+
+- Every page, also the one before the login, links the source code, as section 13 of the AGPL asks.
+- The README says what a machine in a separate network has to allow, and which paths need write access.
+
+### Changed
+
+- The licence is AGPL-3.0-only from this version on. Versions up to 2.1.0 stay under GPL-3.0-only. `REUSE.toml` now has the format that the REUSE tool reads, and names the licences of the CAOP data and of the photos.
+
+### Fixed
+
+- `POST /api/v1/results/layout` passes on only the codes of a fixed list, such as `M40` or `DNF`. Before, a bib such as `F12` or a club such as `ACB21` could reach the model. The request is the same, and other codes are left out.
+
+### Security
+
+- An address of the API with a slash too many gives 404. Before, it was redirected to the same address with `http`, because the web proxy speaks http to the API, and a program would have sent its token again without encryption.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added

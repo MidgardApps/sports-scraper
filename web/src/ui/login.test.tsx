@@ -29,6 +29,18 @@ test("nothing of the app shows without a login, which comes back to the page", a
   view.unmount();
 });
 
+test("the source code is linked before and after the login", async () => {
+  for (const api of [{ ...fakeApi(), me: nobody }, fakeApi()]) {
+    const view = await render("/", api);
+    assert.match(
+      attr(view, "footer-source", "href"),
+      /^https:\/\/github\.com\/.+\/sports-scraper$/,
+    );
+    assert.match(text(view, "footer-source"), /AGPL-3\.0/);
+    view.unmount();
+  }
+});
+
 test("a login that failed says why", async () => {
   for (const [outcome, note] of [
     ["failed", /não foi concluído/],
