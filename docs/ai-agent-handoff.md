@@ -151,7 +151,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Each stack on a machine needs its own `PROXY_SUBNET` and `WEB_ADDRESS`. In 10.213.77.0/24, the default is .0/28 and its tunnel .80; the local gate uses .16, the restore check .32 and .48, and the proxy check .64 and .96.
 - A production upgrade needs `release.env` from the release next to `.env`: `docker-compose.prod.yml` requires `SPORTS_VERSION` and both image digests. Take a backup with `scripts/backup.sh` and check it before upgrading.
 - `POST /api/v1/submissions/prefill` may spend the model budget. Every reader can call it, 5 times a minute.
-- `scripts/openapi-major.sh` turns the contract check into a report when the major version goes up (APP-HTTP-004), because the shared workflow has no exception for that.
+- `scripts/openapi-major.sh` finds a new major version (APP-HTTP-004). `openapi.yml` then compares the contract with itself, because the shared workflow has no exception, and a job with `blocking: false` still fails the required check.
 
 ## Browser storage
 

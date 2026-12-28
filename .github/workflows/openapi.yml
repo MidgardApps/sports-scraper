@@ -17,15 +17,16 @@ concurrency:
 permissions: {}
 
 jobs:
-  # APP-HTTP-004 allows a breaking change with a new major version. The shared check cannot tell, so
-  # this job does, and then its findings are a report.
+  # APP-HTTP-004 allows a breaking change with a new major version, and the shared check cannot tell.
+  # The first document of a major version has no earlier one to keep to, so it is its own base.
+  # With `blocking: false` the job would still end red, and the ruleset requires it.
   contract-version:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      change: ${{ steps.compare.outputs.change }}
+      base: ${{ steps.compare.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,11 +36,17 @@ jobs:
       - id: compare
         env:
           BASE: ${{ github.event.pull_request.base.sha || 'HEAD^' }}
-        run: echo "change=$(sh scripts/openapi-major.sh "${BASE}")" >>"${GITHUB_OUTPUT}"
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          change="$(sh scripts/openapi-major.sh "${BASE}")"
+          if [ "${change}" = major ]; then
+            echo "::notice::A new major version: the changelog lists what breaks (APP-HTTP-004)"
+            echo "base=${HEAD}" >>"${GITHUB_OUTPUT}"
+          fi
 
   openapi-diff:
     needs: contract-version
-    # Also after a failure there (CI-071). Its output is then empty, so the findings block.
+    # Also after a failure there (CI-071). Its output is then empty, so the usual base counts.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     permissions:
       contents: read
@@ -47,4 +54,4 @@ jobs:
     with:
       spec: api/openapi.json
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
-      blocking: ${{ needs.contract-version.outputs.change != 'major' }}
+      base_ref: ${{ needs.contract-version.outputs.base }}

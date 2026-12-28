@@ -175,7 +175,8 @@ api_gates() {
 		--output-format=json --exit-zero >"$REPORTS/pylint.json"
 	uv run interrogate src
 	uv run pydoclint .
-	uv run bandit -q -c pyproject.toml -r src
+	# Every folder, as in CI, also dev and scripts.
+	uv run bandit -q -c pyproject.toml -r .
 	uv run radon cc . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/cc.json"
 	uv run radon mi . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/mi.json"
 	python3 ../scripts/check-quality-density.py "$REPORTS"
