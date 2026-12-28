@@ -17,7 +17,29 @@ concurrency:
 permissions: {}
 
 jobs:
+  # APP-HTTP-004 allows a breaking change with a new major version. The shared check cannot tell, so
+  # this job does, and then its findings are a report.
+  contract-version:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      change: ${{ steps.compare.outputs.change }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+          fetch-depth: 0
+      - id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'HEAD^' }}
+        run: echo "change=$(sh scripts/openapi-major.sh "${BASE}")" >>"${GITHUB_OUTPUT}"
+
   openapi-diff:
+    needs: contract-version
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
@@ -25,4 +47,4 @@ jobs:
     with:
       spec: api/openapi.json
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
-      blocking: true
+      blocking: ${{ needs.contract-version.outputs.change != 'major' }}

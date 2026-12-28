@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
+# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -24,7 +24,7 @@ export CC_MAX
 # The gate has its own Compose project, ports, and volumes. It never touches a running stack.
 export COMPOSE_PROJECT_NAME=sports-gate
 export COMPOSE_DISABLE_ENV_FILE=1
-export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173 PROXY_SUBNET=10.213.77.16/28
+export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173 IDP_PORT=19100 PROXY_SUBNET=10.213.77.16/28 WEB_ADDRESS=10.213.77.26
 API_URL="http://127.0.0.1:$API_PORT"
 WEB_URL="http://127.0.0.1:$WEB_PORT"
 # The test database of api/docker-compose.test.yml.
@@ -136,11 +136,15 @@ echo "==> openapi breaking changes"
 base="$(git merge-base origin/main HEAD)"
 if git cat-file -e "$base:api/openapi.json" 2>/dev/null; then
 	git show "$base:api/openapi.json" >.cache/openapi-base.json
-	bash .cache/commondevops/scripts/openapi-diff.sh "$ROOT/.cache/openapi-base.json" "$ROOT/api/openapi.json"
+	change="$(sh scripts/openapi-major.sh "$base")"
+	if ! bash .cache/commondevops/scripts/openapi-diff.sh "$ROOT/.cache/openapi-base.json" "$ROOT/api/openapi.json"; then
+		test "$change" = major
+		echo "the breaking changes come with a new major version (APP-HTTP-004)"
+	fi
 else
 	echo "no document on the base commit"
 fi
-ran openapi-diff
+ran contract-version openapi-diff
 
 echo "==> the document is the one that the code writes"
 mkdir -p "$REPORTS"
@@ -266,7 +270,7 @@ sh scripts/check-forwarded.sh "$(docker compose ps -q api)" "$(docker compose ps
 echo "==> browser (node-e2e): Playwright and axe, from the pinned scripts and the pinned image"
 PLAYWRIGHT_IMAGE="$(workflow_value .github/workflows/web-ci.yml browser playwright_image)"
 AXE_PAGES="$(workflow_value .github/workflows/web-ci.yml browser axe_pages)"
-export PLAYWRIGHT_IMAGE AXE_PAGES WORKSPACE="$ROOT" GATES="$NODEDEVOPS/scripts" BASE_URL="$WEB_URL" PASS_ENV="WEB_URL API_KEY"
+export PLAYWRIGHT_IMAGE AXE_PAGES WORKSPACE="$ROOT" GATES="$NODEDEVOPS/scripts" BASE_URL="$WEB_URL" PASS_ENV="WEB_URL"
 export WEB_URL
 (
 	cd web
