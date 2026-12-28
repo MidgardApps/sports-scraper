@@ -26,7 +26,7 @@ async function prefill(view: View, url: string) {
 /** An API that keeps what it was sent, and fails while `state.fail` holds. */
 function recording() {
   const sent: SubmissionIn[] = [];
-  const state = { fail: false };
+  const state = { fail: false, code: "" };
   const api: Api = {
     ...fakeApi(),
     municipalities: async () => [
@@ -34,7 +34,7 @@ function recording() {
     ],
     createSubmission: async (body) => {
       if (state.fail) {
-        throw new Error("bad");
+        throw state.code ? new ApiProblem(state.code, 409) : new Error("bad");
       }
       sent.push(body);
       return fakeApi().createSubmission(body);
@@ -117,7 +117,14 @@ test("a submission that fails says so", async () => {
   await fill(view, "sub-district", "Lisboa", "change");
   await fill(view, "sub-official", "https://example.invalid");
   await send(view);
-  assert.ok(find(view, "sub-error"));
+  assert.match(text(view, "sub-error"), /Não foi possível enviar/);
+  state.code = "duplicate_event";
+  await send(view);
+  assert.match(text(view, "sub-error"), /já está no calendário/);
+  state.fail = false;
+  await send(view);
+  assert.equal(find(view, "sub-error"), null);
+  assert.ok(find(view, "sub-ok"));
   view.unmount();
 });
 

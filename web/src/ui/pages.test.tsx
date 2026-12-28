@@ -47,7 +47,7 @@ test("deadlines follow the filters and link to the race", async () => {
     ...fakeApi(),
     enrollments: async (query = {}) => {
       seen.push(query);
-      return [phase("a", -1, 3), phase("b", 4, 9), phase("c", -1, 30)];
+      return { rows: [phase("a", -1, 3), phase("b", 4, 9), phase("c", -1, 30)], isCut: false };
     },
   });
   assert.equal(seen[0]?.region, "madeira");
@@ -71,13 +71,21 @@ test("deadlines follow the filters and link to the race", async () => {
 });
 
 test("deadlines say when a list is empty and when they cannot load", async () => {
-  const { state, call } = flaky(async () => []);
+  const { state, call } = flaky(async () => ({ rows: [], isCut: false }));
   const view = await render("/prazos", { ...fakeApi(), enrollments: call });
   assert.ok(has(view, "deadlines-error"));
   state.broken = false;
   await click(view, "retry-button");
   assert.match(text(view, "closing-week-empty"), /Nenhuma inscrição fecha/);
   assert.ok(has(view, "opening-soon-empty"));
+  assert.ok(!has(view, "deadlines-cut"));
+  view.unmount();
+});
+
+test("deadlines say when there are more than the page reads", async () => {
+  const cut = async () => ({ rows: [phase("a", -1, 3)], isCut: true });
+  const view = await render("/prazos", { ...fakeApi(), enrollments: cut });
+  assert.match(text(view, "deadlines-cut"), /Há mais fases/);
   view.unmount();
 });
 

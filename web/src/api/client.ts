@@ -37,6 +37,12 @@ export interface EventPage {
 /** The API answered that there is nothing at this address. */
 export class NotFoundError extends Error {}
 
+/** The enrollment phases, and whether there are more than the page limit reads. */
+export interface Deadlines {
+  rows: EnrollmentRow[];
+  isCut: boolean;
+}
+
 /** A crawl is running, so the catalog cannot change now. */
 export class CatalogBusyError extends Error {}
 
@@ -118,7 +124,7 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async enrollments(query: EventQuery = {}): Promise<EnrollmentRow[]> {
+    async enrollments(query: EventQuery = {}): Promise<Deadlines> {
       const rows: EnrollmentRow[] = [];
       let cursor: string | undefined;
       for (let page = 0; page < DEADLINE_PAGES; page += 1) {
@@ -130,11 +136,14 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
         }
         rows.push(...data.items);
         if (!data.next_cursor) {
+          return { rows, isCut: false };
+        }
+        if (data.next_cursor === cursor) {
           break;
         }
         cursor = data.next_cursor;
       }
-      return rows;
+      return { rows, isCut: true };
     },
     async elevation(id: string): Promise<[number, number][]> {
       const { data, error } = await client.GET("/api/v1/distances/{distance_id}/elevation", {
@@ -377,9 +386,9 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     async createSubmission(body: SubmissionIn): Promise<SubmissionOut> {
-      const { data, error } = await client.POST("/api/v1/submissions", { body });
+      const { data, error, response } = await client.POST("/api/v1/submissions", { body });
       if (error || !data) {
-        throw new Error("createSubmission");
+        throw problem(error, response);
       }
       return data;
     },

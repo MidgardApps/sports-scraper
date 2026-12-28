@@ -35,7 +35,7 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
     placeholderData: keepPreviousData,
   });
   const groups = useMemo(
-    () => partitionEnrollments(mergeDistances(query.data ?? [])),
+    () => partitionEnrollments(mergeDistances(query.data?.rows ?? [])),
     [query.data],
   );
   const active = activeFilters(filters);
@@ -77,6 +77,11 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
       ) : null}
       {query.data ? (
         <>
+          {query.data.isCut ? (
+            <p data-testid="deadlines-cut" role="status" className="text-sm text-soft">
+              {t("deadlinesCut")}
+            </p>
+          ) : null}
           <Group
             testId="closing-week"
             title={t("closingWeek")}

@@ -25,5 +25,9 @@ const TEXTS = {
 /** Say what went wrong in a way that tells the operator what to do. */
 export function problemText(error: unknown): string {
   const code = error instanceof ApiProblem ? error.code : "";
+  // The proxy refuses a large file with a page of its own, which has no code.
+  if (error instanceof ApiProblem && error.status === 413) {
+    return t("problemPdf");
+  }
   return t(code in TEXTS ? TEXTS[code as keyof typeof TEXTS] : "problemOther");
 }

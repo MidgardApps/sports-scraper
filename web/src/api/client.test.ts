@@ -147,17 +147,41 @@ test("the deadlines follow every cursor", async () => {
       next_cursor: asked.length < 3 ? `c${asked.length}` : null,
     });
   });
+  const all = await paged.enrollments();
   assert.deepEqual(
-    (await paged.enrollments()).map((row) => row.id),
+    all.rows.map((row) => row.id),
     ["1", "2", "3"],
   );
+  assert.equal(all.isCut, false);
   assert.deepEqual(asked, [null, "c1", "c2"]);
+});
+
+test("the deadlines say when they stop before the end", async () => {
+  let asked = 0;
+  const next = (cursor: () => string) =>
+    createApi(BASE, async () => {
+      asked += 1;
+      return jsonResponse({ items: [{ id: String(asked) }], next_cursor: cursor() });
+    });
+  const long = await next(() => `c${asked}`).enrollments();
+  assert.deepEqual([long.rows.length, long.isCut], [20, true]);
+  asked = 0;
+  const stuck = await next(() => "same").enrollments();
+  assert.deepEqual([stuck.rows.length, stuck.isCut], [2, true]);
+});
+
+test("a refused submission keeps the reason", async () => {
+  const refusing = createApi(BASE, async () => jsonResponse({ code: "duplicate_event" }, 409));
+  await assert.rejects(
+    () => refusing.createSubmission(SUBMISSION),
+    (error) => error instanceof ApiProblem && error.code === "duplicate_event",
+  );
 });
 
 test("the public reads return what the API answered", async () => {
   const { api } = routed();
   assert.equal((await api.event("serra")).name, "Serra");
-  assert.deepEqual(await api.enrollments(), []);
+  assert.deepEqual(await api.enrollments(), { rows: [], isCut: false });
   assert.equal((await api.municipalities("si"))[0]?.name, "Sintra");
   assert.deepEqual(await api.elevation("d"), [
     [0, 10],
