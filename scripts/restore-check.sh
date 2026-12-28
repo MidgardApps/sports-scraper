@@ -10,13 +10,13 @@ cd "$ROOT"
 
 export COMPOSE_FILE=docker-compose.yml COMPOSE_DISABLE_ENV_FILE=1
 export POSTGRES_USER=sports POSTGRES_DB=sports POSTGRES_PASSWORD="${DR_PASSWORD:-unused}"
-export API_KEY=test-api-key-0123456789ab SEED_DEMO=1 SCHEDULE_ENABLED=false
+export SEED_DEMO=1 SCHEDULE_ENABLED=false
 
 # Each stack has its own project, ports, and proxy subnet, so neither meets a running local stack.
 use_stack() {
 	case "$1" in
-	source) export COMPOSE_PROJECT_NAME=sports-dr-source POSTGRES_PORT=15442 API_PORT=18010 PROXY_SUBNET=10.213.77.32/28 ;;
-	scratch) export COMPOSE_PROJECT_NAME=sports-dr-scratch POSTGRES_PORT=15443 API_PORT=18011 PROXY_SUBNET=10.213.77.48/28 ;;
+	source) export COMPOSE_PROJECT_NAME=sports-dr-source POSTGRES_PORT=15442 API_PORT=18010 PROXY_SUBNET=10.213.77.32/28 WEB_ADDRESS=10.213.77.42 ;;
+	scratch) export COMPOSE_PROJECT_NAME=sports-dr-scratch POSTGRES_PORT=15443 API_PORT=18011 PROXY_SUBNET=10.213.77.48/28 WEB_ADDRESS=10.213.77.58 ;;
 	*)
 		echo "restore-check: unknown stack: $1" >&2
 		exit 64

@@ -40,6 +40,22 @@ name="sports-$(date -u +%Y%m%dT%H%M%SZ).tar.gpg"
 sh scripts/backup.sh "$work/sports"
 # SETTINGS_KEY opens the model keys that the database holds, so the settings belong to the backup.
 cp "${ENV_FILE:-.env}" "$work/sports/env"
+# The people who can sign in, their second factors, and the secrets that open them. The copy of the
+# database comes from SQLite itself, because the login server may write at this moment.
+auth="${AUTH_DIR:-auth}"
+if [ -d "$auth" ]; then
+	mkdir "$work/sports/auth"
+	cp -R "$auth/secrets" "$auth/users.json" "$work/sports/auth/"
+	if [ -f "$auth/db.sqlite3" ]; then
+		python3 - "$auth/db.sqlite3" "$work/sports/auth/db.sqlite3" <<'PY'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as source, sqlite3.connect(sys.argv[2]) as copy:
+    source.backup(copy)
+PY
+	fi
+fi
 tar -C "$work" -cf "$work/sports.tar" sports
 gpg --homedir "$work/gnupg" --batch --quiet --trust-model always \
 	--recipient-file "$public_key" --output "$work/$name" --encrypt "$work/sports.tar"

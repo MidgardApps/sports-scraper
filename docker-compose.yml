@@ -3,8 +3,15 @@
 # bind mount, so no service needs an exception: the code is in the image and the state is in named
 # volumes. The only difference from production is restart: "no", so a crash shows in the logs.
 
-# PROXY_SUBNET moves the network when another stack or the host already uses it. Keep it small.
+# The web container has a fixed address in this network, because the API trusts that address alone.
+# PROXY_SUBNET and WEB_ADDRESS move both when another stack or the host already uses the range.
 x-proxy-subnet: &proxy_subnet ${PROXY_SUBNET:-10.213.77.0/28}
+x-web-address: &web_address ${WEB_ADDRESS:-10.213.77.10}
+
+# Only this file uses this word, and the provider it belongs to listens on this machine alone.
+x-login: &login
+  OIDC_CLIENT_ID: sports-scraper
+  OIDC_CLIENT_SECRET: local-development-only
 
 x-hardened: &hardened
   restart: "no"
@@ -20,23 +27,22 @@ x-hardened: &hardened
       max-file: "3"
 
 # The API and the worker read the same variables. An empty one falls back to LLM_DEFAULT_*.
-# The names inside, LLM_* and LLM_ANALYSIS_*, are the ones of before 1.8.0.
 x-llm: &llm
-  LLM_DEFAULT_PROVIDER: "${LLM_DEFAULT_PROVIDER:-${LLM_PROVIDER:-openai}}"
-  LLM_DEFAULT_BASE_URL: "${LLM_DEFAULT_BASE_URL:-${LLM_BASE_URL:-}}"
-  LLM_DEFAULT_MODEL: "${LLM_DEFAULT_MODEL:-${LLM_MODEL:-}}"
-  LLM_DEFAULT_API_KEY: "${LLM_DEFAULT_API_KEY:-${LLM_API_KEY:-}}"
-  LLM_DEFAULT_DAILY_BUDGET: "${LLM_DEFAULT_DAILY_BUDGET:-${LLM_DAILY_BUDGET:-100}}"
+  LLM_DEFAULT_PROVIDER: "${LLM_DEFAULT_PROVIDER:-openai}"
+  LLM_DEFAULT_BASE_URL: ${LLM_DEFAULT_BASE_URL:-}
+  LLM_DEFAULT_MODEL: ${LLM_DEFAULT_MODEL:-}
+  LLM_DEFAULT_API_KEY: ${LLM_DEFAULT_API_KEY:-}
+  LLM_DEFAULT_DAILY_BUDGET: "${LLM_DEFAULT_DAILY_BUDGET:-100}"
   LLM_WORKER_PROVIDER: ${LLM_WORKER_PROVIDER:-}
   LLM_WORKER_BASE_URL: ${LLM_WORKER_BASE_URL:-}
   LLM_WORKER_MODEL: ${LLM_WORKER_MODEL:-}
   LLM_WORKER_API_KEY: ${LLM_WORKER_API_KEY:-}
   LLM_WORKER_DAILY_BUDGET: ${LLM_WORKER_DAILY_BUDGET:-}
-  LLM_REGULAMENTO_PROVIDER: "${LLM_REGULAMENTO_PROVIDER:-${LLM_ANALYSIS_PROVIDER:-}}"
-  LLM_REGULAMENTO_BASE_URL: "${LLM_REGULAMENTO_BASE_URL:-${LLM_ANALYSIS_BASE_URL:-}}"
-  LLM_REGULAMENTO_MODEL: "${LLM_REGULAMENTO_MODEL:-${LLM_ANALYSIS_MODEL:-}}"
-  LLM_REGULAMENTO_API_KEY: "${LLM_REGULAMENTO_API_KEY:-${LLM_ANALYSIS_API_KEY:-}}"
-  LLM_REGULAMENTO_DAILY_BUDGET: "${LLM_REGULAMENTO_DAILY_BUDGET:-${LLM_ANALYSIS_DAILY_BUDGET:-}}"
+  LLM_REGULAMENTO_PROVIDER: ${LLM_REGULAMENTO_PROVIDER:-}
+  LLM_REGULAMENTO_BASE_URL: ${LLM_REGULAMENTO_BASE_URL:-}
+  LLM_REGULAMENTO_MODEL: ${LLM_REGULAMENTO_MODEL:-}
+  LLM_REGULAMENTO_API_KEY: ${LLM_REGULAMENTO_API_KEY:-}
+  LLM_REGULAMENTO_DAILY_BUDGET: ${LLM_REGULAMENTO_DAILY_BUDGET:-}
   LLM_PREFILL_PROVIDER: ${LLM_PREFILL_PROVIDER:-}
   LLM_PREFILL_BASE_URL: ${LLM_PREFILL_BASE_URL:-}
   LLM_PREFILL_MODEL: ${LLM_PREFILL_MODEL:-}
@@ -85,17 +91,19 @@ services:
     <<: *hardened
     build: ./api
     environment:
-      <<: *llm
+      <<: [*llm, *login]
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      API_KEY: ${API_KEY}
+      PUBLIC_URL: http://127.0.0.1:${WEB_PORT:-5173}
+      OIDC_ISSUER: http://127.0.0.1:${IDP_PORT:-9100}
+      OIDC_INTERNAL_URL: http://idp:9100
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       CORS_ORIGINS: http://127.0.0.1:${WEB_PORT:-5173}
       SEED_DEMO: "${SEED_DEMO:-0}"
-      # APP-HTTP-007: a forwarded client address counts only from the proxy network, which only the
-      # web container and the API join. The worker and the published port reach the API from
-      # another address, so a forged X-Forwarded-For is ignored. uvicorn reads this name.
-      FORWARDED_ALLOW_IPS: *proxy_subnet
+      # APP-HTTP-007: a forwarded client address counts only from the web container. Every other host
+      # reaches the API from another address, so a forged X-Forwarded-For is ignored. uvicorn reads
+      # this name.
+      FORWARDED_ALLOW_IPS: *web_address
       CACHE_DIR: /opt/sports/.cache
       # The analysis reads regulations from the same sites as the worker.
       SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
@@ -124,7 +132,6 @@ services:
     environment:
       <<: *llm
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      API_KEY: ${API_KEY}
       BIND_HOST: 127.0.0.1
       CACHE_DIR: /opt/sports/.cache
       HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"
@@ -158,8 +165,9 @@ services:
   web:
     <<: *hardened
     build: ./web
-    # Only the proxy network, so the web container reaches the API from an address that is trusted.
-    networks: [proxy]
+    networks:
+      proxy:
+        ipv4_address: *web_address
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
     depends_on:
@@ -176,8 +184,37 @@ services:
     tmpfs: ["/tmp:uid=10001,gid=10001,mode=1777"]
     mem_limit: 128m
 
+  # Signs in a reader or an operator with one click. The code is in this repository and in no image.
+  idp:
+    <<: *hardened
+    build: ./api
+    environment:
+      <<: *login
+      IDP_BIND: 0.0.0.0
+      IDP_PORT: "9100"
+      IDP_PUBLIC_URL: http://127.0.0.1:${IDP_PORT:-9100}
+    ports:
+      - "127.0.0.1:${IDP_PORT:-9100}:9100"
+    configs:
+      - source: idp
+        target: /opt/idp.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/jwks')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    command: ["python", "/opt/idp.py"]
+    tmpfs: [/tmp]
+    mem_limit: 128m
+
+configs:
+  idp:
+    file: ./api/dev/idp.py
+
 networks:
-  # Joined by web and api only. The subnet is known, so the API can trust it and nothing else.
+  # Joined by web and api only. The subnet is known, so the address of the web container is fixed.
   # It is not one of the default pools of Docker (172.17.0.0/16 to 172.31.0.0/16, 192.168.0.0/16).
   proxy:
     ipam:

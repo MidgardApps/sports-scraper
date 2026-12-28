@@ -1,11 +1,5 @@
-# .env.example sets API_KEY=change-me, which the API rejects. Smoke keeps that
-# file and overrides the key with the public test value. A smoke run must not
-# crawl real sites, so the schedule is off.
+# A smoke run must not crawl real sites, so the schedule is off.
 services:
-  api:
-    environment:
-      API_KEY: test-api-key-0123456789ab
   worker:
     environment:
-      API_KEY: test-api-key-0123456789ab
       SCHEDULE_ENABLED: "false"

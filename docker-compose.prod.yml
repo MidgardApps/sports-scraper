@@ -1,6 +1,6 @@
-# One machine, published images, no login yet. Only the web port is published, and only on the
-# loopback address, so the app is reached through an SSH tunnel. See the README.
-# Do not publish it further before RACE-037 (login) is done: every read is public.
+# One machine and published images. Only the web port is published, and only on the loopback address.
+# People reach the app through a Cloudflare tunnel: COMPOSE_PROFILES=internet starts the tunnel and
+# the login server. Without that profile, only programs with a token can read. See the README.
 #
 # Every image is pinned by digest (DOCKER-COMPOSE-001). The postgres digest is in this file. The
 # two images of the release are pinned by SPORTS_VERSION (the readable tag) and the digests
@@ -25,27 +25,28 @@ x-hardened: &hardened
 
 x-database-url: &database_url postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
 
-# PROXY_SUBNET moves the network when another stack or the host already uses it. Keep it small.
+# The web container has a fixed address in this network, because the API trusts that address alone.
+# PROXY_SUBNET and WEB_ADDRESS move both when another stack or the host already uses the range.
 x-proxy-subnet: &proxy_subnet ${PROXY_SUBNET:-10.213.77.0/28}
+x-web-address: &web_address ${WEB_ADDRESS:-10.213.77.10}
 
 # The API and the worker read the same variables. An empty one falls back to LLM_DEFAULT_*.
-# The names inside, LLM_* and LLM_ANALYSIS_*, are the ones of before 1.8.0.
 x-llm: &llm
-  LLM_DEFAULT_PROVIDER: "${LLM_DEFAULT_PROVIDER:-${LLM_PROVIDER:-openai}}"
-  LLM_DEFAULT_BASE_URL: "${LLM_DEFAULT_BASE_URL:-${LLM_BASE_URL:-}}"
-  LLM_DEFAULT_MODEL: "${LLM_DEFAULT_MODEL:-${LLM_MODEL:-}}"
-  LLM_DEFAULT_API_KEY: "${LLM_DEFAULT_API_KEY:-${LLM_API_KEY:-}}"
-  LLM_DEFAULT_DAILY_BUDGET: "${LLM_DEFAULT_DAILY_BUDGET:-${LLM_DAILY_BUDGET:-100}}"
+  LLM_DEFAULT_PROVIDER: "${LLM_DEFAULT_PROVIDER:-openai}"
+  LLM_DEFAULT_BASE_URL: ${LLM_DEFAULT_BASE_URL:-}
+  LLM_DEFAULT_MODEL: ${LLM_DEFAULT_MODEL:-}
+  LLM_DEFAULT_API_KEY: ${LLM_DEFAULT_API_KEY:-}
+  LLM_DEFAULT_DAILY_BUDGET: "${LLM_DEFAULT_DAILY_BUDGET:-100}"
   LLM_WORKER_PROVIDER: ${LLM_WORKER_PROVIDER:-}
   LLM_WORKER_BASE_URL: ${LLM_WORKER_BASE_URL:-}
   LLM_WORKER_MODEL: ${LLM_WORKER_MODEL:-}
   LLM_WORKER_API_KEY: ${LLM_WORKER_API_KEY:-}
   LLM_WORKER_DAILY_BUDGET: ${LLM_WORKER_DAILY_BUDGET:-}
-  LLM_REGULAMENTO_PROVIDER: "${LLM_REGULAMENTO_PROVIDER:-${LLM_ANALYSIS_PROVIDER:-}}"
-  LLM_REGULAMENTO_BASE_URL: "${LLM_REGULAMENTO_BASE_URL:-${LLM_ANALYSIS_BASE_URL:-}}"
-  LLM_REGULAMENTO_MODEL: "${LLM_REGULAMENTO_MODEL:-${LLM_ANALYSIS_MODEL:-}}"
-  LLM_REGULAMENTO_API_KEY: "${LLM_REGULAMENTO_API_KEY:-${LLM_ANALYSIS_API_KEY:-}}"
-  LLM_REGULAMENTO_DAILY_BUDGET: "${LLM_REGULAMENTO_DAILY_BUDGET:-${LLM_ANALYSIS_DAILY_BUDGET:-}}"
+  LLM_REGULAMENTO_PROVIDER: ${LLM_REGULAMENTO_PROVIDER:-}
+  LLM_REGULAMENTO_BASE_URL: ${LLM_REGULAMENTO_BASE_URL:-}
+  LLM_REGULAMENTO_MODEL: ${LLM_REGULAMENTO_MODEL:-}
+  LLM_REGULAMENTO_API_KEY: ${LLM_REGULAMENTO_API_KEY:-}
+  LLM_REGULAMENTO_DAILY_BUDGET: ${LLM_REGULAMENTO_DAILY_BUDGET:-}
   LLM_PREFILL_PROVIDER: ${LLM_PREFILL_PROVIDER:-}
   LLM_PREFILL_BASE_URL: ${LLM_PREFILL_BASE_URL:-}
   LLM_PREFILL_MODEL: ${LLM_PREFILL_MODEL:-}
@@ -99,15 +100,20 @@ services:
     environment:
       <<: *llm
       DATABASE_URL: *database_url
-      API_KEY: ${API_KEY:?}
+      # The address of the web app. Without HTTPS the API refuses to start.
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      # An empty issuer turns the login off. The calls to the login server stay on this machine.
+      OIDC_ISSUER: "${AUTH_HOST:+https://${AUTH_HOST}}"
+      OIDC_INTERNAL_URL: http://authelia:9091
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       # The browser reaches the API through the web container, so no other origin is needed.
       CORS_ORIGINS: ${CORS_ORIGINS:-}
-      # APP-HTTP-007: a forwarded client address counts only from the proxy network, which only the
-      # web container and the API join. The worker and the other services reach the API from
-      # another address, so a forged X-Forwarded-For from them is ignored. uvicorn reads this name.
-      FORWARDED_ALLOW_IPS: *proxy_subnet
+      # APP-HTTP-007: a request passes cloudflared and then the web app. Both have a fixed address, and
+      # the entry before theirs in X-Forwarded-For is the visitor, as Cloudflare saw it. Every other
+      # host reaches the API from another address, so its header is ignored. uvicorn reads this name.
+      FORWARDED_ALLOW_IPS: ${WEB_ADDRESS:-10.213.77.10},${TUNNEL_ADDRESS:-10.213.77.90}
       SCRAPER_PRIVATE_NONCOMMERCIAL: "${SCRAPER_PRIVATE_NONCOMMERCIAL:-false}"
     # The outside network lets it download GPX tracks. The proxy network is the one of the web proxy.
     # The catalog network is for another service of this machine that reads the calendar.
@@ -115,6 +121,7 @@ services:
       database:
       outside:
       proxy:
+      login:
       catalog:
         aliases: [sports-api]
     depends_on:
@@ -140,7 +147,6 @@ services:
     environment:
       <<: *llm
       DATABASE_URL: *database_url
-      API_KEY: ${API_KEY:?}
       HTTP_DELAY_SECONDS: "${HTTP_DELAY_SECONDS:-3}"
       SCHEDULE_ENABLED: "${SCHEDULE_ENABLED:-true}"
       SYNC_INTERVAL_HOURS: "${SYNC_INTERVAL_HOURS:-48}"
@@ -175,8 +181,10 @@ services:
     image: ghcr.io/pirlruc/sports-scraper-web:${SPORTS_VERSION:?}@${SPORTS_WEB_DIGEST:?}
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
-    # Only the proxy network, so the web container reaches the API from an address that is trusted.
-    networks: [proxy]
+    networks:
+      proxy:
+        ipv4_address: *web_address
+      tunnel:
     depends_on:
       api:
         condition: service_healthy
@@ -191,16 +199,102 @@ services:
     tmpfs: ["/tmp:uid=10001,gid=10001,mode=1777"]
     mem_limit: 128m
 
+  # Signs people in. deploy/authelia.yml is its configuration, scripts/login-setup.sh makes the folder
+  # auth/, and scripts/login-user.sh adds and removes people.
+  authelia:
+    <<: *hardened
+    image: authelia/authelia:4.39.28@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54
+    profiles: [internet]
+    # The owner of the folder auth/ on the host.
+    user: "${AUTH_UID:-1000}:${AUTH_GID:-1000}"
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      AUTH_HOST: ${AUTH_HOST:-}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      # Empty: the links for a new password go to the file auth/mail.txt.
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+      SMTP_USER: ${SMTP_USER:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    configs:
+      - source: authelia
+        target: /config/configuration.yml
+    # The outside network is for mail.
+    networks: [login, tunnel, outside]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9091/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    volumes:
+      - ${AUTH_DIR:-./auth}:/auth
+    tmpfs: [/tmp]
+    # A password hash takes 64 MiB.
+    mem_limit: 256m
+
+  # The only way in from the internet. It opens connections to Cloudflare, so the firewall needs no
+  # open port. Two host names are set in the Cloudflare dashboard: the app goes to http://web:8080
+  # and the login to http://authelia:9091.
+  # Never run it on two servers at once: Cloudflare would split the visitors between two databases.
+  cloudflared:
+    <<: *hardened
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    profiles: [internet]
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run"]
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
+    secrets: [tunnel_token]
+    networks:
+      outside:
+      tunnel:
+        ipv4_address: ${TUNNEL_ADDRESS:-10.213.77.90}
+    depends_on:
+      web:
+        condition: service_healthy
+      authelia:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    mem_limit: 128m
+
+configs:
+  authelia:
+    file: ./deploy/authelia.yml
+
+secrets:
+  # A bind of a file of the host, readable by the user 65532 of the image: a folder of mode 700
+  # and a file of mode 644.
+  tunnel_token:
+    file: ${TUNNEL_TOKEN_FILE:-./secrets/tunnel_token}
+
 networks:
   database:
     internal: true
   outside:
-  # Joined by web and api only. The subnet is known, so the API can trust it and nothing else.
+  # Joined by web and api only. The subnet is known, so the address of the web container is fixed.
   # It is not one of the default pools of Docker (172.17.0.0/16 to 172.31.0.0/16, 192.168.0.0/16).
   proxy:
     ipam:
       config:
         - subnet: *proxy_subnet
+
+  # The tunnel and what it leads to. The API trusts the one address of cloudflared.
+  tunnel:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TUNNEL_SUBNET:-10.213.77.80/28}
+
+  # The API asks the login server who signed in.
+  login:
+    internal: true
 
   # Has a fixed name, so another stack can join it and call http://sports-api:8000. It leads nowhere
   # else, and a forwarded address from it does not count.
