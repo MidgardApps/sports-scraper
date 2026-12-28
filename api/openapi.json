@@ -2,14 +2,2068 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "1.10.0"
+    "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Report that the database answers, and after a login also the last scrape of each source.\n\nArgs:\n    session: Database session.\n    someone: The caller, when there is one.\n\nReturns:\n    Health payload.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}.ics": {
+      "get": {
+        "summary": "Event Ics",
+        "description": "Return one race date as an iCalendar document.\n\nArgs:\n    event_id: UUID or slug.\n    session: Database session.\n\nReturns:\n    A calendar response.",
+        "operationId": "event_ics_api_v1_events__event_id__ics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Key of a calendar link",
+              "default": "",
+              "title": "Key"
+            },
+            "description": "Key of a calendar link"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/enrollments.ics": {
+      "get": {
+        "summary": "Enrollments Ics",
+        "description": "Return enrollment deadlines as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list. Paging is ignored.\n    include_closed: When false, windows that already closed are omitted.\n\nReturns:\n    A calendar response.",
+        "operationId": "enrollments_ics_api_v1_calendar_enrollments_ics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "include_closed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Closed"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Key of a calendar link",
+              "default": "",
+              "title": "Key"
+            },
+            "description": "Key of a calendar link"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "sub_discipline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Sub Discipline"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Region"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "name": "municipality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Municipality"
+            }
+          },
+          {
+            "name": "near_lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Near Lat"
+            }
+          },
+          {
+            "name": "near_lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Near Lon"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radius Km"
+            }
+          },
+          {
+            "name": "distance_bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Distance Bucket"
+            }
+          },
+          {
+            "name": "min_distance_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Distance Km"
+            }
+          },
+          {
+            "name": "max_distance_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Distance Km"
+            }
+          },
+          {
+            "name": "min_elevation_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Elevation M"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "name": "weekend",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Weekend"
+            }
+          },
+          {
+            "name": "enrollment_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Enrollment Status"
+            }
+          },
+          {
+            "name": "certification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Certification"
+            }
+          },
+          {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
+            }
+          },
+          {
+            "name": "has_gpx",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Gpx"
+            }
+          },
+          {
+            "name": "has_regulamento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Regulamento"
+            }
+          },
+          {
+            "name": "has_results_link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Results Link"
+            }
+          },
+          {
+            "name": "price_max_eur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Max Eur"
+            }
+          },
+          {
+            "name": "youth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Youth"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Ids"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Updated Since"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "date",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events.ics": {
+      "get": {
+        "summary": "Events Feed",
+        "description": "Return race dates as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n    ids: Comma-separated event ids for a favourites agenda. At most 200.\n\nReturns:\n    A calendar response.",
+        "operationId": "events_feed_api_v1_calendar_events_ics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Ids"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Key of a calendar link",
+              "default": "",
+              "title": "Key"
+            },
+            "description": "Key of a calendar link"
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "sub_discipline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Sub Discipline"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Region"
+            }
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "name": "municipality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Municipality"
+            }
+          },
+          {
+            "name": "near_lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Near Lat"
+            }
+          },
+          {
+            "name": "near_lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Near Lon"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radius Km"
+            }
+          },
+          {
+            "name": "distance_bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Distance Bucket"
+            }
+          },
+          {
+            "name": "min_distance_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Distance Km"
+            }
+          },
+          {
+            "name": "max_distance_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Distance Km"
+            }
+          },
+          {
+            "name": "min_elevation_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Elevation M"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "name": "weekend",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Weekend"
+            }
+          },
+          {
+            "name": "enrollment_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Enrollment Status"
+            }
+          },
+          {
+            "name": "certification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Certification"
+            }
+          },
+          {
+            "name": "circuit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Circuit"
+            }
+          },
+          {
+            "name": "has_gpx",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Gpx"
+            }
+          },
+          {
+            "name": "has_regulamento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Regulamento"
+            }
+          },
+          {
+            "name": "has_results_link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Results Link"
+            }
+          },
+          {
+            "name": "price_max_eur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Max Eur"
+            }
+          },
+          {
+            "name": "youth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Youth"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Updated Since"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "date",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "get": {
+        "summary": "Login",
+        "description": "Send the browser to the identity provider.\n\nArgs:\n    request: Incoming HTTP request.\n    target: Path of the app to open afterwards.\n\nReturns:\n    A redirect.\n\nRaises:\n    ApiError: No provider is configured, or it does not answer (503).",
+        "operationId": "login_api_v1_auth_login_get",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "default": "/",
+              "title": "Target"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/callback": {
+      "get": {
+        "summary": "Callback",
+        "description": "Finish a login. The app shows why, when it failed.\n\nArgs:\n    request: Incoming HTTP request.\n    session: Database session.\n    state: State of the login.\n    code: Code of the provider. Empty when the provider refused.\n\nReturns:\n    A redirect to the app.",
+        "operationId": "callback_api_v1_auth_callback_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "default": "",
+              "title": "State"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "default": "",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Me",
+        "description": "Say who is signed in.\n\nArgs:\n    someone: The caller.\n\nReturns:\n    The name and the role.",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Logout",
+        "description": "End the session of this browser.\n\nArgs:\n    request: Incoming HTTP request.\n    session: Database session.\n    _someone: The person.\n    response: Outgoing HTTP response.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/links": {
+      "get": {
+        "summary": "Calendar Links",
+        "description": "List the own calendar links.\n\nArgs:\n    session: Database session.\n    someone: The person.\n\nReturns:\n    The links, newest first.",
+        "operationId": "calendar_links_api_v1_calendar_links_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Add Calendar Link",
+        "description": "Make a key that a calendar app sends as `key`. It opens the calendar files and nothing else.\n\nArgs:\n    body: Name of the link.\n    session: Database session.\n    someone: The person.\n\nReturns:\n    The link, with its key for the only time.\n\nRaises:\n    ApiError: The person has too many links (409).",
+        "operationId": "add_calendar_link_api_v1_calendar_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTokenOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar/links/{link_id}": {
+      "delete": {
+        "summary": "Delete Calendar Link",
+        "description": "Delete an own calendar link, so it stops working at once.\n\nArgs:\n    link_id: Id of the link.\n    session: Database session.\n    someone: The person.\n\nRaises:\n    ApiError: The person has no such link (404).",
+        "operationId": "delete_calendar_link_api_v1_calendar_links__link_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tokens": {
+      "get": {
+        "summary": "Tokens",
+        "description": "List the tokens of all programs and the calendar links of all people.\n\nArgs:\n    session: Database session.\n\nReturns:\n    The tokens, newest first.",
+        "operationId": "tokens_api_v1_admin_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Add Token",
+        "description": "Make a token for a program, which sends it as `Authorization: Bearer`.\n\nArgs:\n    body: Name and role.\n    session: Database session.\n    someone: The operator.\n\nReturns:\n    The token, with its text for the only time.",
+        "operationId": "add_token_api_v1_admin_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTokenOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tokens/{token_id}": {
+      "delete": {
+        "summary": "Delete Token",
+        "description": "Delete any token or calendar link, so it stops working at once.\n\nArgs:\n    token_id: Id of the token.\n    session: Database session.\n\nRaises:\n    ApiError: There is no such token (404).",
+        "operationId": "delete_token_api_v1_admin_tokens__token_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/geo/municipalities": {
       "get": {
         "summary": "Municipalities",
         "description": "Return municipality centroids whose name contains the query.\n\nArgs:\n    q: Typeahead text. Empty returns nothing.\n\nReturns:\n    At most 20 places.",
         "operationId": "municipalities_api_v1_geo_municipalities_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "q",
@@ -58,6 +2112,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -91,70 +2155,19 @@
         }
       }
     },
-    "/api/v1/health": {
-      "get": {
-        "summary": "Health",
-        "description": "Report database reachability and the last successful scrape per source.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Health payload.",
-        "operationId": "health_api_v1_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthOut"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/series": {
       "get": {
         "summary": "Series",
         "description": "List race series, which group the editions of a race by name.\n\nArgs:\n    session: Database session.\n    q: Text to find in the name. Blank lists every series.\n    limit: Page size, capped at 200.\n    cursor: Value from a previous page.\n\nReturns:\n    A page of series in name order.\n\nRaises:\n    ApiError: The cursor is invalid.",
         "operationId": "series_api_v1_series_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "q",
@@ -221,6 +2234,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -259,6 +2282,14 @@
         "summary": "Events",
         "description": "List events that match the filters.\n\nArgs:\n    session: Database session.\n    filters: Query filters.\n\nReturns:\n    A page of events.",
         "operationId": "events_api_v1_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_type",
@@ -754,6 +2785,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -792,6 +2833,14 @@
         "summary": "Event Facet Counts",
         "description": "Count events for the explorer badges.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n\nReturns:\n    Counts per modality, district, distance, month, and region.",
         "operationId": "event_facet_counts_api_v1_events_facets_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_type",
@@ -1287,6 +3336,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1325,6 +3384,14 @@
         "summary": "Event Changes",
         "description": "Return incremental event changes for downstream consumers.\n\nArgs:\n    session: Database session.\n    since: Optional inclusive timestamp lower bound.\n    event_ids: Optional comma-separated event UUID filter (max 200).\n    limit: Page size, capped at 200.\n    cursor: Optional opaque pagination cursor.\n\nReturns:\n    A page of event changes.",
         "operationId": "event_changes_api_v1_events_changes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "since",
@@ -1407,7 +3474,7 @@
             },
             "description": "Unauthorized"
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1415,75 +3482,7 @@
                 }
               }
             },
-            "description": "Not Found"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{event_id}.ics": {
-      "get": {
-        "summary": "Event Ics",
-        "description": "Return one race date as an iCalendar document.\n\nArgs:\n    event_id: UUID or slug.\n    session: Database session.\n\nReturns:\n    A calendar response.",
-        "operationId": "event_ics_api_v1_events__event_id__ics_get",
-        "parameters": [
-          {
-            "name": "event_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Event Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unauthorized"
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -1523,6 +3522,14 @@
         "summary": "Distance Elevation",
         "description": "Return a sampled elevation profile for one distance.\n\nArgs:\n    distance_id: Distance UUID.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    At most 200 kilometres-and-elevation samples.",
         "operationId": "distance_elevation_api_v1_distances__distance_id__elevation_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "distance_id",
@@ -1565,6 +3572,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1603,6 +3620,14 @@
         "summary": "Event Detail",
         "description": "Return one event with distances and enrollment windows.\n\nArgs:\n    event_id: UUID or slug.\n    session: Database session.\n\nReturns:\n    The event document.",
         "operationId": "event_detail_api_v1_events__event_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_id",
@@ -1645,6 +3670,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1683,6 +3718,14 @@
         "summary": "Enrollments",
         "description": "List enrollment windows that match the event filters.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n    include_closed: When false, windows that already closed are omitted.\n\nReturns:\n    A page of enrollment rows.",
         "operationId": "enrollments_api_v1_calendar_enrollments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "include_closed",
@@ -2188,7 +4231,7 @@
             },
             "description": "Unauthorized"
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2196,1069 +4239,7 @@
                 }
               }
             },
-            "description": "Not Found"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/calendar/enrollments.ics": {
-      "get": {
-        "summary": "Enrollments Ics",
-        "description": "Return enrollment deadlines as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list. Paging is ignored.\n    include_closed: When false, windows that already closed are omitted.\n\nReturns:\n    A calendar response.",
-        "operationId": "enrollments_ics_api_v1_calendar_enrollments_ics_get",
-        "parameters": [
-          {
-            "name": "include_closed",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Include Closed"
-            }
-          },
-          {
-            "name": "event_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Event Type"
-            }
-          },
-          {
-            "name": "sub_discipline",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Sub Discipline"
-            }
-          },
-          {
-            "name": "region",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Region"
-            }
-          },
-          {
-            "name": "district",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "District"
-            }
-          },
-          {
-            "name": "municipality",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Municipality"
-            }
-          },
-          {
-            "name": "near_lat",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 90,
-                  "minimum": -90
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Near Lat"
-            }
-          },
-          {
-            "name": "near_lon",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 180,
-                  "minimum": -180
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Near Lon"
-            }
-          },
-          {
-            "name": "radius_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Radius Km"
-            }
-          },
-          {
-            "name": "distance_bucket",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Distance Bucket"
-            }
-          },
-          {
-            "name": "min_distance_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 10000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Min Distance Km"
-            }
-          },
-          {
-            "name": "max_distance_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 10000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Max Distance Km"
-            }
-          },
-          {
-            "name": "min_elevation_m",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 100000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Min Elevation M"
-            }
-          },
-          {
-            "name": "date_from",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Date From"
-            }
-          },
-          {
-            "name": "date_to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Date To"
-            }
-          },
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 1990
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Year"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 12,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Month"
-            }
-          },
-          {
-            "name": "weekend",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Weekend"
-            }
-          },
-          {
-            "name": "enrollment_status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Enrollment Status"
-            }
-          },
-          {
-            "name": "certification",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Certification"
-            }
-          },
-          {
-            "name": "circuit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Circuit"
-            }
-          },
-          {
-            "name": "has_gpx",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Gpx"
-            }
-          },
-          {
-            "name": "has_regulamento",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Regulamento"
-            }
-          },
-          {
-            "name": "has_results_link",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Results Link"
-            }
-          },
-          {
-            "name": "price_max_eur",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 100000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Price Max Eur"
-            }
-          },
-          {
-            "name": "youth",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Youth"
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Q"
-            }
-          },
-          {
-            "name": "ids",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Ids"
-            }
-          },
-          {
-            "name": "updated_since",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Updated Since"
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "date",
-              "title": "Sort"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cursor"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/calendar/events.ics": {
-      "get": {
-        "summary": "Events Feed",
-        "description": "Return race dates as an iCalendar document.\n\nArgs:\n    session: Database session.\n    filters: The same filters as the event list.\n    ids: Comma-separated event ids for a favourites agenda. At most 200.\n\nReturns:\n    A calendar response.",
-        "operationId": "events_feed_api_v1_calendar_events_ics_get",
-        "parameters": [
-          {
-            "name": "ids",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Ids"
-            }
-          },
-          {
-            "name": "event_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Event Type"
-            }
-          },
-          {
-            "name": "sub_discipline",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Sub Discipline"
-            }
-          },
-          {
-            "name": "region",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Region"
-            }
-          },
-          {
-            "name": "district",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "District"
-            }
-          },
-          {
-            "name": "municipality",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Municipality"
-            }
-          },
-          {
-            "name": "near_lat",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 90,
-                  "minimum": -90
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Near Lat"
-            }
-          },
-          {
-            "name": "near_lon",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 180,
-                  "minimum": -180
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Near Lon"
-            }
-          },
-          {
-            "name": "radius_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Radius Km"
-            }
-          },
-          {
-            "name": "distance_bucket",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Distance Bucket"
-            }
-          },
-          {
-            "name": "min_distance_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 10000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Min Distance Km"
-            }
-          },
-          {
-            "name": "max_distance_km",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 10000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Max Distance Km"
-            }
-          },
-          {
-            "name": "min_elevation_m",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 100000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Min Elevation M"
-            }
-          },
-          {
-            "name": "date_from",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Date From"
-            }
-          },
-          {
-            "name": "date_to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Date To"
-            }
-          },
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 1990
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Year"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 12,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Month"
-            }
-          },
-          {
-            "name": "weekend",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Weekend"
-            }
-          },
-          {
-            "name": "enrollment_status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Enrollment Status"
-            }
-          },
-          {
-            "name": "certification",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Certification"
-            }
-          },
-          {
-            "name": "circuit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Circuit"
-            }
-          },
-          {
-            "name": "has_gpx",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Gpx"
-            }
-          },
-          {
-            "name": "has_regulamento",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Regulamento"
-            }
-          },
-          {
-            "name": "has_results_link",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Results Link"
-            }
-          },
-          {
-            "name": "price_max_eur",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 100000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Price Max Eur"
-            }
-          },
-          {
-            "name": "youth",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Youth"
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Q"
-            }
-          },
-          {
-            "name": "updated_since",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Updated Since"
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "date",
-              "title": "Sort"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cursor"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unauthorized"
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -3298,18 +4279,6 @@
         "summary": "Admin Jobs",
         "description": "List recent sync jobs.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 200 jobs, newest first.",
         "operationId": "admin_jobs_api_v1_admin_jobs_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3322,56 +4291,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/sync": {
@@ -3379,27 +4356,15 @@
         "summary": "Admin Sync",
         "description": "Queue a sync job.\n\nArgs:\n    body: Job kind and optional source or event.\n    session: Database session.\n\nReturns:\n    The queued job id. A kind or source that does not exist answers 400.",
         "operationId": "admin_sync_api_v1_admin_sync_post",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SyncBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "202": {
@@ -3413,44 +4378,54 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Too Many Requests"
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -3462,7 +4437,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/submissions": {
@@ -3511,6 +4494,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -3541,7 +4534,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/submissions/prefill": {
@@ -3582,6 +4583,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -3640,7 +4651,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/submissions": {
@@ -3648,6 +4667,14 @@
         "summary": "Admin Submissions",
         "description": "List community race submissions for moderation.\n\nArgs:\n    session: Database session.\n    status: Optional status filter.\n\nReturns:\n    Submissions newest-first.",
         "operationId": "admin_submissions_api_v1_admin_submissions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -3657,16 +4684,6 @@
               "type": "string",
               "default": "",
               "title": "Status"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -3700,6 +4717,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -3739,6 +4766,14 @@
         "summary": "Admin Approve Submission",
         "description": "Approve a pending submission and create a catalog event.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional review note.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "submission_id",
@@ -3748,16 +4783,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Submission Id"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -3808,6 +4833,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -3847,6 +4882,14 @@
         "summary": "Admin Reject Submission",
         "description": "Reject a pending submission.\n\nArgs:\n    submission_id: Submission UUID.\n    session: Database session.\n    body: Optional rejection reason.\n\nReturns:\n    Updated submission.",
         "operationId": "admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "submission_id",
@@ -3856,16 +4899,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Submission Id"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -3917,6 +4950,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -3955,18 +4998,6 @@
         "summary": "Admin Runs",
         "description": "List recent scrape runs and their recorded errors.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 100 scrape runs, newest first.",
         "operationId": "admin_runs_api_v1_admin_runs_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3979,56 +5010,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/discovery-runs": {
@@ -4036,18 +5075,6 @@
         "summary": "Admin Discovery Runs",
         "description": "List recent search discovery runs, with the reasons pages were turned down.\n\nArgs:\n    session: Database session.\n\nReturns:\n    Up to 100 search discovery runs, newest first.",
         "operationId": "admin_discovery_runs_api_v1_admin_discovery_runs_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4060,56 +5087,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/merge-suggestions": {
@@ -4117,18 +5152,6 @@
         "summary": "Merge Suggestions",
         "description": "List pairs of events that may be one race.\n\nArgs:\n    session: Database session.\n\nReturns:\n    At most 200 pairs, the surest first.",
         "operationId": "merge_suggestions_api_v1_admin_merge_suggestions_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4141,66 +5164,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/merge-suggestions/dismiss": {
@@ -4208,81 +5229,69 @@
         "summary": "Dismiss Suggestion",
         "description": "Say that two events are different races, so they are not suggested again.\n\nArgs:\n    body: The two events.\n    session: Database session.",
         "operationId": "dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DismissBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "204": {
             "description": "Successful Response"
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Too Many Requests"
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4294,7 +5303,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/events/merge": {
@@ -4302,27 +5319,15 @@
         "summary": "Merge Duplicate",
         "description": "Merge a duplicate event into the one that is kept.\n\nThe id and slug of the duplicate keep working. While a crawl runs the answer is 409.\n\nArgs:\n    body: Which event stays and which one goes.\n    session: Database session.\n\nReturns:\n    The kept event.",
         "operationId": "merge_duplicate_api_v1_admin_events_merge_post",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MergeBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -4336,54 +5341,54 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Too Many Requests"
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4395,7 +5400,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/capabilities": {
@@ -4403,18 +5416,6 @@
         "summary": "Capabilities",
         "description": "Say what this server can do. The analysis needs a language model.\n\nArgs:\n    session: Database session.\n\nReturns:\n    The capabilities.",
         "operationId": "capabilities_api_v1_admin_capabilities_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4427,66 +5428,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/review": {
@@ -4494,6 +5493,14 @@
         "summary": "Races To Review",
         "description": "List upcoming races that lack distances or prices, or that a model filled.\n\nArgs:\n    session: Database session.\n    limit: Most rows to return.\n\nReturns:\n    The soonest races first.",
         "operationId": "races_to_review_api_v1_admin_review_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -4505,16 +5512,6 @@
               "minimum": 1,
               "default": 100,
               "title": "Limit"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -4597,6 +5594,14 @@
         "summary": "Editable Event",
         "description": "Return an event as it can be corrected, with its locks.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n\nReturns:\n    The stored values.",
         "operationId": "editable_event_api_v1_admin_events__event_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_id",
@@ -4605,16 +5610,6 @@
             "schema": {
               "type": "string",
               "title": "Event Id"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -4695,6 +5690,14 @@
         "summary": "Correct Event",
         "description": "Correct an event. A crawl no longer changes what was corrected.\n\nArgs:\n    event_id: Id or slug.\n    body: Only the values to change.\n    session: Database session.\n\nReturns:\n    The event after the edit.",
         "operationId": "correct_event_api_v1_admin_events__event_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_id",
@@ -4703,16 +5706,6 @@
             "schema": {
               "type": "string",
               "title": "Event Id"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -4805,6 +5798,14 @@
         "summary": "Analyse Regulations",
         "description": "Read the regulations with the language model, and propose corrections.\n\nNothing is stored, also not the document. Without a body, the stored link is read.\n\nArgs:\n    event_id: Id or slug.\n    session: Database session.\n    document: A PDF of at most 10 MB.\n\nReturns:\n    What differs from the stored event, in the shape of an edit.",
         "operationId": "analyse_regulations_api_v1_admin_events__event_id__analysis_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "event_id",
@@ -4813,16 +5814,6 @@
             "schema": {
               "type": "string",
               "title": "Event Id"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -4927,18 +5918,6 @@
         "summary": "Model Profiles",
         "description": "Say which model each use asks, where its key comes from, and what it spent today.\n\nArgs:\n    session: Database session.\n\nReturns:\n    The profiles. A key is never part of them.",
         "operationId": "model_profiles_api_v1_admin_models_get",
-        "parameters": [
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4951,66 +5930,64 @@
             }
           },
           "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Bad Request"
+            }
           },
           "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Unauthorized"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/models/{use}": {
@@ -5018,6 +5995,14 @@
         "summary": "Set Model",
         "description": "Choose the provider, model, key, and daily budget of a use.\n\nArgs:\n    use: What the model is for.\n    body: The choice.\n    session: Database session.\n\nReturns:\n    The profiles after the change.",
         "operationId": "set_model_api_v1_admin_models__use__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "use",
@@ -5031,16 +6016,6 @@
               ],
               "type": "string",
               "title": "Use"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -5131,6 +6106,14 @@
         "summary": "Reset Model",
         "description": "Delete the choice and its key, so the environment decides again.\n\nArgs:\n    use: What the model is for.\n    session: Database session.\n\nReturns:\n    The profiles after the change.",
         "operationId": "reset_model_api_v1_admin_models__use__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "use",
@@ -5144,16 +6127,6 @@
               ],
               "type": "string",
               "title": "Use"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -5236,6 +6209,14 @@
         "summary": "Check Model",
         "description": "Ask the model one small question. It spends one call of the budget.\n\nArgs:\n    use: What the model is for.\n    session: Database session.\n\nReturns:\n    The model and how long it took.",
         "operationId": "check_model_api_v1_admin_models__use__test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "use",
@@ -5249,16 +6230,6 @@
               ],
               "type": "string",
               "title": "Use"
-            }
-          },
-          {
-            "name": "X-API-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "X-Api-Key"
             }
           }
         ],
@@ -5388,6 +6359,23 @@
         "title": "AnalysisOut",
         "description": "What a model read in the regulations. Nothing is stored.\n\nThe proposal has only what differs from the stored event. Send the accepted part back\nas an edit."
       },
+      "CalendarLinkIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CalendarLinkIn",
+        "description": "A new calendar link."
+      },
       "CapabilitiesOut": {
         "properties": {
           "analysis": {
@@ -5425,15 +6413,8 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "running",
-              "success",
-              "warning",
-              "skipped",
-              "error",
-              "failed"
-            ],
-            "title": "Status"
+            "title": "Status",
+            "description": "The list can grow. Known codes: `running`, `success`, `warning`, `skipped`, `error`, `failed`."
           },
           "error_summary": {
             "type": "string",
@@ -5766,7 +6747,8 @@
               "vertical_km",
               "walk"
             ],
-            "title": "Sub Discipline"
+            "title": "Sub Discipline",
+            "description": "The list is final for 2.x."
           },
           "is_active": {
             "type": "boolean",
@@ -6231,7 +7213,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "slug": {
             "type": "string",
@@ -6374,7 +7357,8 @@
               "madeira",
               "azores"
             ],
-            "title": "Region"
+            "title": "Region",
+            "description": "The list is final for 2.x."
           },
           "district": {
             "type": "string",
@@ -6438,7 +7422,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "sub_discipline": {
             "type": "string",
@@ -6465,17 +7450,8 @@
           },
           "enrollment_status": {
             "type": "string",
-            "enum": [
-              "open",
-              "opening_soon",
-              "closing_soon",
-              "sold_out",
-              "upcoming",
-              "unconfirmed",
-              "cancelled",
-              "completed"
-            ],
-            "title": "Enrollment Status"
+            "title": "Enrollment Status",
+            "description": "The list can grow. Known codes: `open`, `opening_soon`, `closing_soon`, `sold_out`, `upcoming`, `unconfirmed`, `cancelled`, `completed`."
           },
           "enrollment_closes_at": {
             "anyOf": [
@@ -6491,13 +7467,7 @@
           "certifications": {
             "items": {
               "type": "string",
-              "enum": [
-                "ATRP",
-                "FPA_certified",
-                "World_Athletics",
-                "UTMB_Index",
-                "ITRA"
-              ]
+              "description": "The list can grow. Known codes: `ATRP`, `FPA_certified`, `World_Athletics`, `UTMB_Index`, `ITRA`."
             },
             "type": "array",
             "title": "Certifications"
@@ -6505,20 +7475,7 @@
           "competitions": {
             "items": {
               "type": "string",
-              "enum": [
-                "fpa_national_trail_ultra_endurance",
-                "fpa_national_trail_ultra",
-                "fpa_national_trail",
-                "fpa_national_marathon",
-                "fpa_national_half_marathon",
-                "fpa_national_road",
-                "fpa_national_cross_country",
-                "atrp_national_trail_ultra_endurance",
-                "atrp_national_trail_ultra",
-                "atrp_national_trail",
-                "regional_championship",
-                "regional_circuit"
-              ]
+              "description": "The list can grow. Known codes: `fpa_national_trail_ultra_endurance`, `fpa_national_trail_ultra`, `fpa_national_trail`, `fpa_national_marathon`, `fpa_national_half_marathon`, `fpa_national_road`, `fpa_national_cross_country`, `atrp_national_trail_ultra_endurance`, `atrp_national_trail_ultra`, `atrp_national_trail`, `regional_championship`, `regional_circuit`."
             },
             "type": "array",
             "title": "Competitions"
@@ -6829,7 +7786,8 @@
                 "start_time",
                 "status",
                 "timing_provider"
-              ]
+              ],
+              "description": "The list is final for 2.x."
             },
             "type": "array",
             "title": "Unlock"
@@ -6896,7 +7854,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "sub_discipline": {
             "type": "string",
@@ -6950,7 +7909,8 @@
               "madeira",
               "azores"
             ],
-            "title": "Region"
+            "title": "Region",
+            "description": "The list is final for 2.x."
           },
           "status": {
             "type": "string",
@@ -7131,7 +8091,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "sub_discipline": {
             "type": "string",
@@ -7146,7 +8107,8 @@
               "vertical_km",
               "walk"
             ],
-            "title": "Sub Discipline"
+            "title": "Sub Discipline",
+            "description": "The list is final for 2.x."
           },
           "region": {
             "type": "string",
@@ -7155,7 +8117,8 @@
               "madeira",
               "azores"
             ],
-            "title": "Region"
+            "title": "Region",
+            "description": "The list is final for 2.x."
           },
           "district": {
             "type": "string",
@@ -7209,7 +8172,8 @@
               "cancelled",
               "completed"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "The list is final for 2.x."
           },
           "organizer_name": {
             "type": "string",
@@ -7269,7 +8233,8 @@
               "trilhoperdido",
               "xistarca"
             ],
-            "title": "Timing Provider"
+            "title": "Timing Provider",
+            "description": "The list is final for 2.x."
           },
           "has_chip_timing": {
             "anyOf": [
@@ -7424,7 +8389,8 @@
               "madeira",
               "azores"
             ],
-            "title": "Region"
+            "title": "Region",
+            "description": "The list is final for 2.x."
           },
           "district": {
             "type": "string",
@@ -7488,7 +8454,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "sub_discipline": {
             "type": "string",
@@ -7515,17 +8482,8 @@
           },
           "enrollment_status": {
             "type": "string",
-            "enum": [
-              "open",
-              "opening_soon",
-              "closing_soon",
-              "sold_out",
-              "upcoming",
-              "unconfirmed",
-              "cancelled",
-              "completed"
-            ],
-            "title": "Enrollment Status"
+            "title": "Enrollment Status",
+            "description": "The list can grow. Known codes: `open`, `opening_soon`, `closing_soon`, `sold_out`, `upcoming`, `unconfirmed`, `cancelled`, `completed`."
           },
           "enrollment_closes_at": {
             "anyOf": [
@@ -7541,13 +8499,7 @@
           "certifications": {
             "items": {
               "type": "string",
-              "enum": [
-                "ATRP",
-                "FPA_certified",
-                "World_Athletics",
-                "UTMB_Index",
-                "ITRA"
-              ]
+              "description": "The list can grow. Known codes: `ATRP`, `FPA_certified`, `World_Athletics`, `UTMB_Index`, `ITRA`."
             },
             "type": "array",
             "title": "Certifications"
@@ -7555,20 +8507,7 @@
           "competitions": {
             "items": {
               "type": "string",
-              "enum": [
-                "fpa_national_trail_ultra_endurance",
-                "fpa_national_trail_ultra",
-                "fpa_national_trail",
-                "fpa_national_marathon",
-                "fpa_national_half_marathon",
-                "fpa_national_road",
-                "fpa_national_cross_country",
-                "atrp_national_trail_ultra_endurance",
-                "atrp_national_trail_ultra",
-                "atrp_national_trail",
-                "regional_championship",
-                "regional_circuit"
-              ]
+              "description": "The list can grow. Known codes: `fpa_national_trail_ultra_endurance`, `fpa_national_trail_ultra`, `fpa_national_trail`, `fpa_national_marathon`, `fpa_national_half_marathon`, `fpa_national_road`, `fpa_national_cross_country`, `atrp_national_trail_ultra_endurance`, `atrp_national_trail_ultra`, `atrp_national_trail`, `regional_championship`, `regional_circuit`."
             },
             "type": "array",
             "title": "Competitions"
@@ -7946,13 +8885,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "full",
-              "source",
-              "events",
-              "refresh"
-            ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "The list can grow. Known codes: `full`, `source`, `events`, `refresh`."
           },
           "source_id": {
             "type": "string",
@@ -7966,7 +8900,8 @@
               "done",
               "error"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "The list is final for 2.x."
           },
           "error": {
             "type": "string",
@@ -8087,6 +9022,25 @@
         "title": "LogisticsOut",
         "description": "Organiser logistics copied onto the event."
       },
+      "MeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_operator": {
+            "type": "boolean",
+            "title": "Is Operator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "is_operator"
+        ],
+        "title": "MeOut",
+        "description": "Who is signed in."
+      },
       "MergeBody": {
         "properties": {
           "keep_id": {
@@ -8164,7 +9118,8 @@
               "track",
               "ocr"
             ],
-            "title": "Event Type"
+            "title": "Event Type",
+            "description": "The list is final for 2.x."
           },
           "organizer_name": {
             "type": "string",
@@ -8440,6 +9395,24 @@
         "title": "MunicipalityOut",
         "description": "One municipality in the typeahead."
       },
+      "NewTokenOut": {
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/TokenOut"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "secret"
+        ],
+        "title": "NewTokenOut",
+        "description": "A new token, with its text for the only time."
+      },
       "Origin": {
         "type": "string",
         "enum": [
@@ -8604,30 +9577,8 @@
         "properties": {
           "reason": {
             "type": "string",
-            "enum": [
-              "bad_url",
-              "denied",
-              "tier_1b_off",
-              "personal_path",
-              "own_adapter",
-              "not_organizer",
-              "known",
-              "examined",
-              "refused",
-              "fetch_failed",
-              "not_html",
-              "listing",
-              "not_race",
-              "no_date",
-              "ambiguous_date",
-              "past",
-              "no_municipality",
-              "foreign",
-              "low_confidence",
-              "duplicate",
-              "error"
-            ],
-            "title": "Reason"
+            "title": "Reason",
+            "description": "The list can grow. Known codes: `bad_url`, `denied`, `tier_1b_off`, `personal_path`, `own_adapter`, `not_organizer`, `known`, `examined`, `refused`, `fetch_failed`, `not_html`, `listing`, `not_race`, `no_date`, `ambiguous_date`, `past`, `no_municipality`, `foreign`, `low_confidence`, `duplicate`, `error`."
           },
           "pages": {
             "type": "integer",
@@ -8738,29 +9689,8 @@
           },
           "source_id": {
             "type": "string",
-            "enum": [
-              "atrp",
-              "islands",
-              "lap2go",
-              "trilhoperdido",
-              "recordepessoal",
-              "xistarca",
-              "werun",
-              "runporto",
-              "maratonaclube",
-              "aaporto",
-              "aaalgarve",
-              "adac",
-              "aamadeira",
-              "fpatletismo",
-              "all4running",
-              "portugal_running",
-              "aminhacorrida",
-              "acorrer",
-              "stopandgo",
-              "racefinder"
-            ],
-            "title": "Source Id"
+            "title": "Source Id",
+            "description": "The list can grow. Known codes: `atrp`, `islands`, `lap2go`, `trilhoperdido`, `recordepessoal`, `xistarca`, `werun`, `runporto`, `maratonaclube`, `aaporto`, `aaalgarve`, `adac`, `aamadeira`, `fpatletismo`, `all4running`, `portugal_running`, `aminhacorrida`, `acorrer`, `stopandgo`, `racefinder`."
           },
           "started_at": {
             "type": "string",
@@ -8779,15 +9709,8 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "running",
-              "success",
-              "warning",
-              "skipped",
-              "error",
-              "failed"
-            ],
-            "title": "Status"
+            "title": "Status",
+            "description": "The list can grow. Known codes: `running`, `success`, `warning`, `skipped`, `error`, `failed`."
           },
           "error_summary": {
             "type": "string",
@@ -9087,7 +10010,8 @@
               "approved",
               "rejected"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "The list is final for 2.x."
           },
           "district": {
             "type": "string",
@@ -9332,6 +10256,98 @@
         "title": "SyncBody",
         "description": "Manual sync request."
       },
+      "TokenIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "is_operator": {
+            "type": "boolean",
+            "title": "Is Operator",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TokenIn",
+        "description": "A new token of a program."
+      },
+      "TokenOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`program` or `calendar`. The list can grow."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_operator": {
+            "type": "boolean",
+            "title": "Is Operator"
+          },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name",
+            "description": "Who made it. Empty for the command line."
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "last_used_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "is_operator",
+          "owner_name",
+          "created_at"
+        ],
+        "title": "TokenOut",
+        "description": "A token of a program or of a calendar link. Its text is never shown again."
+      },
+      "TokensOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TokenOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TokensOut",
+        "description": "Tokens, newest first."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -9438,6 +10454,19 @@
         ],
         "title": "WindowOut",
         "description": "One priced registration phase."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "The token of a program",
+        "scheme": "bearer"
+      },
+      "APIKeyCookie": {
+        "type": "apiKey",
+        "description": "A signed-in browser",
+        "in": "cookie",
+        "name": "__Host-sports"
       }
     }
   }

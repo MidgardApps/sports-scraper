@@ -6,13 +6,13 @@ import { MAIN_BUTTON, QUIET_BUTTON } from "../styles.ts";
 import { useSubmissions, type OperatorProps } from "./queries.ts";
 
 /** Races that readers sent. Only an approved one reaches the catalog. */
-export function SubmissionList({ api, operator }: OperatorProps) {
+export function SubmissionList({ api }: OperatorProps) {
   const [moderated, setModerated] = useState("");
-  const subs = useSubmissions({ api, operator });
+  const subs = useSubmissions({ api });
 
   async function onModerate(id: string, approve: boolean) {
     try {
-      await (approve ? api.approveSubmission : api.rejectSubmission)(operator.key, id);
+      await (approve ? api.approveSubmission : api.rejectSubmission)(id);
       setModerated("");
     } catch {
       setModerated(t("moderateFailed"));

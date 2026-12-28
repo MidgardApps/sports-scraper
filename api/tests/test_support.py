@@ -4,6 +4,7 @@ import io
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 from pypdf import PdfWriter
 
 from sports_api.config import Settings, load_settings, validate_settings
@@ -17,28 +18,31 @@ KEY = "k" * 32
 
 
 def test_settings_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test settings refuse."""
-    monkeypatch.delenv("API_KEY", raising=False)
-    with pytest.raises(SystemExit):
-        validate_settings(Settings(api_key=""))
-    with pytest.raises(SystemExit):
-        validate_settings(Settings(api_key="change-me"))
-    with pytest.raises(SystemExit):
-        validate_settings(Settings(api_key=KEY, bind_host="0.0.0.0", local_publish=False))
-    validate_settings(Settings(api_key=KEY, bind_host="0.0.0.0", local_publish=True))
-    with pytest.raises(SystemExit, match="at least 24"):
-        validate_settings(Settings(api_key=KEY[:23]))
-    validate_settings(Settings(api_key=KEY[:24]))
+    """The process does not start with a login or an address that is not safe."""
+    with pytest.raises(SystemExit, match="LOCAL_PUBLISH"):
+        validate_settings(Settings(bind_host="0.0.0.0", local_publish=False))
+    validate_settings(Settings(bind_host="0.0.0.0", local_publish=True))
+    with pytest.raises(SystemExit, match="https"):
+        validate_settings(Settings(public_url="http://races.example.org"))
+    with pytest.raises(SystemExit, match="OIDC_CLIENT_SECRET"):
+        validate_settings(Settings(oidc_issuer="https://auth.example.org"))
+    ready = Settings(
+        public_url="https://races.example.org",
+        oidc_issuer="https://auth.example.org",
+        oidc_client_secret=SecretStr(KEY),
+    )
+    validate_settings(ready)
+    assert KEY not in repr(ready)
     assert Settings(cors_origins=" http://a , ,http://b ").origin_list() == ["http://a", "http://b"]
-    monkeypatch.setenv("API_KEY", "real-key-from-env")
-    assert load_settings().api_key == "real-key-from-env"
+    monkeypatch.setenv("OIDC_CLIENT_ID", "from-env")
+    assert load_settings().oidc_client_id == "from-env"
 
 
 def test_redaction_and_prose() -> None:
     """Test redaction and prose."""
     configure_logging()
-    event = redact(None, "info", {"api_key": "secret", "event": "ready"})
-    assert event == {"api_key": REDACTED, "event": "ready"}
+    event = redact(None, "info", {"authorization": "secret", "event": "ready"})
+    assert event == {"authorization": REDACTED, "event": "ready"}
     assert get_logger() is not None
     sample = EVAL_CASES[0]
     fields = RulesExtractor().extract(sample["text"])
@@ -80,13 +84,17 @@ def test_seed_and_build(
     app = build(seeded)
     assert app.title == "sports-scraper"
     monkeypatch.setattr("sports_api.main.uvicorn.run", lambda *_a, **_k: None)
-    monkeypatch.setenv("API_KEY", settings.api_key)
     monkeypatch.setenv("DATABASE_URL", settings.database_url)
     serve()
 
 
 def test_printed_settings_show_no_secret() -> None:
     """A traceback or a log line can carry them."""
-    shown = repr(Settings(api_key=KEY, database_url="postgresql://sports:hidden-word@db/sports"))
+    shown = repr(
+        Settings(
+            llm_default_api_key=SecretStr(KEY),
+            database_url="postgresql://sports:hidden-word@db/sports",
+        )
+    )
     assert KEY not in shown
     assert "hidden-word" not in shown

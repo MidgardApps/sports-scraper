@@ -12,7 +12,6 @@ from sports_api.httpclient import SafeClient, UnsafeAddressError
 def _client(tmp_path: Path, handler: httpx.MockTransport, delay: float = 0.0) -> SafeClient:
     """Return a client that reaches a fake web."""
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=delay,
         cache_dir=tmp_path,
         body_limit_bytes=20_000,
@@ -88,6 +87,6 @@ def test_an_address_that_no_request_can_carry_is_refused(tmp_path: Path) -> None
 
 def test_a_host_name_that_is_too_long_is_refused(tmp_path: Path) -> None:
     """The resolver raises a text error for it, not a network error."""
-    settings = Settings(api_key="test-api-key-0123456789", cache_dir=tmp_path)
+    settings = Settings(cache_dir=tmp_path)
     with pytest.raises(UnsafeAddressError):
         SafeClient(settings, transport=_web({})).fetch(f"https://{'a' * 70}.test/x")

@@ -12,7 +12,6 @@ from sports_api.httpclient import DeniedHostError, SafeClient, UnsafeAddressErro
 def _client(tmp_path: Path, handler: httpx.MockTransport, delay: float = 0.0) -> SafeClient:
     """Return a client that reaches a fake web."""
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=delay,
         cache_dir=tmp_path,
         body_limit_bytes=20_000,

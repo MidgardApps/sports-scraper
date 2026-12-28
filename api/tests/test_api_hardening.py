@@ -7,6 +7,7 @@ from callapi import call
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from accesskit import READER
 from sports_api import ratelimit
 from sports_api.app import create_app
 from sports_api.config import Settings
@@ -20,7 +21,9 @@ from sports_api.textutil import slug_for
 
 def _client(settings: Settings) -> TestClient:
     """Build a TestClient backed by ``settings``."""
-    return TestClient(create_app(settings, make_session_factory(make_engine(settings))))
+    return TestClient(
+        create_app(settings, make_session_factory(make_engine(settings))), headers=READER
+    )
 
 
 def test_rate_limiter_enforces_window_and_resets(settings: Settings) -> None:

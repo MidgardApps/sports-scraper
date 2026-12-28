@@ -8,6 +8,7 @@ from readjson import read_model
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from sports_api.models import ScrapeRun, ScrapeRunError
 from sports_api.schema_health import DiscoveryRunsPageOut
@@ -43,7 +44,7 @@ def test_submission_approve_and_reject(session: Session, settings: Settings) -> 
     """Admin can list, approve (with slug dedup), and reject pending submissions."""
     _ = session
     client = _client(settings)
-    headers = {"X-API-Key": settings.api_key}
+    headers = OPERATOR
     sub = read_model(
         call(client, "POST", "/api/v1/submissions", body=_BASE_SUBMISSION), SubmissionOut
     )
@@ -83,7 +84,7 @@ def test_submission_duplicate_and_reject(session: Session, settings: Settings) -
     """Approving a duplicate event returns 409, and reject marks rejected."""
     _ = session
     client = _client(settings)
-    headers = {"X-API-Key": settings.api_key}
+    headers = OPERATOR
     first = read_model(
         call(client, "POST", "/api/v1/submissions", body=_BASE_SUBMISSION), SubmissionOut
     )
@@ -128,7 +129,7 @@ def test_submission_duplicate_and_reject(session: Session, settings: Settings) -
 def test_admin_runs_diagnostics(session: Session, settings: Settings) -> None:
     """Admin runs lists recent scrape runs and their attached error messages."""
     client = _client(settings)
-    headers = {"X-API-Key": settings.api_key}
+    headers = OPERATOR
     empty = read_model(call(client, "GET", "/api/v1/admin/runs", headers=headers), RunsPageOut)
     assert empty.items == []
     run = ScrapeRun(
@@ -147,4 +148,4 @@ def test_admin_runs_diagnostics(session: Session, settings: Settings) -> None:
     assert runs.items[0].errors == ["HTTP 504"]
     page = call(client, "GET", "/api/v1/admin/discovery-runs", headers=headers)
     assert read_model(page, DiscoveryRunsPageOut).items == []
-    assert call(client, "GET", "/api/v1/admin/discovery-runs").status_code == 401
+    assert call(client, "GET", "/api/v1/admin/discovery-runs").status_code == 403

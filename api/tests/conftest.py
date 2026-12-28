@@ -13,6 +13,8 @@ from psycopg import sql
 from sqlalchemy import make_url, text
 from sqlalchemy.orm import Session
 
+from accesskit import add_callers
+from providerkit import Provider
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.ratelimit import reset_limits
@@ -40,7 +42,6 @@ def _database_url() -> str:
     return "postgresql+psycopg://sports:sports@127.0.0.1:54330/sports"
 
 
-os.environ.setdefault("API_KEY", "test-api-key-0123456789ab")
 os.environ.setdefault("DATABASE_URL", _database_url())
 
 
@@ -70,13 +71,20 @@ def _database_of_this_process() -> Iterator[None]:
             link.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(name))
 
 
+@pytest.fixture(name="provider")
+def _provider(monkeypatch: pytest.MonkeyPatch) -> Provider:
+    """The provider that the routes reach."""
+    found = Provider()
+    monkeypatch.setattr("sports_api.routes_access.connect", found.client)
+    return found
+
+
 @pytest.fixture(scope="session")
 def settings() -> Iterator[Settings]:
     """Settings."""
     with _database_of_this_process():
         yield Settings(
             database_url=os.environ["DATABASE_URL"],
-            api_key=os.environ["API_KEY"],
             http_delay_seconds=0,
             cors_origins="http://127.0.0.1:5173",
             seed_demo=False,
@@ -102,10 +110,12 @@ def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefin
             "TRUNCATE events, event_sources, race_distances, enrollment_windows, "
             "event_changes, event_submissions, "
             "scrape_runs, scrape_run_errors, http_cache, sync_jobs, job_ticks, "
-            "search_examined, search_queries, llm_usage, llm_profiles, event_aliases, merge_dismissals CASCADE",
+            "search_examined, search_queries, llm_usage, llm_profiles, event_aliases, merge_dismissals, "
+            "login_sessions, access_tokens CASCADE",
         ),
     )
     db.commit()
+    add_callers(db)
     try:
         yield db
     finally:

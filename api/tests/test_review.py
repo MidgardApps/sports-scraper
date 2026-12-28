@@ -9,6 +9,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from sports_api.models import EnrollmentWindow, Event
 from sports_api.review import review_list
@@ -51,13 +52,11 @@ def test_races_without_facts_or_with_facts_of_a_model_are_listed(session: Sessio
     assert review_list(session, date.max, 10).total == 0
 
 
-def test_the_list_needs_the_key(session: Session, settings: Settings) -> None:
+def test_the_list_needs_an_operator(session: Session, settings: Settings) -> None:
     """It is an operator route."""
     _unpriced(session, "Sem preço")
     session.commit()
     client = _client(settings)
-    assert call(client, "GET", "/api/v1/admin/review").status_code == 401
-    answer = call(
-        client, "GET", "/api/v1/admin/review?limit=5", headers={"X-API-Key": settings.api_key}
-    )
+    assert call(client, "GET", "/api/v1/admin/review").status_code == 403
+    answer = call(client, "GET", "/api/v1/admin/review?limit=5", headers=OPERATOR)
     assert read_model(answer, ReviewPageOut).items[0].missing[0] == "prices"

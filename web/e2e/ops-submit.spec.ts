@@ -1,10 +1,14 @@
 import { expect, expectAccessible, test } from "./fixtures.ts";
 
-test("ops status page renders live health and passes WCAG 2.2 AA", async ({ page }) => {
+test("a reader sees the live health, no console, and no edit link", async ({ page }) => {
   await page.goto("/ops");
   await expect(page.getByTestId("health-db")).toHaveText("Operacional");
   await expect(page.getByTestId("health-total")).toHaveText("12");
+  await expect(page.getByTestId("ops-tab-rever")).toHaveCount(0);
   await expectAccessible(page, "/ops");
+  await page.goto("/?past=true&q=Serra");
+  await expect(page.getByTestId("event-trail-da-serra-ficticia-2026-sintra")).toBeVisible();
+  await expect(page.getByTestId("edit-trail-da-serra-ficticia-2026-sintra")).toHaveCount(0);
 });
 
 test("submit form creates a moderated race submission and passes WCAG 2.2 AA", async ({ page }) => {
@@ -27,30 +31,4 @@ test("detail, agenda, and prazos pages pass WCAG 2.2 AA", async ({ page }) => {
     await page.waitForLoadState("networkidle");
     await expectAccessible(page, route);
   }
-});
-
-// The key of the throwaway stack that the gate starts.
-const KEY = process.env.API_KEY ?? "test-api-key-0123456789ab";
-
-test.describe("the operator key", () => {
-  // The wrong key is answered with 401 on purpose, and the browser logs it.
-  test.use({ expectedErrors: [/status of 401/] });
-
-  test("a wrong key is forgotten, and Sair ends a session", async ({ page }) => {
-    await page.goto("/ops");
-    await page.getByTestId("ops-key-input").fill("not-the-operator-key");
-    await page.getByTestId("ops-unlock").click();
-    await expect(page.getByTestId("ops-denied")).toBeVisible();
-    await expect(page.getByTestId("ops-key-input")).toHaveValue("");
-    await page.getByTestId("ops-key-input").fill(KEY);
-    await page.getByTestId("ops-unlock").click();
-    await expect(page.getByTestId("ops-summary-waiting")).toBeVisible();
-    await expect(page.getByTestId("ops-denied")).toBeHidden();
-    await page.getByTestId("sign-out").click();
-    await expect(page.getByTestId("ops-summary-waiting")).toBeHidden();
-    await expect(page.getByTestId("ops-key-input")).toBeVisible();
-    expect(
-      await page.evaluate(() => window.localStorage.length + window.sessionStorage.length),
-    ).toBe(0);
-  });
 });

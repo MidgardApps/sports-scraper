@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
@@ -11,8 +11,8 @@ from sports_api.changes import list_event_changes
 from sports_api.elevation import elevation_response
 from sports_api.enrollments import enrollment_pairs, list_enrollments
 from sports_api.gazetteer import search
-from sports_api.guard import GUARDED, SessionDep, limit_rate
-from sports_api.health import health_report
+from sports_api.guard import CALENDARS, GUARDED, READERS, Caller, SessionDep, limit_rate
+from sports_api.health import health_report, reachable
 from sports_api.icsfeed import enrollment_ics, events_ics
 from sports_api.models import SyncJob
 from sports_api.present import (
@@ -60,14 +60,14 @@ from sports_api.submissions import (
 )
 from sports_api.syncjobs import queue_job
 
-router = APIRouter(
-    responses={
-        400: {"model": ErrorOut},
-        401: {"model": ErrorOut},
-        404: {"model": ErrorOut},
-        429: {"model": ErrorOut},
-    },
-)
+_ERRORS: dict[int | str, dict[str, Any]] = {
+    code: {"model": ErrorOut} for code in (400, 401, 403, 404, 429)
+}
+router = APIRouter(dependencies=READERS, responses=_ERRORS)
+# The files that a calendar app reads with the key of a link.
+calendar_router = APIRouter(dependencies=CALENDARS, responses=_ERRORS)
+# The one route without a login, for health checks.
+open_router = APIRouter()
 
 NameQuery = Annotated[str, Query(max_length=80)]
 FiltersDep = Annotated[EventFilters, Depends(_filters)]
@@ -95,17 +95,18 @@ def municipalities(q: NameQuery = "") -> list[MunicipalityOut]:
     ]
 
 
-@router.get("/api/v1/health", response_model=HealthOut, response_model_exclude_unset=True)
-def health(session: SessionDep) -> HealthOut:
-    """Report database reachability and the last successful scrape per source.
+@open_router.get("/api/v1/health", response_model=HealthOut, response_model_exclude_unset=True)
+def health(session: SessionDep, someone: Caller) -> HealthOut:
+    """Report that the database answers, and after a login also the last scrape of each source.
 
     Args:
         session: Database session.
+        someone: The caller, when there is one.
 
     Returns:
         Health payload.
     """
-    return health_report(session)
+    return health_report(session) if someone else reachable(session)
 
 
 @router.get("/api/v1/series", response_model=SeriesPageOut)
@@ -211,7 +212,7 @@ def event_changes(
     )
 
 
-@router.get("/api/v1/events/{event_id}.ics")
+@calendar_router.get("/api/v1/events/{event_id}.ics")
 def event_ics(event_id: str, session: SessionDep) -> Response:
     """Return one race date as an iCalendar document.
 
@@ -292,7 +293,7 @@ def enrollments(
     return EnrollmentPageOut(items=items, next_cursor=cursor, total=total)
 
 
-@router.get("/api/v1/calendar/enrollments.ics")
+@calendar_router.get("/api/v1/calendar/enrollments.ics")
 def enrollments_ics(
     session: SessionDep,
     filters: FiltersDep,
@@ -317,7 +318,7 @@ def enrollments_ics(
     return Response(content=enrollment_ics(pairs), media_type="text/calendar")
 
 
-@router.get("/api/v1/calendar/events.ics")
+@calendar_router.get("/api/v1/calendar/events.ics")
 def events_feed(
     session: SessionDep,
     filters: FiltersDep,

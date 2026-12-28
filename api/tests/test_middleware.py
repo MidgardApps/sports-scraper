@@ -4,11 +4,12 @@ import asyncio
 from collections.abc import Iterator
 
 import pytest
-from callapi import call
+from callapi import call, fields_of
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
 
+from accesskit import READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.middleware import MAX_BODY, BodyLimit, Unhandled
@@ -18,7 +19,9 @@ _ROW = "Maria Exemplo, 912 345 678"
 
 def _client(settings: Settings, session: Session) -> TestClient:
     """Return a client that sees an error as the outside does."""
-    return TestClient(create_app(settings, lambda: session), raise_server_exceptions=False)
+    return TestClient(
+        create_app(settings, lambda: session), headers=READER, raise_server_exceptions=False
+    )
 
 
 def _too_large(client: TestClient, path: str, size: int) -> bool:
@@ -50,7 +53,7 @@ def test_a_body_without_a_length_is_counted(session: Session, settings: Settings
 
     answer = _client(settings, session).post("/api/v1/submissions", content=endless())
     assert answer.status_code == 413
-    assert answer.json() == {"code": "too_large", "message": "the request is too large"}
+    assert fields_of(answer) == {"code": "too_large", "message": "the request is too large"}
     assert answer.headers["x-content-type-options"] == "nosniff"
 
 

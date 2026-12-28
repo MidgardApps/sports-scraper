@@ -5,6 +5,7 @@ from callapi import call
 from sqlalchemy.orm import Session
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from test_submissions import _BASE_SUBMISSION
 
@@ -56,7 +57,7 @@ def test_the_review_note_is_bound_too(session: Session, settings: Settings) -> N
     """The operator note is stored as text, so it has a limit."""
     _ = session
     path = "/api/v1/admin/submissions/00000000-0000-0000-0000-000000000000/reject"
-    headers = {"X-API-Key": settings.api_key}
+    headers = OPERATOR
     client = _client(settings)
     long = call(client, "POST", path, headers=headers, body={"review_note": "a" * 2001})
     assert long.status_code == 422

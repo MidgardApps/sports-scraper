@@ -2,7 +2,6 @@ import { ApiProblem } from "../../api/client.ts";
 import { t } from "../../i18n/catalog.ts";
 
 const TEXTS = {
-  unauthorized: "keyRefused",
   event_busy: "mergeBusy",
   duplicate_event: "problemDuplicate",
   duplicate_distance: "problemDistance",

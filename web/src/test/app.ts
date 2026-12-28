@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
-import type { Api, EventDetail, EventSummary } from "../api/client.ts";
+import type { Api, EventDetail, EventSummary, Token } from "../api/client.ts";
 import type { EditableEvent } from "../edit.ts";
 import { App } from "../ui/App.tsx";
 
@@ -198,6 +198,21 @@ export const models: ModelProfiles = {
   ],
 };
 
+export const token: Token = {
+  id: "t1",
+  kind: "calendar",
+  name: "Prazos",
+  is_operator: false,
+  owner_name: "Leitora",
+  created_at: "2026-06-01T00:00:00Z",
+  last_used_on: "2026-06-02",
+};
+
+/** The same answers, for a person who can change the catalog. */
+export function asOperator(api: Api = fakeApi()): Api {
+  return { ...api, me: async () => ({ name: "Operadora", is_operator: true }) };
+}
+
 export function page(
   events: EventSummary[],
   nextCursor: string | null = null,
@@ -208,6 +223,14 @@ export function page(
 
 export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
+    me: async () => ({ name: "Leitora", is_operator: false }),
+    logout: async () => undefined,
+    calendarLinks: async () => [],
+    addCalendarLink: async (name) => ({ token: { ...token, name }, secret: "spk_fictional" }),
+    deleteCalendarLink: async () => undefined,
+    tokens: async () => [token],
+    addToken: async (name) => ({ token: { ...token, name }, secret: "spt_fictional" }),
+    deleteToken: async () => undefined,
     events: async () => page(events),
     event: async () => detail,
     enrollments: async () => ({
@@ -300,7 +323,7 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
         created_at: "2026-06-01T00:00:00Z",
       },
     ],
-    approveSubmission: async (_k, id) => ({
+    approveSubmission: async (id) => ({
       id,
       name: "Prova Comunitaria",
       start_date: "2026-09-20",
@@ -319,7 +342,7 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
       review_note: "",
       created_at: "2026-06-01T00:00:00Z",
     }),
-    rejectSubmission: async (_k, id) => ({
+    rejectSubmission: async (id) => ({
       id,
       name: "Prova Comunitaria",
       start_date: "2026-09-20",
@@ -400,6 +423,12 @@ export function fillControl(
   field.dispatchEvent(new window.Event(eventName, { bubbles: true }));
 }
 
+async function pause(ms: number): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+}
+
 export async function render(path: string, api: Api = fakeApi()) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -413,9 +442,11 @@ export async function render(path: string, api: Api = fakeApi()) {
       ),
     );
   });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  });
+  // First who is there, then the page and its own requests.
+  for (let tries = 0; host.querySelector("[data-testid=login-loading]") && tries < 50; tries += 1) {
+    await pause(10);
+  }
+  await pause(50);
   return {
     host,
     unmount() {

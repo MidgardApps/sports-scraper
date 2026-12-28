@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
-import test, { beforeEach } from "node:test";
+import test from "node:test";
 import { act } from "react";
 
 import { ApiProblem, type Api } from "../../api/client.ts";
 import type { EventEdit } from "../../edit.ts";
-import { clearOperatorKey, refuseOperatorKey, setOperatorKey } from "../../session.ts";
-import { editable, fakeApi, fillControl, render } from "../../test/app.ts";
+import { asOperator, editable, fakeApi, fillControl, render as renderApp } from "../../test/app.ts";
 
-type View = Awaited<ReturnType<typeof render>>;
+type View = Awaited<ReturnType<typeof renderApp>>;
 
 const PATH = "/events/serra/editar";
 
-beforeEach(() => setOperatorKey("chave"));
+const render = (path: string, api: Api = fakeApi()) => renderApp(path, asOperator(api));
 
 function find(view: View, testId: string): HTMLInputElement | null {
   return view.host.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`);
@@ -46,7 +45,7 @@ function recorder(more: Partial<Api> = {}) {
   const sent: EventEdit[] = [];
   const api: Api = {
     ...fakeApi(),
-    editEvent: async (_key, _id, body) => {
+    editEvent: async (_id, body) => {
       sent.push(body);
       return {
         ...editable,
@@ -73,18 +72,18 @@ async function submit(view: View) {
   });
 }
 
-test("the page asks for the key, and says when it is refused", async () => {
-  clearOperatorKey();
-  // The client forgets a key that the API answers with 401.
-  const refused = async () => {
-    refuseOperatorKey();
-    return Promise.reject(new ApiProblem("unauthorized", 401));
-  };
-  const view = await render(PATH, { ...fakeApi(), editableEvent: refused });
+test("a reader gets no form and no request", async () => {
+  let asked = 0;
+  const view = await renderApp(PATH, {
+    ...fakeApi(),
+    editableEvent: async () => {
+      asked += 1;
+      return editable;
+    },
+  });
   assert.equal(find(view, "edit-form"), null);
-  await type(view, "ops-key-input", "errada");
-  await click(view, "ops-unlock");
-  assert.match(text(view, "edit-refused"), /não foi aceite/);
+  assert.match(text(view, "edit-refused"), /Só um operador/);
+  assert.equal(asked, 0);
   view.unmount();
 });
 
@@ -261,7 +260,7 @@ test("ticked proposals go to the form, and only saving stores them", async () =>
   const asked: (File | null)[] = [];
   const { sent, api } = recorder({
     capabilities: async () => ({ analysis: true }),
-    analyseEvent: async (_key, _id, file) => {
+    analyseEvent: async (_id, file) => {
       asked.push(file);
       return {
         model: "m",
@@ -300,7 +299,7 @@ test("an uploaded file is read, and an empty answer is said", async () => {
   const view = await render(PATH, {
     ...fakeApi(),
     capabilities: async () => ({ analysis: true }),
-    analyseEvent: async (_key, _id, file) => {
+    analyseEvent: async (_id, file) => {
       asked.push(file);
       return { model: "m", truncated: false, proposal: {}, evidence: {}, distance_evidence: [] };
     },
@@ -333,8 +332,7 @@ test("the race page leads an operator to the form", async () => {
   const view = await render("/events/serra", fakeApi());
   assert.equal(find(view, "edit-race")?.getAttribute("href"), "/events/serra/editar");
   view.unmount();
-  clearOperatorKey();
-  const visitor = await render("/events/serra", fakeApi());
+  const visitor = await renderApp("/events/serra");
   assert.equal(find(visitor, "edit-race"), null);
   visitor.unmount();
 });

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from rows import make_event
 from sqlalchemy.orm import Session
 
+from accesskit import READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
@@ -93,4 +94,4 @@ def test_a_bad_calendar_cursor_is_rejected(settings: Settings) -> None:
 def _client(settings: Settings) -> TestClient:
     """Client."""
     engine = make_engine(settings)
-    return TestClient(create_app(settings, make_session_factory(engine)))
+    return TestClient(create_app(settings, make_session_factory(engine)), headers=READER)

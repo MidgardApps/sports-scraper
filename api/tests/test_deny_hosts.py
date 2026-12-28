@@ -12,7 +12,6 @@ from sports_api.httpclient import DeniedHostError, SafeClient, host_is_denied
 def test_results_hosts_are_denied(tmp_path: Path) -> None:
     """Result hosts are refused before DNS or the network."""
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=0,
         cache_dir=tmp_path,
     )
@@ -47,7 +46,6 @@ def test_private_use_hosts_wait_for_the_opt_in(tmp_path: Path, opted_in: bool) -
         return httpx.Response(200 if request.url.path == "/x" else 404, content=b"ok")
 
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=0,
         cache_dir=tmp_path,
         scraper_private_noncommercial=opted_in,

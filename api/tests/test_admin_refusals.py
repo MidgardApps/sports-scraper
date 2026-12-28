@@ -4,6 +4,7 @@ from callapi import call
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from accesskit import OPERATOR, READER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
@@ -12,7 +13,9 @@ from sports_api.ratelimit import allow_request, is_limited, reset_limits
 
 def _client(settings: Settings) -> TestClient:
     """Build a TestClient backed by ``settings``."""
-    return TestClient(create_app(settings, make_session_factory(make_engine(settings))))
+    return TestClient(
+        create_app(settings, make_session_factory(make_engine(settings))), headers=READER
+    )
 
 
 def test_only_refused_keys_count_against_the_admin_rate_limit(
@@ -21,10 +24,10 @@ def test_only_refused_keys_count_against_the_admin_rate_limit(
     """The operator can work fast. A client that guesses keys is stopped after ten tries."""
     _ = session
     client = _client(settings)
-    good = {"X-API-Key": settings.api_key}
+    good = OPERATOR
     for _ in range(80):
         assert call(client, "GET", "/api/v1/admin/runs", headers=good).status_code == 200
-    bad = {"X-API-Key": "guess"}
+    bad = {"Authorization": "Bearer guess"}
     codes = [call(client, "GET", "/api/v1/admin/runs", headers=bad).status_code for _ in range(11)]
     assert codes == [401] * 10 + [429]
     assert call(client, "GET", "/api/v1/admin/runs", headers=good).status_code == 429
@@ -35,9 +38,11 @@ def test_the_key_is_checked_before_the_body(settings: Settings, session: Session
     _ = session
     client = _client(settings)
     path = "/api/v1/admin/events/merge"
-    refused = call(client, "POST", path, headers={"X-API-Key": "guess"}, body={"nope": "x"})
+    refused = call(
+        client, "POST", path, headers={"Authorization": "Bearer guess"}, body={"nope": "x"}
+    )
     assert refused.status_code == 401
-    good = {"X-API-Key": settings.api_key}
+    good = OPERATOR
     assert call(client, "POST", path, headers=good, body={"nope": "x"}).status_code == 422
 
 

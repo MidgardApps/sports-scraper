@@ -53,7 +53,6 @@ def test_http_delay_and_blank_redirect(tmp_path: Path, monkeypatch: pytest.Monke
         return httpx.Response(200, content=b"ok")
 
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=0.01,
         cache_dir=tmp_path,
         body_limit_bytes=1000,

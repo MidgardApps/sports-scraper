@@ -8,8 +8,9 @@ from structlog.typing import EventDict, Processor, WrappedLogger
 REDACTED = "[redacted]"
 _SECRET_KEYS = frozenset(
     {
-        "api_key",
         "authorization",
+        "cookie",
+        "oidc_client_secret",
         "llm_api_key",
         "llm_default_api_key",
         "llm_worker_api_key",
@@ -18,7 +19,6 @@ _SECRET_KEYS = frozenset(
         "llm_prefill_api_key",
         "settings_key",
         "search_api_key",
-        "x-api-key",
         "x-subscription-token",
     }
 )

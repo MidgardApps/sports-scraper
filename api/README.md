@@ -11,7 +11,13 @@ uv run uvicorn sports_api.main:app --host 127.0.0.1 --port 8000
 uv run python -m sports_api.worker
 ```
 
-Copy `.env.example` to `.env` and replace `API_KEY`. The process refuses to start while the key is missing or `change-me`.
+Copy `.env.example` to `.env`. Every route but the health needs a login or a token. For the login, run the development provider beside the API:
+
+```bash
+OIDC_CLIENT_ID=sports-scraper OIDC_CLIENT_SECRET=local-development-only uv run python -m dev.idp
+```
+
+For a program, make a token with `uv run python -m sports_api.tokens add NAME`, or with `--operator` for one that may change the catalog.
 
 ## Scope and Results Links
 

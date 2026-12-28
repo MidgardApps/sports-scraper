@@ -14,10 +14,10 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
 | Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` done: `v1.4.0` |
 | Near sort and submit (`RACE-040`–`RACE-041`) | Done: `sort=near`, `POST /api/v1/submissions/prefill`, the submit form, the year and month filter, the single place line, and `v1.5.0` |
-| Login (`RACE-037`) | Open. It waits for a domain name with HTTPS |
+| Login (`RACE-037`, `RACE-056-T2`) | Done: `v2.0.0`. T1, the domain name of the test VM, is open |
 | Web pack and complexity (`RACE-043`) | Done: complexity 8, headers, safe links, operator session, map consent, WCAG 2.2 AA browser tests |
 | Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | Done (PR #239) |
-| Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). `APP-HTTP-006` is a deviation until 2.0.0 (`RACE-037-T6`) |
+| Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
 | Hosted proxy check, Dependabot registry, Stryker, shared Python mutation (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`) | Done |
 | Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/ops/modelos` or `.env` |
@@ -25,7 +25,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Operator page and filters (`RACE-051`) | Done |
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
 | Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
-| Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. The old names go away in 2.0.0 (`RACE-056-T2`) |
+| Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. |
 | Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
@@ -114,7 +114,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `events.locked_fields` and `race_distances.is_locked` hold what the operator corrected. `tracked()` puts locked values back after every writer, so a writer needs no check of its own. `locks.py` lists the locks. A new editable field needs a line there, in `schema_edit.py`, and in `web/src/ui/edit/fields.ts`.
 - `tracked()` locks the row of the event until the transaction ends. A correction waits 3 seconds for it and then answers 409 `event_busy`.
 - `llm_evidence.keep_quoted` drops every fact in `QUOTED_FACTS`, distance, and phase whose quote is not in the text the model read. A new event fact that a model fills needs a line in `QUOTED_FACTS`, or it passes unchecked. Quotes are compared after `fold()`: NFKC, plain quotes and dashes, case, and spaces.
-- `llm_profiles.model_profile(session, settings, use)` is the only place that decides which model answers (`worker`, `analysis`, `prefill`): the row in `llm_profiles`, then `LLM_WORKER_*`, `LLM_REGULAMENTO_*` (use `analysis`), or `LLM_PREFILL_*`, then `LLM_DEFAULT_*`. The names from before 1.8.0 (`LLM_*`, `LLM_ANALYSIS_*`) are read by `config._renamed` and by both Compose files until 2.0.0. A key goes only to the address it was given for. Keys are sealed with `SETTINGS_KEY` (`settings_vault.py`), and 422 answers never repeat the request (`_invalid_request`).
+- `llm_profiles.model_profile(session, settings, use)` is the only place that decides which model answers (`worker`, `analysis`, `prefill`): the row in `llm_profiles`, then `LLM_WORKER_*`, `LLM_REGULAMENTO_*` (use `analysis`), or `LLM_PREFILL_*`, then `LLM_DEFAULT_*`. A key goes only to the address it was given for. Keys are sealed with `SETTINGS_KEY` (`settings_vault.py`), and 422 answers never repeat the request (`_invalid_request`).
 - With a worker key, every new or changed race page passes through the model once (`read_document`, digest per URL and model). A race without a page of its own is read from its calendar entry under the URL `listing:<source>:<id>`. The worker reads regulations by rules only.
 - `read_document` asks the model before any row is locked, and `apply_reading` stores the answer. Keep the call outside `tracked()`: `ask_about` commits the session before it asks.
 - `display_name` of an event or a distance is a tidied spelling. Show `title`, never `name`, and match by `name`: `tidy.shown_name` drops a spelling with other letters or numbers.
@@ -130,7 +130,11 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `pipeline_said.py` decides whether a source brings news. `EventSource.announced_facts` holds what it said last, and `DistanceDraft.repeated` names the facts that may only fill blanks. A new number of a distance goes into `METRICS`.
 - `crawl_results.py` reads the page of a finished race for its results link only, never with the model. An adapter whose pages link results sets `links_results`. `adapters_results.results_link` decides which link counts.
 - `middleware.py` holds the body limits and the answer to an unexpected error. Its PDF limit equals `client_max_body_size` in `web/nginx.conf`.
-- `guard.py` is the only place that checks who calls an operator route.
+- `guard.py` is the only place that checks who calls a route, and a router gets its rule once in `routes.py`. `test_access.py` calls every route of `api/openapi.json` without a login and expects 401.
+- `oidc.py` is the only code that knows the identity provider. With `OIDC_INTERNAL_URL`, its calls stay on the machine and name the public address in `X-Forwarded-Host`, so the issuer stays right.
+- The browser tests sign in at `api/dev/idp.py` (service `idp` of `docker-compose.yml`, no password, this machine only). `web/e2e/login.setup.ts` makes one session per role, because the API allows 20 logins a minute per address.
+- `deploy/authelia.yml` is a template: `X_AUTHELIA_CONFIG_FILTERS=template` fills in `.env` and `auth/secrets/`. Authelia stops without a reason in its log when it cannot write its own health file, so `disable_healthcheck` stays.
+- Roles are read at the login. A person who changes group, or is removed, keeps the old role for at most 24 hours. `python -m sports_api.tokens sign-out` ends every session.
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
@@ -142,11 +146,12 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - The machine's default `node` may be 22; the web tests need Node 24 (`engines`) and fail under 22 with `ERR_INVALID_RETURN_PROPERTY_VALUE` from the test load hook. The local gate runs the web gates in `node:24-bookworm-slim`; put a Node 24 first on `PATH` for direct `npm test` or Stryker runs.
 - The API image is built without SQLite: `api/Dockerfile` writes the package list of the Python base image again without it. If the base image changes the name `.python-rundeps`, the build stops there.
 - Dependabot needs `registries` on every entry of `dependabot.yml` to clone the private `github-scaffold` submodule. `@stryker-mutator/core` pins `minimatch` and, through `typed-rest-client`, `qs`, so `web/package.json` overrides both under it.
-- The response code lists are closed enums until 2.0.0 (deviation `APP-HTTP-006`). A new source, job kind, or rejection code is added to its enum in a minor release; the oasdiff gate treats removing a code or opening a list as breaking.
-- The API trusts `X-Forwarded-For` only from the `proxy` network (`PROXY_SUBNET`, default 10.213.77.0/28, web and api only; APP-HTTP-007). Never set `FORWARDED_ALLOW_IPS` to `*`. The `proxy-trust` job of `ops.yml` and the local gate run `scripts/check-proxy-trust.sh` on the production Compose file.
-- Each stack on a machine needs its own `PROXY_SUBNET`. The local gate uses 10.213.77.16/28, the restore check .32 and .48, and the proxy check .64, so a stack on the default can stay up.
+- The response code lists that can grow are plain strings (`_open` in `vocab.py`), and the ones that are final for 2.x are enums (`_final`). A new code in a final list is a breaking change.
+- The API trusts `X-Forwarded-For` only from the web container and the tunnel, which have fixed addresses (`WEB_ADDRESS`, `TUNNEL_ADDRESS`; APP-HTTP-007). Never set `FORWARDED_ALLOW_IPS` to `*`. The `proxy-trust` job of `ops.yml` and the local gate run `scripts/check-proxy-trust.sh` on the production Compose file, with a real login at Authelia.
+- Each stack on a machine needs its own `PROXY_SUBNET` and `WEB_ADDRESS`. In 10.213.77.0/24, the default is .0/28 and its tunnel .80; the local gate uses .16, the restore check .32 and .48, and the proxy check .64 and .96.
 - A production upgrade needs `release.env` from the release next to `.env`: `docker-compose.prod.yml` requires `SPORTS_VERSION` and both image digests. Take a backup with `scripts/backup.sh` and check it before upgrading.
-- `POST /api/v1/submissions/prefill` is public and may spend the model budget. It is limited to 5 a minute per client; keep the app unpublished until `RACE-037`.
+- `POST /api/v1/submissions/prefill` may spend the model budget. Every reader can call it, 5 times a minute.
+- `scripts/openapi-major.sh` finds a new major version (APP-HTTP-004). `openapi.yml` then compares the contract with itself, because the shared workflow has no exception, and a job with `blocking: false` still fails the required check.
 
 ## Browser storage
 
@@ -154,16 +159,16 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 |-------|-----|-------|----------|
 | `localStorage` | `favoritas.v1` | Ids of saved races, no personal data | Until the reader removes them or clears site data |
 | `localStorage` | `tema.v1` | `light` or `dark`; absent means the system theme | Until the reader changes it or clears site data |
-| Memory (`session.ts`) | operator key | The operator API key, a secret | Until "Sair", a 401, or a reload |
+| Cookie | `__Host-sports`, or `sports` without HTTPS | The login, out of reach of scripts | 24 hours, or until "Sair" |
+| Cookie | the same name with `-login` | A login that has not ended | 10 minutes |
 | Memory (`map/consent.ts`) | map consent | Whether the reader asked for the map | Until a reload |
 
-The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A new key needs a row here.
+The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key needs a row here.
 
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Deploy `v1.10.0` to the test VM with the guide in the README. It needs the `LLM_DEFAULT_*` names in `.env` by 2.0.0.
-- Login, `RACE-037`. Until then, do not publish a port of the test VM.
+- Upgrade the test VM to `v2.0.0` with the README, and open it to people (`RACE-037-T1`).
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -174,6 +179,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-login` (`RACE-037`, `RACE-056-T2`): login, tokens, calendar links, Authelia, the tunnel, open code lists, and `v2.0.0`.
 - `feature-feed-and-http-fixes` (`RACE-061`): results links, sources that disagree, limits, and `v1.10.0`.
 - `feature-release-1-9-0` (`RACE-060`): `rescan.yml`, PostgreSQL 18.7, pylint comments that were no longer needed, and `v1.9.0`.
 - `feature-model-variable-names` (`RACE-056`): clearer names for the model variables, and `v1.8.0`.
@@ -198,4 +204,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-28 — the fixes of wave 10 are shipped as v1.10.0. RACE-037 (login), RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*
+*Last updated: 2026-12-28 — RACE-037 (login) is built and shipped as v2.0.0. Open: RACE-037-T1 (domain name of the VM), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

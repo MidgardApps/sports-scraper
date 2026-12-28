@@ -16,7 +16,6 @@ GEMINI = PUBLIC_ENDPOINTS["gemini"]
 def shared_settings(**values: object) -> Settings:
     """Return an environment that shares one Gemini model, as before the profiles."""
     shared: dict[str, object] = {
-        "api_key": "test-api-key-0123456789ab",
         "llm_default_base_url": f"{GEMINI}/",
         "llm_default_model": "shared-model",
         "llm_default_api_key": "shared-key",

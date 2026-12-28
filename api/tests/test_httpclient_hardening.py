@@ -30,7 +30,6 @@ def test_httpclient_blocks_scheme_gdpr_tdm_and_oversized_stream(tmp_path: Path) 
         return httpx.Response(200, content=b"ok")
 
     settings = Settings(
-        api_key="test-api-key-0123456789",
         http_delay_seconds=0.0,
         cache_dir=tmp_path,
         body_limit_bytes=50,
@@ -64,9 +63,7 @@ def test_httpclient_blocks_tdmrep_json_and_pins_ip(tmp_path: Path) -> None:
             return httpx.Response(200, content=b'{"tdm-reservation": 1}')
         return httpx.Response(404)
 
-    settings = Settings(
-        api_key="test-api-key-0123456789", http_delay_seconds=0.0, cache_dir=tmp_path
-    )
+    settings = Settings(http_delay_seconds=0.0, cache_dir=tmp_path)
     mock_client = SafeClient(
         settings, transport=httpx.MockTransport(handler), resolver=lambda _h: ["8.8.8.8"]
     )
@@ -102,9 +99,7 @@ def test_a_slow_body_is_given_up(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     """The limit counts for the whole body, not for each read."""
     clock = iter(range(0, 1000, 40))
     monkeypatch.setattr("sports_api.httpclient._body_clock", lambda: float(next(clock)))
-    settings = Settings(
-        api_key="test-api-key-0123456789", http_delay_seconds=0.0, cache_dir=tmp_path
-    )
+    settings = Settings(http_delay_seconds=0.0, cache_dir=tmp_path)
     slow = httpx.MockTransport(lambda _request: httpx.Response(200, content=iter([b"a"] * 3)))
     client = SafeClient(settings, slow, lambda _host: ["8.8.8.8"])
     with pytest.raises(httpx.HTTPError, match="takes too long"):

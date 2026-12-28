@@ -25,7 +25,7 @@ import { ActionBar } from "./ActionBar.tsx";
 import { DistanceTable } from "./Distances.tsx";
 import { MeetingPlace } from "./MeetingPlace.tsx";
 import { TownPhoto } from "./TownPhoto.tsx";
-import { useOperator } from "../useOperator.ts";
+import { usePerson } from "../person.ts";
 
 export function Detail({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const { id = "" } = useParams();
@@ -124,10 +124,10 @@ function Deadline({ closes }: { closes: string | null | undefined }) {
   );
 }
 
-/** Only an operator with a key sees the way to the edit page. It shows as soon as the key is set. */
+/** Only operators see the way to the edit page. */
 function EditLink({ slug }: { slug: string }) {
-  const operator = useOperator();
-  if (!operator.key) {
+  const { is_operator: canEdit } = usePerson();
+  if (!canEdit) {
     return null;
   }
   return (

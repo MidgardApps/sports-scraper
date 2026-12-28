@@ -1,0 +1,104 @@
+# Authelia signs people in for the catalog. This file holds no secret and no address: they come from
+# .env and from the folder auth/, which scripts/login-setup.sh makes. Filter: template.
+theme: auto
+server:
+  address: tcp://:9091
+  # It would write a file next to the program, which is read-only. Compose has its own check.
+  disable_healthcheck: true
+log:
+  level: info
+telemetry:
+  metrics:
+    enabled: false
+totp:
+  issuer: '{{ env "AUTH_HOST" }}'
+# The container reaches no time server, and the clock of the host is the one of the container.
+ntp:
+  disable_startup_check: true
+
+identity_validation:
+  reset_password:
+    jwt_secret: '{{ secret "/auth/secrets/reset" }}'
+
+authentication_backend:
+  file:
+    path: /auth/users.json
+    # A person who is added or disabled counts at once.
+    watch: true
+    # The argon2id setting that OWASP recommends. The default takes 64 MiB for each sign-in, so a few at
+    # once would use up the memory of the container. scripts/login-user.sh has the same numbers.
+    password:
+      algorithm: argon2
+      argon2:
+        variant: argon2id
+        memory: 19456
+        iterations: 2
+        parallelism: 1
+
+password_policy:
+  zxcvbn:
+    enabled: true
+    min_score: 3
+
+# Only the login of the catalog uses this server, so nothing has a rule here.
+access_control:
+  default_policy: two_factor
+
+regulation:
+  max_retries: 5
+  find_time: 2m
+  ban_time: 10m
+
+session:
+  secret: '{{ secret "/auth/secrets/session" }}'
+  cookies:
+    - domain: '{{ env "AUTH_HOST" }}'
+      authelia_url: 'https://{{ env "AUTH_HOST" }}'
+
+storage:
+  encryption_key: '{{ secret "/auth/secrets/storage" }}'
+  local:
+    path: /auth/db.sqlite3
+
+notifier:
+{{- if env "SMTP_ADDRESS" }}
+  smtp:
+    address: '{{ env "SMTP_ADDRESS" }}'
+    username: '{{ env "SMTP_USER" }}'
+    password: '{{ env "SMTP_PASSWORD" | replace "'" "''" }}'
+    sender: '{{ env "MAIL_FROM" }}'
+{{- else }}
+  # Without a mail server, the operator passes the links on by hand.
+  filesystem:
+    filename: /auth/mail.txt
+{{- end }}
+
+identity_providers:
+  oidc:
+    hmac_secret: '{{ secret "/auth/secrets/hmac" }}'
+    jwks:
+      - algorithm: RS256
+        key: {{ secret "/auth/secrets/issuer.pem" | mindent 10 "|" | msquote }}
+    authorization_policies:
+      catalog:
+        default_policy: deny
+        rules:
+          # An operator can change the catalog and the model keys, so a password is not enough.
+          - policy: two_factor
+            subject: 'group:sports-operators'
+          - policy: one_factor
+            subject: 'group:sports-readers'
+    clients:
+      - client_id: sports-scraper
+        client_name: Calendário de corridas
+        client_secret: '{{ secret "/auth/secrets/client.digest" }}'
+        redirect_uris:
+          - '{{ env "PUBLIC_URL" }}/api/v1/auth/callback'
+        scopes: [openid, profile, groups]
+        authorization_policy: catalog
+        # The app and its login belong to the same people, so nobody is asked for a consent.
+        consent_mode: implicit
+        require_pkce: true
+        pkce_challenge_method: S256
+        token_endpoint_auth_method: client_secret_basic
+        userinfo_signed_response_alg: none

@@ -102,7 +102,6 @@ def test_llm_non_overwrite_unmatched_and_network_error(session: Session) -> None
         raise httpx.ConnectError("down")
 
     cfg = Settings(
-        api_key="test-api-key-0123456789",
         llm_default_base_url="https://llm.example.test/v1",
         llm_default_model="gpt-test",
         llm_default_api_key=SecretStr("secret"),

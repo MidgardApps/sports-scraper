@@ -8,12 +8,11 @@ import { eventPath } from "../../urls.ts";
 import { usePairs, type OperatorProps } from "./queries.ts";
 
 /** Pairs that may be one race. Only a person decides, and a merge asks twice. */
-export function DuplicatesPanel({ api, operator }: OperatorProps) {
-  const apiKey = operator.key;
+export function DuplicatesPanel({ api }: OperatorProps) {
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const pairs = usePairs({ api, operator });
+  const pairs = usePairs({ api });
 
   async function decide(action: () => Promise<void>) {
     setBusy(true);
@@ -50,7 +49,7 @@ export function DuplicatesPanel({ api, operator }: OperatorProps) {
           disabled={busy}
           onClick={() => {
             if (chosen === key) {
-              void decide(() => api.mergeEvents(apiKey, race.id, other.id));
+              void decide(() => api.mergeEvents(race.id, other.id));
             } else {
               setChosen(key);
             }
@@ -96,7 +95,7 @@ export function DuplicatesPanel({ api, operator }: OperatorProps) {
                 data-testid={`dismiss-${pair.keep.id}-${pair.duplicate.id}`}
                 disabled={busy}
                 onClick={() => {
-                  void decide(() => api.dismissSuggestion(apiKey, pair.keep.id, pair.duplicate.id));
+                  void decide(() => api.dismissSuggestion(pair.keep.id, pair.duplicate.id));
                 }}
                 className={QUIET_BUTTON}
               >

@@ -4,6 +4,7 @@
 !.env.backup.example
 release.env
 secrets/
+auth/
 backups/
 __pycache__/
 *.py[cod]

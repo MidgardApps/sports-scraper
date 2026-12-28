@@ -1,7 +1,8 @@
 #!/bin/sh
-# Run docker-compose.prod.yml with the images of this checkout, and check that the API trusts a
-# forwarded client address only from the web proxy (APP-HTTP-007), that every image of the file has
-# a digest (DOCKER-COMPOSE-001), and that only the web port is published (DOCKER-COMPOSE-006).
+# Run docker-compose.prod.yml with the images of this checkout, and check that people sign in at the
+# login server of the file (RACE-037), that the API trusts a forwarded client address only from the web
+# proxy and the tunnel (APP-HTTP-007), that every image of the file has a digest (DOCKER-COMPOSE-001),
+# and that only the web port is published (DOCKER-COMPOSE-006). Nothing here reaches Cloudflare.
 # The proxy-trust job of the ops workflow and scripts/check-ci-local.sh both run it.
 set -eu
 
@@ -10,9 +11,11 @@ cd "$ROOT"
 
 export COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROJECT_NAME=sports-gate-vm
 export POSTGRES_USER=sports POSTGRES_PASSWORD=sports-gate-only POSTGRES_DB=sports
-export API_KEY=test-api-key-0123456789ab SCHEDULE_ENABLED=false LLM_DEFAULT_API_KEY=
+export SCHEDULE_ENABLED=false LLM_DEFAULT_API_KEY='' COMPOSE_PROFILES=internet SMTP_ADDRESS=''
+export AUTH_HOST=auth.example.org PUBLIC_URL=https://races.example.org
 # Its own port and subnet, so it runs beside a local stack.
-export WEB_PORT=15174 PROXY_SUBNET=10.213.77.64/28 CATALOG_NETWORK=sports-gate-vm-catalog
+export WEB_PORT=15174 PROXY_SUBNET=10.213.77.64/28 WEB_ADDRESS=10.213.77.74 CATALOG_NETWORK=sports-gate-vm-catalog
+export TUNNEL_SUBNET=10.213.77.96/28 TUNNEL_ADDRESS=10.213.77.106
 # The images are built here and have no registry digest, so a second file puts their local tags in
 # place of the digests. The first check below reads the real file.
 no_digest=sha256:0000000000000000000000000000000000000000000000000000000000000000
@@ -26,6 +29,11 @@ if echo "$pinned_images" | grep -v '@sha256:[0-9a-f]\{64\}$'; then
 fi
 
 mkdir -p .cache
+work="$(mktemp -d)"
+export AUTH_DIR="$work/auth" TUNNEL_TOKEN_FILE="$work/token"
+AUTH_UID="$(id -u)" AUTH_GID="$(id -g)"
+export AUTH_UID AUTH_GID
+echo not-a-token >"$TUNNEL_TOKEN_FILE"
 cat >.cache/prod-local-images.yml <<'YML'
 services:
   migrate:
@@ -36,20 +44,48 @@ services:
     image: ghcr.io/pirlruc/sports-scraper-api:gate
   web:
     image: ghcr.io/pirlruc/sports-scraper-web:gate
+  # Its address is the one of the tunnel, and its requests are those of visitors.
+  cloudflared:
+    image: ghcr.io/pirlruc/sports-scraper-api:gate
+    command: !override ["python", "-c", "import time; time.sleep(3600)"]
+    healthcheck: !override
+      test: ["CMD", "python", "-c", "pass"]
+      interval: 5s
 YML
 
 stack() {
 	docker compose -f docker-compose.prod.yml -f .cache/prod-local-images.yml "$@"
 }
-trap 'stack down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+trap 'stack down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 docker build -q -t ghcr.io/pirlruc/sports-scraper-api:gate api
 docker build -q -t ghcr.io/pirlruc/sports-scraper-web:gate web
-docker compose -f docker-compose.prod.yml pull --quiet postgres
+docker compose -f docker-compose.prod.yml pull --quiet postgres authelia
+
+echo "==> the login server, set up by the scripts of the README"
+OIDC_CLIENT_SECRET="$(sh scripts/login-setup.sh | sed -n 's/^OIDC_CLIENT_SECRET=//p')"
+export OIDC_CLIENT_SECRET
+sh scripts/login-user.sh add reader reader@example.org reader
+sh scripts/login-user.sh add operator operator@example.org operator
+sh scripts/login-user.sh add stranger stranger@example.org reader
+sh scripts/login-user.sh add gone gone@example.org reader
+sh scripts/login-user.sh remove gone
+[ "$(sh scripts/login-user.sh list | wc -l)" -eq 3 ]
+# The test knows the passwords, which the scripts never show.
+password="$(openssl rand -hex 16)"
+digest="$(docker run --rm --network none "$(stack config --images | grep authelia/)" \
+	authelia crypto hash generate argon2 --variant argon2id --memory 19456 --iterations 2 --parallelism 1 \
+	--password "$password" | sed -n 's/^Digest: //p')"
+users="$(jq --arg digest "$digest" '.users[].password = $digest | .users.stranger.groups = []' "$AUTH_DIR/users.json")"
+printf '%s\n' "$users" >"$AUTH_DIR/users.json"
+
 stack up --wait --pull never
 curl -fsS "http://127.0.0.1:$WEB_PORT/api/v1/health"
 echo
-sh scripts/check-forwarded.sh "$(stack ps -q api)" "$(stack ps -q worker)"
+sh scripts/check-forwarded.sh "$(stack ps -q api)" "$(stack ps -q worker)" "$(stack ps -q cloudflared)"
+
+echo "==> sign in"
+stack exec -T cloudflared python - races.example.org auth.example.org "$password" <scripts/check-login.py
 
 published="$(stack ps --format '{{.Ports}}' | grep -oE '[0-9a-f.:]*->' || true)"
 if [ "$published" != "127.0.0.1:$WEB_PORT->" ]; then

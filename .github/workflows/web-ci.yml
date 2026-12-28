@@ -55,9 +55,9 @@ jobs:
       # The values the stack and the tests need, written to GITHUB_ENV. The app has no service worker.
       prepare_command: sh ../scripts/e2e-env.sh
       test_command: WEB_URL="${BASE_URL}" npx --no-install playwright test --reporter=list,html
-      test_env: API_KEY
       run_axe: true
-      axe_pages: / /agenda /prazos /submit
+      # Without a login every address shows the login page. The Playwright tests check the others.
+      axe_pages: /
       artifact_name: playwright-report
 
   schema-drift:

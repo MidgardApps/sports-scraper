@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from test_api import _client
 
+from accesskit import OPERATOR
 from sports_api.config import Settings
 from sports_api.models import Event, EventSource
 from sports_api.schema_merge import MergeOut, MergeSuggestionsOut
@@ -21,7 +22,7 @@ SOON = datetime.now(UTC).date() + timedelta(days=30)
 
 def _key(settings: Settings) -> dict[str, str]:
     """Return the operator header."""
-    return {"X-API-Key": settings.api_key}
+    return OPERATOR
 
 
 def _stored(session: Session) -> tuple[Event, Event]:
@@ -48,15 +49,15 @@ def _suggested(client: TestClient, settings: Settings) -> MergeSuggestionsOut:
     return read_model(answer, MergeSuggestionsOut)
 
 
-def test_every_route_needs_the_key(session: Session, settings: Settings) -> None:
+def test_every_route_needs_an_operator(session: Session, settings: Settings) -> None:
     """Without the operator key nothing is shown or changed."""
     blank, full = _stored(session)
     client = _client(settings)
     ids = {"keep_id": str(full.id), "duplicate_id": str(blank.id)}
     pair = {"first_id": str(full.id), "second_id": str(blank.id)}
-    assert call(client, "GET", f"{BASE}/merge-suggestions").status_code == 401
-    assert call(client, "POST", f"{BASE}/events/merge", body=ids).status_code == 401
-    assert call(client, "POST", f"{BASE}/merge-suggestions/dismiss", body=pair).status_code == 401
+    assert call(client, "GET", f"{BASE}/merge-suggestions").status_code == 403
+    assert call(client, "POST", f"{BASE}/events/merge", body=ids).status_code == 403
+    assert call(client, "POST", f"{BASE}/merge-suggestions/dismiss", body=pair).status_code == 403
 
 
 def test_a_suggested_pair_is_merged(session: Session, settings: Settings) -> None:

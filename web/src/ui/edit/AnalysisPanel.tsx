@@ -60,7 +60,6 @@ function itemsOf(
 
 interface PanelProps {
   api: Api;
-  apiKey: string;
   eventId: string;
   copy: WorkingCopy;
   hasLink: boolean;
@@ -68,7 +67,7 @@ interface PanelProps {
 }
 
 /** The model reads the regulations. What the operator ticks goes to the form, not to the catalog. */
-export function AnalysisPanel({ api, apiKey, eventId, copy, hasLink, onAccept }: PanelProps) {
+export function AnalysisPanel({ api, eventId, copy, hasLink, onAccept }: PanelProps) {
   const [state, setState] = useState<"idle" | "reading">("idle");
   const [problem, setProblem] = useState("");
   const [answer, setAnswer] = useState<Analysis | null>(null);
@@ -79,7 +78,7 @@ export function AnalysisPanel({ api, apiKey, eventId, copy, hasLink, onAccept }:
     setProblem("");
     setAnswer(null);
     try {
-      setAnswer(await api.analyseEvent(apiKey, eventId, document));
+      setAnswer(await api.analyseEvent(eventId, document));
     } catch (error) {
       setProblem(problemText(error));
     }

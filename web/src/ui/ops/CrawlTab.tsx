@@ -7,10 +7,10 @@ import { DiscoveryRunList, JobList, RunList } from "./RunList.tsx";
 import { SyncControls } from "./SyncControls.tsx";
 
 /** Start a crawl, and see what the last ones did. */
-export function CrawlTab({ api, operator }: OperatorProps) {
-  const jobs = useJobs({ api, operator });
-  const runs = useRuns({ api, operator }).data ?? [];
-  const discoveries = useDiscoveries({ api, operator }).data ?? [];
+export function CrawlTab({ api }: OperatorProps) {
+  const jobs = useJobs({ api });
+  const runs = useRuns({ api }).data ?? [];
+  const discoveries = useDiscoveries({ api }).data ?? [];
   const health = useQuery({ queryKey: ["health"], queryFn: () => api.health() });
   const jobList = jobs.data ?? [];
   return (
@@ -18,7 +18,6 @@ export function CrawlTab({ api, operator }: OperatorProps) {
       <section className={`${PANEL} p-5`}>
         <SyncControls
           api={api}
-          apiKey={operator.key}
           runs={runs}
           jobs={jobList}
           health={health.data}

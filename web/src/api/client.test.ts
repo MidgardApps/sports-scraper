@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clearOperatorKey, getOperatorKey, operatorSession, setOperatorKey } from "../session.ts";
-import { ApiProblem, CatalogBusyError, NotFoundError, createApi, isRefused } from "./client.ts";
+import { onSessionEnd } from "../session.ts";
+import { ApiProblem, CatalogBusyError, NotFoundError, createApi } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -194,14 +194,14 @@ test("the public reads return what the API answered", async () => {
 
 test("the operator reads and actions return what the API answered", async () => {
   const { api } = routed();
-  assert.equal((await api.adminJobs("k"))[0]?.id, "j1");
-  assert.equal((await api.adminRuns("k"))[0]?.id, "r1");
-  assert.equal((await api.discoveryRuns("k"))[0]?.id, "d1");
-  assert.equal(await api.triggerSync("k"), "j2");
-  assert.equal(await api.triggerSync("k", "atrp"), "j2");
-  assert.equal((await api.adminSubmissions("k"))[0]?.id, "s1");
-  assert.equal((await api.approveSubmission("k", "s1")).status, "approved");
-  assert.equal((await api.rejectSubmission("k", "s1")).status, "rejected");
+  assert.equal((await api.adminJobs())[0]?.id, "j1");
+  assert.equal((await api.adminRuns())[0]?.id, "r1");
+  assert.equal((await api.discoveryRuns())[0]?.id, "d1");
+  assert.equal(await api.triggerSync(), "j2");
+  assert.equal(await api.triggerSync("atrp"), "j2");
+  assert.equal((await api.adminSubmissions())[0]?.id, "s1");
+  assert.equal((await api.approveSubmission("s1")).status, "approved");
+  assert.equal((await api.rejectSubmission("s1")).status, "rejected");
 });
 
 test("a failed public read rejects, and a missing race says so", async () => {
@@ -226,64 +226,78 @@ test("a failed public read rejects, and a missing race says so", async () => {
 test("a failed operator call rejects with the code and the status", async () => {
   const failing = createApi(BASE, async () => jsonResponse({ code: "no" }, 500));
   const named = (error: unknown) =>
-    error instanceof ApiProblem && error.code === "no" && error.status === 500 && !isRefused(error);
+    error instanceof ApiProblem && error.code === "no" && error.status === 500;
   const calls = [
-    () => failing.adminJobs("k"),
-    () => failing.adminRuns("k"),
-    () => failing.discoveryRuns("k"),
-    () => failing.triggerSync("k"),
-    () => failing.adminSubmissions("k"),
-    () => failing.approveSubmission("k", "s1"),
-    () => failing.rejectSubmission("k", "s1"),
+    () => failing.adminJobs(),
+    () => failing.adminRuns(),
+    () => failing.discoveryRuns(),
+    () => failing.triggerSync(),
+    () => failing.adminSubmissions(),
+    () => failing.approveSubmission("s1"),
+    () => failing.rejectSubmission("s1"),
   ];
   for (const call of calls) {
     await assert.rejects(call, named);
   }
 });
 
-test("a 401 to an operator call forgets the key, once, in the client", async () => {
-  setOperatorKey("wrong");
-  const refused = createApi(BASE, async () => jsonResponse({ code: "unauthorized" }, 401));
-  await assert.rejects(
-    () => refused.adminJobs("wrong"),
-    (error: unknown) => isRefused(error),
-  );
-  assert.equal(getOperatorKey(), "");
-  assert.equal(operatorSession().refused, true);
-});
-
-test("a late 401 for a replaced key leaves the new key alone", async () => {
-  setOperatorKey("old");
-  const late = createApi(BASE, async () => {
-    setOperatorKey("new");
-    return jsonResponse({ code: "unauthorized" }, 401);
+test("a 401 ends the login once, and only the question who is there may be answered with it", async () => {
+  let ended = 0;
+  const stop = onSessionEnd(() => {
+    ended += 1;
   });
-  await assert.rejects(
-    () => late.adminJobs("old"),
-    (error: unknown) => isRefused(error),
-  );
-  assert.equal(getOperatorKey(), "new");
-  assert.equal(operatorSession().refused, false);
-  clearOperatorKey();
-});
-
-test("a 403 is refused but keeps the key", async () => {
-  setOperatorKey("limited");
+  const out = createApi(BASE, async () => jsonResponse({ code: "unauthorized" }, 401));
+  assert.equal(await out.me(), null);
+  assert.equal(ended, 0);
+  await assert.rejects(() => out.facets({}));
+  assert.equal(ended, 1);
   const forbidden = createApi(BASE, async () => jsonResponse({ code: "forbidden" }, 403));
-  await assert.rejects(
-    () => forbidden.adminJobs("limited"),
-    (error: unknown) => isRefused(error),
-  );
-  assert.equal(getOperatorKey(), "limited");
-  clearOperatorKey();
+  await assert.rejects(() => forbidden.adminJobs());
+  assert.equal(ended, 1);
+  stop();
 });
 
-test("a 401 to a public call leaves the operator key alone", async () => {
-  setOperatorKey("good");
-  const odd = createApi(BASE, async () => jsonResponse({ code: "unauthorized" }, 401));
-  await assert.rejects(() => odd.health());
-  assert.equal(getOperatorKey(), "good");
-  clearOperatorKey();
+test("the login, the tokens, and the calendar links use their own routes", async () => {
+  const sent: string[] = [];
+  const good = createApi(BASE, async (input) => {
+    const request = input as Request;
+    sent.push(`${request.method} ${new URL(request.url).pathname} ${await request.text()}`);
+    return request.method === "DELETE" || request.url.endsWith("logout")
+      ? new Response(null, { status: 204 })
+      : jsonResponse({ items: [], name: "Ana", secret: "s" });
+  });
+  assert.equal((await good.me())?.name, "Ana");
+  await good.logout();
+  assert.deepEqual(await good.calendarLinks(), []);
+  assert.equal((await good.addCalendarLink("Prazos")).secret, "s");
+  await good.deleteCalendarLink("a");
+  assert.deepEqual(await good.tokens(), []);
+  assert.equal((await good.addToken("Skadi", true)).secret, "s");
+  await good.deleteToken("b");
+  assert.deepEqual(sent, [
+    "GET /api/v1/auth/me ",
+    "POST /api/v1/auth/logout ",
+    "GET /api/v1/calendar/links ",
+    'POST /api/v1/calendar/links {"name":"Prazos"}',
+    "DELETE /api/v1/calendar/links/a ",
+    "GET /api/v1/admin/tokens ",
+    'POST /api/v1/admin/tokens {"name":"Skadi","is_operator":true}',
+    "DELETE /api/v1/admin/tokens/b ",
+  ]);
+  const failing = createApi(BASE, async () => jsonResponse({ code: "too_many_links" }, 409));
+  const named = (error: unknown) => error instanceof ApiProblem && error.code === "too_many_links";
+  for (const call of [
+    () => failing.me(),
+    () => failing.logout(),
+    () => failing.calendarLinks(),
+    () => failing.addCalendarLink("x"),
+    () => failing.deleteCalendarLink("x"),
+    () => failing.tokens(),
+    () => failing.addToken("x", false),
+    () => failing.deleteToken("x"),
+  ]) {
+    await assert.rejects(call, named);
+  }
 });
 
 test("a merge tells a running crawl from any other refusal", async () => {
@@ -297,9 +311,9 @@ test("a merge tells a running crawl from any other refusal", async () => {
         ? new Response(null, { status: 204 })
         : jsonResponse({ event_id: "a" });
   });
-  assert.deepEqual(await good.mergeSuggestions("k"), []);
-  await good.mergeEvents("k", "a", "b");
-  await good.dismissSuggestion("k", "a", "b");
+  assert.deepEqual(await good.mergeSuggestions(), []);
+  await good.mergeEvents("a", "b");
+  await good.dismissSuggestion("a", "b");
   assert.deepEqual(sent, [
     "GET /api/v1/admin/merge-suggestions ",
     'POST /api/v1/admin/events/merge {"keep_id":"a","duplicate_id":"b"}',
@@ -307,28 +321,26 @@ test("a merge tells a running crawl from any other refusal", async () => {
   ]);
   const refusing = (code: string) =>
     createApi("http://127.0.0.1:8000", async () => jsonResponse({ code }, 409));
-  await assert.rejects(() => refusing("catalog_busy").mergeEvents("k", "a", "b"), CatalogBusyError);
+  await assert.rejects(() => refusing("catalog_busy").mergeEvents("a", "b"), CatalogBusyError);
   await assert.rejects(
-    () => refusing("duplicate_event").mergeEvents("k", "a", "b"),
+    () => refusing("duplicate_event").mergeEvents("a", "b"),
     (error) => !(error instanceof CatalogBusyError),
   );
-  await assert.rejects(() => refusing("no").mergeSuggestions("k"));
-  await assert.rejects(() => refusing("no").dismissSuggestion("k", "a", "b"));
+  await assert.rejects(() => refusing("no").mergeSuggestions());
+  await assert.rejects(() => refusing("no").dismissSuggestion("a", "b"));
 });
 
 test("the review list asks for a long page and fails loudly", async () => {
   const asked: string[] = [];
   const good = createApi("http://127.0.0.1:8000", async (input) => {
     const request = input instanceof Request ? input : new Request(input);
-    asked.push(
-      `${new URL(request.url).pathname}${new URL(request.url).search} ${request.headers.get("X-API-Key") ?? ""}`,
-    );
+    asked.push(`${new URL(request.url).pathname}${new URL(request.url).search}`);
     return jsonResponse({ items: [], total: 0 });
   });
-  assert.deepEqual(await good.reviewList("k"), { items: [], total: 0 });
-  assert.deepEqual(asked, ["/api/v1/admin/review?limit=200 k"]);
+  assert.deepEqual(await good.reviewList(), { items: [], total: 0 });
+  assert.deepEqual(asked, ["/api/v1/admin/review?limit=200"]);
   const failing = createApi("http://127.0.0.1:8000", async () => jsonResponse({ code: "no" }, 401));
-  await assert.rejects(() => failing.reviewList("k"));
+  await assert.rejects(() => failing.reviewList());
 });
 
 test("edits and analyses send what the operator chose, and name a refusal", async () => {
@@ -340,11 +352,11 @@ test("edits and analyses send what the operator chose, and name a refusal", asyn
     );
     return jsonResponse({ analysis: true });
   });
-  assert.deepEqual(await good.capabilities("k"), { analysis: true });
-  await good.editableEvent("k", "a");
-  await good.editEvent("k", "a", { facts: { name: "Outra" } });
-  await good.analyseEvent("k", "a", new File(["%PDF-1"], "r.pdf"));
-  await good.analyseEvent("k", "a", null);
+  assert.deepEqual(await good.capabilities(), { analysis: true });
+  await good.editableEvent("a");
+  await good.editEvent("a", { facts: { name: "Outra" } });
+  await good.analyseEvent("a", new File(["%PDF-1"], "r.pdf"));
+  await good.analyseEvent("a", null);
   assert.deepEqual(sent, [
     "GET /api/v1/admin/capabilities  ",
     "GET /api/v1/admin/events/a  ",
@@ -356,13 +368,13 @@ test("edits and analyses send what the operator chose, and name a refusal", asyn
     jsonResponse({ code: "event_busy" }, 409),
   );
   const busy = (error: unknown) => error instanceof ApiProblem && error.code === "event_busy";
-  await assert.rejects(() => refusing.capabilities("k"), busy);
-  await assert.rejects(() => refusing.editableEvent("k", "a"), busy);
-  await assert.rejects(() => refusing.editEvent("k", "a", {}), busy);
-  await assert.rejects(() => refusing.analyseEvent("k", "a", null), busy);
+  await assert.rejects(() => refusing.capabilities(), busy);
+  await assert.rejects(() => refusing.editableEvent("a"), busy);
+  await assert.rejects(() => refusing.editEvent("a", {}), busy);
+  await assert.rejects(() => refusing.analyseEvent("a", null), busy);
   const odd = createApi("http://127.0.0.1:8000", async () => jsonResponse({ detail: [] }, 422));
   await assert.rejects(
-    () => odd.editEvent("k", "a", {}),
+    () => odd.editEvent("a", {}),
     (error) => error instanceof ApiProblem && error.code === "",
   );
 });

@@ -7,7 +7,6 @@ import { sourceOptions } from "./sources.ts";
 
 interface Props {
   api: Api;
-  apiKey: string;
   runs: readonly ScrapeRunOut[];
   jobs: readonly JobStateOut[];
   health: Awaited<ReturnType<Api["health"]>> | undefined;
@@ -15,14 +14,14 @@ interface Props {
 }
 
 /** Ask the worker to read every source, or one. */
-export function SyncControls({ api, apiKey, runs, jobs, health, onSynced }: Props) {
+export function SyncControls({ api, runs, jobs, health, onSynced }: Props) {
   const [sourceId, setSourceId] = useState("");
   const [notice, setNotice] = useState("");
   const codes = sourceOptions(runs, jobs, health?.sources ?? {});
 
   async function onSync() {
     try {
-      setNotice(`${t("syncQueued")}: ${await api.triggerSync(apiKey, sourceId)}`);
+      setNotice(`${t("syncQueued")}: ${await api.triggerSync(sourceId)}`);
     } catch {
       setNotice(t("syncFailed"));
     }

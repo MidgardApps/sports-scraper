@@ -7,6 +7,8 @@ test("search, region, and load more use the seeded catalog", async ({ page }) =>
   await expect(page.getByTestId("event-trail-da-serra-ficticia-2026-sintra")).toBeVisible();
   await expect(page.getByTestId("result-count")).toHaveText("1 prova encontrada");
   await page.goto("/?past=true");
+  // `isVisible` does not wait, so the page has to be there first.
+  await expect(page.getByTestId("result-count")).toHaveText("12 provas encontradas");
   const toggle = page.getByTestId("toggle-filters");
   if (await toggle.isVisible()) {
     await toggle.click();

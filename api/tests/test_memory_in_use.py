@@ -11,7 +11,7 @@ from sports_api.ratelimit import allow_request, reset_limits
 
 def test_a_shared_client_is_not_closed_by_its_age(monkeypatch: pytest.MonkeyPatch) -> None:
     """Another request can be using it."""
-    settings = Settings(api_key="test-api-key-0123456789", http_delay_seconds=77)
+    settings = Settings(http_delay_seconds=77)
     first = shared_client(settings)
     now = time.monotonic()
     monkeypatch.setattr(_CLIENTS, "_clock", lambda: now + 30 * 24 * 3600.0)

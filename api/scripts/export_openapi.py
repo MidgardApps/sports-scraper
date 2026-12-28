@@ -10,7 +10,6 @@ from sports_api.config import Settings
 def main() -> None:
     """Write api/openapi.json from the FastAPI application."""
     settings = Settings(
-        api_key="export-placeholder-key",
         database_url="postgresql+psycopg://sports:sports@127.0.0.1/sports",
     )
     document = create_app(settings).openapi()

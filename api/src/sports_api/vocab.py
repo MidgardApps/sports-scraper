@@ -1,7 +1,8 @@
-"""Code lists of the public contract.
+"""Code lists of the public contract (APP-HTTP-006).
 
-The OpenAPI document publishes them, so a client that forgets a label does not build. They
-describe the output and do not validate it: an old row with a retired code is still served.
+A list that can grow is an open string, with the known codes in the description. A client shows a
+code that it does not know. A closed list is final for 2.x, and says so. Both describe the output
+and do not validate it: an old row with a retired code is still served.
 """
 
 from typing import Annotated
@@ -11,9 +12,15 @@ from pydantic import Field, JsonValue
 from sports_api.adapters_types import DISCOVERY_ID, SOURCE_IDS
 
 
-def _listed(values: tuple[str, ...]) -> dict[str, JsonValue]:
-    """Return the schema extra that lists the codes of a field."""
-    return {"enum": list(values)}
+def _final(values: tuple[str, ...]) -> dict[str, JsonValue]:
+    """Return the schema extra of a list that gets no new code before 3.0.0."""
+    return {"enum": list(values), "description": "The list is final for 2.x."}
+
+
+def _open(values: tuple[str, ...]) -> dict[str, JsonValue]:
+    """Return the schema extra of a list that can grow in any release."""
+    known = ", ".join(f"`{value}`" for value in values)
+    return {"description": f"The list can grow. Known codes: {known}."}
 
 
 EVENT_TYPE_CODES = ("road", "trail", "walk", "cross_country", "track", "ocr")
@@ -72,16 +79,16 @@ REJECTION_CODES = (
 )
 SUBMISSION_STATUS_CODES = ("pending", "approved", "rejected")
 
-EventTypeCode = Annotated[str, Field(json_schema_extra=_listed(EVENT_TYPE_CODES))]
-RegionCode = Annotated[str, Field(json_schema_extra=_listed(REGION_CODES))]
-EnrollmentCode = Annotated[str, Field(json_schema_extra=_listed(ENROLLMENT_CODES))]
-CertificationCode = Annotated[str, Field(json_schema_extra=_listed(CERTIFICATION_CODES))]
-CompetitionCode = Annotated[str, Field(json_schema_extra=_listed(COMPETITION_CODES))]
-JobStatusCode = Annotated[str, Field(json_schema_extra=_listed(JOB_STATUS_CODES))]
-JobKindCode = Annotated[str, Field(json_schema_extra=_listed(JOB_KIND_CODES))]
-RunStatusCode = Annotated[str, Field(json_schema_extra=_listed(RUN_STATUS_CODES))]
-RejectionCode = Annotated[str, Field(json_schema_extra=_listed(REJECTION_CODES))]
-SubmissionStatusCode = Annotated[str, Field(json_schema_extra=_listed(SUBMISSION_STATUS_CODES))]
+EventTypeCode = Annotated[str, Field(json_schema_extra=_final(EVENT_TYPE_CODES))]
+RegionCode = Annotated[str, Field(json_schema_extra=_final(REGION_CODES))]
+EnrollmentCode = Annotated[str, Field(json_schema_extra=_open(ENROLLMENT_CODES))]
+CertificationCode = Annotated[str, Field(json_schema_extra=_open(CERTIFICATION_CODES))]
+CompetitionCode = Annotated[str, Field(json_schema_extra=_open(COMPETITION_CODES))]
+JobStatusCode = Annotated[str, Field(json_schema_extra=_final(JOB_STATUS_CODES))]
+JobKindCode = Annotated[str, Field(json_schema_extra=_open(JOB_KIND_CODES))]
+RunStatusCode = Annotated[str, Field(json_schema_extra=_open(RUN_STATUS_CODES))]
+RejectionCode = Annotated[str, Field(json_schema_extra=_open(REJECTION_CODES))]
+SubmissionStatusCode = Annotated[str, Field(json_schema_extra=_final(SUBMISSION_STATUS_CODES))]
 # Discovery is not a calendar: its runs have their own list, with their own counters.
 CALENDAR_IDS = tuple(code for code in SOURCE_IDS if code != DISCOVERY_ID)
-SourceCode = Annotated[str, Field(json_schema_extra=_listed(CALENDAR_IDS))]
+SourceCode = Annotated[str, Field(json_schema_extra=_open(CALENDAR_IDS))]

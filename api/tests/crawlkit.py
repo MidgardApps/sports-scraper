@@ -15,7 +15,6 @@ from sports_api.models import ScrapeRunError
 CALENDAR = "https://lap2go.com/pt/event/list"
 NOW = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
 LLM = Settings(
-    api_key="test-api-key-0123456789",
     llm_default_base_url="https://llm.example.test/v1",
     llm_default_model="gpt-test",
     llm_default_api_key=SecretStr("secret"),

@@ -1,0 +1,101 @@
+"""Sign in at the real login server, as a browser behind the tunnel does (RACE-037-T2).
+
+scripts/check-proxy-trust.sh runs it in the container that has the address of the tunnel. It uses the
+public host names in headers, and it sends each request to the container that the tunnel would choose.
+"""
+
+import http.client
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
+from urllib.parse import urlsplit
+
+APP, LOGIN, PASSWORD = sys.argv[1:4]
+INSIDE = {APP: ("web", 8080), LOGIN: ("authelia", 9091)}
+
+
+class Browser:
+    """Keeps cookies per host, and follows no redirect by itself."""
+
+    def __init__(self) -> None:
+        self.cookies: dict[str, dict[str, str]] = {APP: {}, LOGIN: {}}
+
+    def ask(self, method: str, address: str, body: dict | None = None) -> tuple[int, str, str]:
+        """Send a request, and return the status, the place of a redirect, and the text."""
+        parts = urlsplit(address)
+        cookies = self.cookies[parts.netloc]
+        headers = {
+            "Host": parts.netloc,
+            "X-Forwarded-Proto": "https",
+            "X-Forwarded-For": "203.0.113.50",
+            "Origin": f"https://{parts.netloc}",
+            "Cookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
+        }
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        path = f"{parts.path}?{parts.query}" if parts.query else parts.path
+        connection = http.client.HTTPConnection(*INSIDE[parts.netloc], timeout=20)
+        connection.request(method, path, json.dumps(body) if body is not None else None, headers)
+        reply = connection.getresponse()
+        text = reply.read().decode()
+        for line in reply.headers.get_all("Set-Cookie") or []:
+            pair, _, rest = line.partition(";")
+            assert "secure" in rest.lower() and "httponly" in rest.lower(), line
+            name, _, value = pair.partition("=")
+            cookies[name] = value
+        return reply.status, reply.headers.get("Location", ""), text
+
+
+def sign_in(name: str) -> tuple[Browser, str]:
+    """Go through the login, and return the browser and the last redirect of the login server."""
+    browser = Browser()
+    status, address, _ = browser.ask("GET", f"https://{APP}/api/v1/auth/login?target=/prazos")
+    assert status == HTTPStatus.FOUND and urlsplit(address).netloc == LOGIN, (status, address)
+    who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
+    status, _, text = browser.ask("POST", f"https://{LOGIN}/api/firstfactor", who)
+    assert status == HTTPStatus.OK, (status, text)
+    for _ in range(5):
+        _, address, _ = browser.ask("GET", address)
+        if urlsplit(address).netloc != LOGIN or "/api/oidc/" not in address:
+            break
+    return browser, address
+
+
+browser, back = sign_in("reader")
+assert urlsplit(back).netloc == APP, back
+status, target, _ = browser.ask("GET", back)
+assert (status, target) == (HTTPStatus.SEE_OTHER, "/prazos"), (status, target)
+status, _, text = browser.ask("GET", f"https://{APP}/api/v1/auth/me")
+assert status == HTTPStatus.OK and json.loads(text)["is_operator"] is False, text
+status, _, _ = browser.ask("GET", f"https://{APP}/api/v1/events")
+assert status == HTTPStatus.OK
+status, _, _ = browser.ask("GET", f"https://{APP}/api/v1/admin/jobs")
+assert status == HTTPStatus.FORBIDDEN
+print("ok   a reader signs in with a password and changes nothing")
+
+_, back = sign_in("operator")
+assert urlsplit(back).netloc == LOGIN and "code=" not in back, back
+print("ok   an operator needs a second factor")
+
+_, back = sign_in("stranger")
+assert "error=access_denied" in back and "code=" not in back, back
+print("ok   a person without a group gets no access")
+
+
+
+def first_factor(name: str) -> int:
+    """Send only the password, which is the part that needs memory."""
+    who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
+    return Browser().ask("POST", f"https://{LOGIN}/api/firstfactor", who)[0]
+
+
+# A container that runs out of memory drops the connection, and `ask` raises.
+with ThreadPoolExecutor(12) as people:
+    answers = list(people.map(first_factor, ["reader"] * 72))
+assert HTTPStatus.OK in answers and max(answers) < HTTPStatus.INTERNAL_SERVER_ERROR, answers
+print("ok   many sign-ins at once do not stop the login server")
+
+status, _, _ = Browser().ask("GET", f"https://{APP}/api/v1/events")
+assert status == HTTPStatus.UNAUTHORIZED
+print("ok   nobody reads the catalog without a login")

@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 
 import httpx2
-from pydantic import BaseModel
+from pydantic import BaseModel, RootModel
 from starlette.testclient import TestClient
 
 QueryValue = str | int | float | bool | None
@@ -45,6 +45,10 @@ class _Code(BaseModel):
     code: str
 
 
+class _Fields(RootModel[dict[str, object]]):
+    """The fields of any object."""
+
+
 class _Samples(BaseModel):
     """The samples of an elevation answer."""
 
@@ -59,6 +63,11 @@ def items_of(response: httpx2.Response) -> list[dict[str, object]]:
 def code_of(response: httpx2.Response) -> str:
     """Return the code of an error."""
     return _Code.model_validate_json(response.content).code
+
+
+def fields_of(response: httpx2.Response) -> dict[str, object]:
+    """Return the fields of an answer that is one object."""
+    return _Fields.model_validate_json(response.content).root
 
 
 def samples_of(response: httpx2.Response) -> list[list[float]]:

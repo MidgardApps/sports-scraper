@@ -1920,15 +1920,15 @@ milestones:
         tasks:
           - id: RACE-037-T1
             status: open
-            title: Give the VM a domain name and HTTPS
+            title: Give the VM a domain name and HTTPS through a Cloudflare tunnel
             instructions:
               files:
                 - docker-compose.prod.yml
                 - README.md
             verification:
-              - curl over HTTPS shows a trusted certificate, and only ports 80 and 443 answer
+              - curl over HTTPS shows a trusted certificate, and no port of the VM but SSH answers
           - id: RACE-037-T2
-            status: open
+            status: done
             title: Log in with OpenID Connect in the API and the web app
             instructions:
               files:
@@ -1936,7 +1936,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-037-T3
-            status: open
+            status: done
             title: Give tokens to other programs and private links to calendar apps
             instructions:
               files:
@@ -1944,7 +1944,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-037-T4
-            status: open
+            status: done
             title: Add the Authelia container
             instructions:
               files:
@@ -1952,7 +1952,7 @@ milestones:
             verification:
               - An end-to-end test logs in and out
           - id: RACE-037-T5
-            status: open
+            status: done
             title: Refuse calls without a token, and release v2.0.0
             instructions:
               files:
@@ -1960,7 +1960,7 @@ milestones:
             verification:
               - sh scripts/check-ci-local.sh
           - id: RACE-037-T6
-            status: open
+            status: done
             title: Open the growing code lists in the 2.0.0 contract
             instructions:
               files:
@@ -2972,7 +2972,7 @@ milestones:
               files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, .env.example]
             verification: [sh scripts/check-ci-local.sh]
           - id: RACE-056-T2
-            status: open
+            status: done
             title: Remove the old names in 2.0.0
             instructions:
               files: [api/src/sports_api/config.py, docker-compose.yml, docker-compose.prod.yml, CHANGELOG.md]

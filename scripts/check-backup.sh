@@ -30,7 +30,7 @@ check_stores() {
 	expected="$(printf '%s\n%s\n' "$backed_up" "$left_out" | grep . | sort)"
 	# Dummy values: the files require them, and the check reads only the names of the volumes.
 	for file in docker-compose.yml docker-compose.prod.yml; do
-		volumes="$(POSTGRES_USER=x POSTGRES_PASSWORD=x POSTGRES_DB=x API_KEY=x SPORTS_VERSION=x \
+		volumes="$(POSTGRES_USER=x POSTGRES_PASSWORD=x POSTGRES_DB=x PUBLIC_URL=x SPORTS_VERSION=x \
 			SPORTS_API_DIGEST=sha256:0 SPORTS_WEB_DIGEST=sha256:0 \
 			docker compose -f "$file" config --volumes | sort)"
 		[ "$volumes" = "$expected" ] || fail "$file has volumes ($volumes) that are not the backed up and left out volumes ($expected)"

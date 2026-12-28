@@ -33,7 +33,7 @@ def test_the_counts_of_a_day_survive_both_ways(session: Session, settings: Setti
         command.upgrade(config, "head")
         with engine.connect() as link:
             assert tuple(link.execute(_READ).one()) == (8, 2)
-            assert link.scalar(text("SELECT analysis_calls FROM llm_usage")) == 0
+            assert link.execute(text("SELECT analysis_calls FROM llm_usage")).one() == (0,)
     finally:
         command.upgrade(config, "head")
         engine.dispose()

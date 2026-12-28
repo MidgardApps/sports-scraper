@@ -21,7 +21,7 @@ from pydantic.config import JsonDict
 from sports_api.attributes import TIMING_COMPANIES
 from sports_api.llm_schema import SUB_DISCIPLINES
 from sports_api.locks import LOCKS
-from sports_api.vocab import EVENT_TYPE_CODES, _listed
+from sports_api.vocab import EVENT_TYPE_CODES, _final
 
 
 def _one_of(codes: Iterable[str]) -> Callable[[str], str]:
@@ -53,15 +53,13 @@ _check_locks = _one_of(_LOCKS)
 EventType = Annotated[
     str,
     AfterValidator(_check_types),
-    Field(json_schema_extra=_listed(EVENT_TYPE_CODES)),
+    Field(json_schema_extra=_final(EVENT_TYPE_CODES)),
 ]
-SubDiscipline = Annotated[str, AfterValidator(_check_subs), Field(json_schema_extra=_listed(_SUBS))]
-Region = Annotated[str, AfterValidator(_check_regions), Field(json_schema_extra=_listed(_REGIONS))]
-Status = Annotated[
-    str, AfterValidator(_check_statuses), Field(json_schema_extra=_listed(_STATUSES))
-]
-Timing = Annotated[str, AfterValidator(_check_timing), Field(json_schema_extra=_listed(_TIMING))]
-LockCode = Annotated[str, AfterValidator(_check_locks), Field(json_schema_extra=_listed(_LOCKS))]
+SubDiscipline = Annotated[str, AfterValidator(_check_subs), Field(json_schema_extra=_final(_SUBS))]
+Region = Annotated[str, AfterValidator(_check_regions), Field(json_schema_extra=_final(_REGIONS))]
+Status = Annotated[str, AfterValidator(_check_statuses), Field(json_schema_extra=_final(_STATUSES))]
+Timing = Annotated[str, AfterValidator(_check_timing), Field(json_schema_extra=_final(_TIMING))]
+LockCode = Annotated[str, AfterValidator(_check_locks), Field(json_schema_extra=_final(_LOCKS))]
 
 _Cents = Annotated[int, Field(ge=0, le=500_000)]
 _Metres = Annotated[int | None, Field(ge=0, le=25_000)]
