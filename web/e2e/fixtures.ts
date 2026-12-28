@@ -66,12 +66,13 @@ export const test = base.extend<Options & Fixtures>({
   ],
 });
 
-/** WCAG 2.2 AA, every impact. */
+/** WCAG 2.2 AA, every impact. A page can load before React draws it, so the check waits for its heading. */
 export async function expectAccessible(
   page: Page,
   where: string,
   rules: Record<string, { enabled: boolean }> = {},
 ): Promise<void> {
+  await expect(page.locator("h1").first()).toBeVisible();
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG_TAGS)
     .options({ rules })
