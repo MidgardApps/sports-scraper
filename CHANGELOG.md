@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
 ### Added
 
 - `POST /api/v1/results/layout` says which column of a list of results holds the name, the time, and the rank. A program sends the titles and masked values, and the server refuses a value that somebody could read. An answer is stored, so the next list of the same kind asks no model.
