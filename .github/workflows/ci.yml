@@ -25,6 +25,8 @@ jobs:
       pull-requests: write
     uses: pirlruc/pydevops/.github/workflows/python-quality.yml@c062711dfefb96233b34f7ed4cd115f080213a96 # 4.1.0
     with:
+      # The shared CI images are private packages of the owner of the workflow.
+      container_username: pirlruc
       strictness_level: High
       docstring_format: Google
       enable_dast: false
@@ -47,3 +49,5 @@ jobs:
       test_compose_services: postgres
       vulture_deptry_gate: true
       hypothesis_profile: ci
+    secrets:
+      container_token: ${{ secrets.GHCR_READ_TOKEN }}

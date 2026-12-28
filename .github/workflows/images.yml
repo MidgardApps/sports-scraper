@@ -61,6 +61,11 @@ jobs:
       packages: write
     uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
+      # The hand-off image would get the name of the owner with its capital letters, which a registry refuses
+      # (https://github.com/pirlruc/containerdevops/issues/406). So this job scans the image that it built, with
+      # the same scanners and limits, and pushes nothing.
+      push_handoff: false
+      scan_local: true
       context: api
       dockerfile: api/Dockerfile
       image_name: sports-scraper-api:ci
@@ -69,25 +74,9 @@ jobs:
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
-  api-scan:
-    needs: api-build
-    if: ${{ !cancelled() && needs.api-build.result == 'success' }}
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.api-build.outputs.handoff_package, needs.api-build.outputs.digest) }}
-      results_artifact: api-scan
-      sarif_category: trivy-api
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
-      blocking: true
-
   api-publish:
-    if: ${{ !cancelled() && needs.api-scan.result == 'success' && (github.ref_type == 'tag' || github.event.inputs.publish == 'true') }}
-    needs: api-scan
+    if: ${{ !cancelled() && needs.api-build.result == 'success' && (github.ref_type == 'tag' || github.event.inputs.publish == 'true') }}
+    needs: api-build
     permissions:
       attestations: write
       contents: read
@@ -95,6 +84,7 @@ jobs:
       packages: write
     uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
+      github_owner: midgardapps
       context: api
       dockerfile: api/Dockerfile
       image_name: sports-scraper-api
@@ -129,6 +119,11 @@ jobs:
       packages: write
     uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
+      # The hand-off image would get the name of the owner with its capital letters, which a registry refuses
+      # (https://github.com/pirlruc/containerdevops/issues/406). So this job scans the image that it built, with
+      # the same scanners and limits, and pushes nothing.
+      push_handoff: false
+      scan_local: true
       context: web
       dockerfile: web/Dockerfile
       image_name: sports-scraper-web:ci
@@ -137,25 +132,9 @@ jobs:
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
-  web-scan:
-    needs: web-build
-    if: ${{ !cancelled() && needs.web-build.result == 'success' }}
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.web-build.outputs.handoff_package, needs.web-build.outputs.digest) }}
-      results_artifact: web-scan
-      sarif_category: trivy-web
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
-      blocking: true
-
   web-publish:
-    if: ${{ !cancelled() && needs.web-scan.result == 'success' && (github.ref_type == 'tag' || github.event.inputs.publish == 'true') }}
-    needs: web-scan
+    if: ${{ !cancelled() && needs.web-build.result == 'success' && (github.ref_type == 'tag' || github.event.inputs.publish == 'true') }}
+    needs: web-build
     permissions:
       attestations: write
       contents: read
@@ -163,6 +142,7 @@ jobs:
       packages: write
     uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
+      github_owner: midgardapps
       context: web
       dockerfile: web/Dockerfile
       image_name: sports-scraper-web
@@ -195,7 +175,7 @@ jobs:
 
   required:
     if: always()
-    needs: [image-guard, api-lint, api-build, api-scan, api-publish, web-lint, web-build, web-scan, web-publish, compose-smoke]
+    needs: [image-guard, api-lint, api-build, api-publish, web-lint, web-build, web-publish, compose-smoke]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:

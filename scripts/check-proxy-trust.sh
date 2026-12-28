@@ -37,16 +37,16 @@ echo not-a-token >"$TUNNEL_TOKEN_FILE"
 cat >.cache/prod-local-images.yml <<'YML'
 services:
   migrate:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
+    image: ghcr.io/midgardapps/sports-scraper-api:gate
   api:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
+    image: ghcr.io/midgardapps/sports-scraper-api:gate
   worker:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
+    image: ghcr.io/midgardapps/sports-scraper-api:gate
   web:
-    image: ghcr.io/pirlruc/sports-scraper-web:gate
+    image: ghcr.io/midgardapps/sports-scraper-web:gate
   # Its address is the one of the tunnel, and its requests are those of visitors.
   cloudflared:
-    image: ghcr.io/pirlruc/sports-scraper-api:gate
+    image: ghcr.io/midgardapps/sports-scraper-api:gate
     command: !override ["python", "-c", "import time; time.sleep(3600)"]
     healthcheck: !override
       test: ["CMD", "python", "-c", "pass"]
@@ -58,8 +58,8 @@ stack() {
 }
 trap 'stack down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
-docker build -q -t ghcr.io/pirlruc/sports-scraper-api:gate api
-docker build -q -t ghcr.io/pirlruc/sports-scraper-web:gate web
+docker build -q -t ghcr.io/midgardapps/sports-scraper-api:gate api
+docker build -q -t ghcr.io/midgardapps/sports-scraper-web:gate web
 docker compose -f docker-compose.prod.yml pull --quiet postgres authelia
 
 echo "==> the login server, set up by the scripts of the README"

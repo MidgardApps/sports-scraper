@@ -30,6 +30,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
 | Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
 | AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
+| Move to the organisation `MidgardApps` (`RACE-065`) | `v2.2.1`, after the transfer of the repository |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -54,7 +55,9 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 ## Known pitfalls
 
-- Verify release images with `gh attestation verify oci://ghcr.io/pirlruc/sports-scraper-<api|web>:<version> --owner pirlruc`. `--repo pirlruc/sports-scraper` fails with "verifying with issuer sigstore.dev", also for older releases.
+- Verify release images with `gh attestation verify oci://ghcr.io/midgardapps/sports-scraper-<api|web>:<version> --repo MidgardApps/sports-scraper --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer. Without `--signer-repo` the check fails. Images up to 2.2.0 have the same names under `ghcr.io/pirlruc`.
+- The shared CI images are private packages of `pirlruc`. The calls of `python-quality` and `common-supply-chain` pass `container_username` and the secret `GHCR_READ_TOKEN`, which exists for Actions and for Dependabot. A new call of a workflow that runs in such an image needs both.
+- An image name takes lower case only, and `github.repository_owner` is `MidgardApps`. Write `ghcr.io/midgardapps/...`, pass `github_owner: midgardapps` to `container-publish`, and let `container-build` scan its own image (`scan_local`) without a hand-off, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed.
 - `docker-compose.prod.yml` pins both images by `SPORTS_VERSION` plus `SPORTS_API_DIGEST` and `SPORTS_WEB_DIGEST`. The `release-env` job of `release.yml` attaches them as `release.env`, and the operator runs with `COMPOSE_ENV_FILES=.env,release.env`. The local gate runs the locally built images through `.cache/prod-local-images.yml`, which swaps in their tags.
 - `scripts/backup.sh` and `scripts/restore.sh` list `STORES` (backed up) and `EXCLUDED` (`sports_cache`, rebuildable). A new named volume in either Compose file fails `scripts/check-backup.sh` until it is in one list. `scripts/restore-check.sh`, called by the shared restore workflow, restores a backup of the seeded stack into an empty one and compares rows and triggers. A restore never disables triggers.
 - `.git-blame-ignore-revs` lists the two Prettier commits. Add a later formatting-only commit there.
@@ -73,7 +76,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - Docker on the development machine: Docker Desktop for Linux stops the engine whenever its window process exits, which happened six times on 2026-12-23. Use the host engine: `DOCKER_CONTEXT=default sh scripts/check-ci-local.sh`. If its containers cannot reach the Trivy database, set `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS="--network host"`.
 - The weekly `mutation-node.yml` runs Stryker with the command runner, which has no per-test coverage: every mutant runs the whole test command. `npm run test:mutation` therefore runs only the unit tests next to the mutated modules, in one process (`--experimental-test-isolation=none`; Node 22 does not know the short flag), with `concurrency: 4` as on the hosted runner. Stryker counts a timeout as killed, so a run where every mutant times out reports 100%: read the `# timeout` column, not only the score. The first dispatch (2026-12-23) timed out every mutant with the full `npm test` and was cancelled at 60 minutes; the fixed setup scores 88.8% (floor 70) in about 4 minutes locally. Stryker needs `ps`, which the slim Node image lacks: run it in `node:24-bookworm`. `fc.assert` of fast-check 5 returns a promise, so await it; the lint rule `no-floating-promises` fails otherwise.
 - The weekly `mutation-python.yml` calls the pydevops `python-mutation.yml`, which starts the database of `api/docker-compose.test.yml` and mutates `textutil`, `gazetteer`, and `prose`. The shared job has no token for the private guardrails submodule, so `api/mutation-profile.yml` holds a copy of the floor and `scripts/check-threshold-drift.sh` compares them. mutmut starts one process per CPU, so `tests/conftest.py` gives each one a database of its own. With a shared one they wait for each other, and mutmut counts the wait as a timeout, which it scores as a kill.
-- `rescan.yml` runs weekly on `ghcr.io/pirlruc/sports-scraper-<api|web>:latest`, which a release pushes. A red run means that the released image has a new finding with a fix: release a patch. It does not scan the PostgreSQL image, whose `gosu` binary has findings that only a new upstream image can clear.
+- `rescan.yml` runs weekly on `ghcr.io/midgardapps/sports-scraper-<api|web>:latest`, which a release pushes. A red run means that the released image has a new finding with a fix: release a patch. It does not scan the PostgreSQL image, whose `gosu` binary has findings that only a new upstream image can clear.
 - `sleep` in a changed line counts as a suppression for `scripts/check_suppressions.py`, which reads commits and not the working tree. Wait for the thread or drive the clock in a test (`tests/test_deadlines.py`).
 - A browser test waits for an element before it presses a key. `goto` can return before React draws the page.
 - `eol-watch.yml` runs monthly and opens an issue 90 days before the Python or Node release in use reaches its end of life. Dependabot ignores TypeScript 6 and later, because `openapi-typescript` accepts only 5.x (deviation `SC-DEP-003`, `RACE-054`). A Dependabot pull request that moves only the Node image or `@types/node` is not merged as it is (`RACE-053`): take its other updates by hand.
@@ -173,7 +176,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Move the repository to the organisation `MidgardApps` after `v2.2.0`, upgrade the test VM, and open it to people when the maintainer says so (`RACE-037-T1`).
+- Finish the move to `MidgardApps` (`RACE-065`): release `v2.2.1`, make both images public, upgrade the test VM, and open it to people when the maintainer says so (`RACE-037-T1`).
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -184,6 +187,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
+- `feature-move-to-midgardapps` (`RACE-065`): links, image names, access to the CI images, and `v2.2.1`.
 - `feature-agpl-and-code-list` (`RACE-063`, `RACE-064`): AGPL-3.0-only, the source link, the fixed list of codes, no redirect to http, and `v2.2.0`.
 - `feature-results-layout` (`RACE-062`): the model use `results`, `POST /api/v1/results/layout`, and `v2.1.0`.
 - `feature-login` (`RACE-037`, `RACE-056-T2`): login, tokens, calendar links, Authelia, the tunnel, open code lists, and `v2.0.0`.
@@ -211,4 +215,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-28 — RACE-063 and RACE-064 are shipped as v2.2.0. Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-28 — RACE-065 moves the project to MidgardApps with v2.2.1. Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

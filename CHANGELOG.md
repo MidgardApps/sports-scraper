@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-28
+
+### Changed
+
+- The project moved to <https://github.com/MidgardApps/sports-scraper>. The images are now `ghcr.io/midgardapps/sports-scraper-api` and `ghcr.io/midgardapps/sports-scraper-web`. Versions up to 2.2.0 stay under the old names.
+- The source link, the address in the user agent, and the image labels name the new home.
+
 ## [2.2.0] - 2026-12-28
 
 ### Added

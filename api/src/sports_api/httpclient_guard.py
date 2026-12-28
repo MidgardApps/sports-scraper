@@ -7,7 +7,7 @@ from urllib.parse import ParseResult, urlparse
 import httpx
 from pydantic import TypeAdapter, ValidationError
 
-USER_AGENT = "sports-scraper/1.0 (+https://github.com/pirlruc/sports-scraper)"
+USER_AGENT = "sports-scraper/1.0 (+https://github.com/MidgardApps/sports-scraper)"
 
 # Result, commercial-aggregator, and parked hosts that must never be contacted.
 # A subdomain of any of these is denied too.
