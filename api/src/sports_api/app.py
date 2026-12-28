@@ -17,6 +17,7 @@ from sports_api.present import ApiError, _api_error
 from sports_api.routes import calendar_router, open_router, router
 from sports_api.routes_access import access_router
 from sports_api.routes_admin import admin_router
+from sports_api.routes_layouts import layouts_router
 from sports_api.runtime import Clock, bind, bind_clock, reset, reset_clock
 from sports_api.security_headers import SecurityHeaders
 
@@ -78,7 +79,7 @@ def create_app(
     is_open = settings.environment != "production"
     app = FastAPI(
         title="sports-scraper",
-        version="2.0.0",
+        version="2.1.0",
         openapi_url="/api/v1/openapi.json" if is_open else None,
         docs_url="/api/v1/docs" if is_open else None,
         redoc_url=None,
@@ -101,5 +102,6 @@ def create_app(
     app.include_router(calendar_router)
     app.include_router(access_router)
     app.include_router(router)
+    app.include_router(layouts_router)
     app.include_router(admin_router)
     return app

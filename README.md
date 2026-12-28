@@ -37,19 +37,22 @@ The model must quote the document for every fact it proposes, and the server dro
 
 ## Language models
 
-Three uses can each have their own provider, model, key, and daily budget:
+Four uses can each have their own provider, model, key, and daily budget:
 
 | Use | Variables in `.env` | What it reads | Suggested model |
 |-----|---------------------|---------------|-----------------|
 | `worker` | `LLM_WORKER_*` | Every new or changed race page of a crawl, once | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
 | `analysis` | `LLM_REGULAMENTO_*` | The regulations of one race, when the operator asks | `gemini-helium` or `claude-sonnet-5-6` |
 | `prefill` | `LLM_PREFILL_*` | A page that a visitor pastes in `/submit` | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
+| `results` | `LLM_RESULTS_*` | The column titles and masked values of a list of results, when a program such as Skadi asks | `gemini-3.1-flash-lite` or `claude-haiku-5-5` |
 
-`LLM_DEFAULT_*` serves every use that has no variables of its own, so one key is enough for all three. A use with another provider needs its own model and key: the default key is never sent to another provider. The key of one use serves only that use.
+`LLM_DEFAULT_*` serves every use that has no variables of its own, so one key is enough for all four. A use with another provider needs its own model and key: the default key is never sent to another provider. The key of one use serves only that use.
 
 Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
 
 As soon as the `worker` use has a key, a crawl sends race pages to that provider. The model fixes the spelling of names, adds the village and the named circuits, and fills facts that the rules missed. It cannot rename a race, every other fact needs a quote from the page, and fields that you corrected stay. When the call fails or the budget is spent, the result of the rules stays and the page is tried again later.
+
+The `results` use answers `POST /api/v1/results/layout`, for programs with a token only. It says which column of a list holds the name, the time, and the rank. A list names every runner, so it never comes here: the program sends `Aaaa Aaaaa` for a name and `9:99:99` for a time, and the server refuses a value that somebody could read. An answer is stored for the platform and the titles, so the next list of the same kind asks no model. The use is off until `LLM_RESULTS_DAILY_BUDGET` is above 0.
 
 ## Submitting a race
 

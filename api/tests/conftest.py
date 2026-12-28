@@ -111,7 +111,7 @@ def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefin
             "event_changes, event_submissions, "
             "scrape_runs, scrape_run_errors, http_cache, sync_jobs, job_ticks, "
             "search_examined, search_queries, llm_usage, llm_profiles, event_aliases, merge_dismissals, "
-            "login_sessions, access_tokens CASCADE",
+            "login_sessions, access_tokens, result_layouts CASCADE",
         ),
     )
     db.commit()

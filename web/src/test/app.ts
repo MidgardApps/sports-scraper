@@ -148,7 +148,7 @@ export const editable: EditableEvent = {
   ],
 };
 
-/** The three uses: a stored key, one of the environment, and none. */
+/** The uses: a stored key, one of the environment, and none. */
 export const models: ModelProfiles = {
   can_store_keys: true,
   providers: [
@@ -187,6 +187,19 @@ export const models: ModelProfiles = {
       provider: "gemini",
       model: "",
       daily_budget: 10,
+      calls_today: 0,
+      ready: false,
+      origin: "none",
+      key_origin: "none",
+      key_set_at: null,
+      key_unreadable: false,
+      custom_endpoint: false,
+    },
+    {
+      use: "results",
+      provider: "gemini",
+      model: "",
+      daily_budget: 0,
       calls_today: 0,
       ready: false,
       origin: "none",

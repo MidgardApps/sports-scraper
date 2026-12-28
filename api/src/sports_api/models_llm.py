@@ -3,6 +3,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import CheckConstraint, Date, DateTime, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sports_api.models_base import Base
@@ -13,7 +14,9 @@ class LlmProfile(Base):
 
     __tablename__ = "llm_profiles"
     __table_args__ = (
-        CheckConstraint("use IN ('worker', 'analysis', 'prefill')", name="llm_profiles_use"),
+        CheckConstraint(
+            "use IN ('worker', 'analysis', 'prefill', 'results')", name="llm_profiles_use"
+        ),
         CheckConstraint(
             "provider IN ('gemini', 'anthropic', 'openai')", name="llm_profiles_provider"
         ),
@@ -41,3 +44,17 @@ class LlmUsage(Base):
     # The public pre-fill spends this one, so it cannot use up the budget of the operator.
     prefill_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     analysis_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    results_calls: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class ResultLayout(Base):
+    """What each column of a list of results holds. It has no value of any list."""
+
+    __tablename__ = "result_layouts"
+
+    # Of the platform, the titles, and the kind of each column.
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    platform: Mapped[str] = mapped_column(String(60))
+    roles: Mapped[dict[str, object]] = mapped_column(JSONB)
+    model: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

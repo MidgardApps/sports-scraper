@@ -6,17 +6,19 @@ from sqlalchemy.orm import Session
 from profilekit import NOW
 from sports_api.config import Settings
 from sports_api.llm_budget import calls_today, consume_llm_slot
+from sports_api.llm_profiles import USES
 
 
 def test_each_use_spends_its_own_budget(session: Session) -> None:
     """One use at its limit leaves the others alone."""
     today = NOW.date()
-    assert calls_today(session, today) == {"worker": 0, "analysis": 0, "prefill": 0}
+    assert calls_today(session, today) == dict.fromkeys(USES, 0)
     assert consume_llm_slot(session, 1, today=today, use="analysis")
     assert not consume_llm_slot(session, 1, today=today, use="analysis")
     assert consume_llm_slot(session, 1, today=today)
     assert consume_llm_slot(session, 1, today=today, use="prefill")
-    assert calls_today(session, today) == {"worker": 1, "analysis": 1, "prefill": 1}
+    assert consume_llm_slot(session, 1, today=today, use="results")
+    assert calls_today(session, today) == dict.fromkeys(USES, 1)
 
 
 def test_an_empty_variable_is_no_variable(monkeypatch: pytest.MonkeyPatch) -> None:

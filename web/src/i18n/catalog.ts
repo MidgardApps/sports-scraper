@@ -205,6 +205,9 @@ export const catalog = {
   useAnalysisHelp: "Lê o regulamento de uma prova quando o pedes na página de edição.",
   usePrefill: "Pré-preenchimento",
   usePrefillHelp: "Lê a página que um visitante cola em “Submeter prova”.",
+  useResults: "Resultados",
+  useResultsHelp:
+    "Diz ao Skadi que coluna de uma lista de resultados tem o nome e o tempo. Só vê os títulos e a forma dos valores, nunca um nome.",
   provider: "Fornecedor",
   model: "Modelo",
   dailyBudget: "Chamadas por dia",
@@ -713,6 +716,7 @@ const modelUses = {
   worker: ["useWorker", "useWorkerHelp"],
   analysis: ["useAnalysis", "useAnalysisHelp"],
   prefill: ["usePrefill", "usePrefillHelp"],
+  results: ["useResults", "useResultsHelp"],
 } as const satisfies Record<Schemas["ModelProfileOut"]["use"], readonly [MessageKey, MessageKey]>;
 
 const providers: Record<Schemas["ProviderOut"]["code"], string> = {
