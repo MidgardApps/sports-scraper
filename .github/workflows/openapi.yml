@@ -20,7 +20,6 @@ jobs:
   # APP-HTTP-004 allows a breaking change with a new major version. The shared check cannot tell, so
   # this job does, and then its findings are a report.
   contract-version:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -40,7 +39,8 @@ jobs:
 
   openapi-diff:
     needs: contract-version
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Also after a failure there (CI-071). Its output is then empty, so the findings block.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     permissions:
       contents: read
     uses: pirlruc/commondevops/.github/workflows/common-openapi-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
