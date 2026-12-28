@@ -57,7 +57,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - Verify release images with `gh attestation verify oci://ghcr.io/midgardapps/sports-scraper-<api|web>:<version> --repo MidgardApps/sports-scraper --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer. Without `--signer-repo` the check fails. Images up to 2.2.0 have the same names under `ghcr.io/pirlruc`.
 - The shared CI images are private packages of `pirlruc`. The calls of `python-quality` and `common-supply-chain` pass `container_username` and the secret `GHCR_READ_TOKEN`, which exists for Actions and for Dependabot. A new call of a workflow that runs in such an image needs both.
-- An image name takes lower case only, and `github.repository_owner` is `MidgardApps`. Write `ghcr.io/midgardapps/...`, pass `github_owner: midgardapps` to `container-publish`, and let `container-build` scan its own image (`scan_local`) without a hand-off, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed.
+- An image name takes lower case only, and `github.repository_owner` is `MidgardApps`. Write `ghcr.io/midgardapps/...`, pass `github_owner: midgardapps` to `container-publish`, and let the `*-handoff` job of `images.yml` push the image for the scan, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed. The ruleset of `main` requires the `*-scan` checks by name.
 - `docker-compose.prod.yml` pins both images by `SPORTS_VERSION` plus `SPORTS_API_DIGEST` and `SPORTS_WEB_DIGEST`. The `release-env` job of `release.yml` attaches them as `release.env`, and the operator runs with `COMPOSE_ENV_FILES=.env,release.env`. The local gate runs the locally built images through `.cache/prod-local-images.yml`, which swaps in their tags.
 - `scripts/backup.sh` and `scripts/restore.sh` list `STORES` (backed up) and `EXCLUDED` (`sports_cache`, rebuildable). A new named volume in either Compose file fails `scripts/check-backup.sh` until it is in one list. `scripts/restore-check.sh`, called by the shared restore workflow, restores a backup of the seeded stack into an empty one and compares rows and triggers. A restore never disables triggers.
 - `.git-blame-ignore-revs` lists the two Prettier commits. Add a later formatting-only commit there.
@@ -176,7 +176,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Finish the move to `MidgardApps` (`RACE-065`): release `v2.2.1`, make both images public, upgrade the test VM, and open it to people when the maintainer says so (`RACE-037-T1`).
+- Finish the move to `MidgardApps` (`RACE-065`): release `v2.2.1`, upgrade the test VM, and open it to people when the maintainer says so (`RACE-037-T1`).
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
