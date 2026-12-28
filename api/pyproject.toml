@@ -1,10 +1,10 @@
 [project]
 name = "sports-api"
-version = "2.1.0"
+version = "2.2.0"
 description = "Portugal running and trail-running calendar API."
 readme = "README.md"
 requires-python = ">=3.13"
-license = "GPL-3.0-only"
+license = "AGPL-3.0-only"
 authors = [{ name = "pirlruc" }]
 dependencies = [
   "alembic>=1.16",

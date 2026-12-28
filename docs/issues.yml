@@ -2949,7 +2949,7 @@ milestones:
               files: [api/Dockerfile, CHANGELOG.md, docs/ai-agent-handoff.md]
             verification: [sh scripts/check-ci-local.sh]
       - id: RACE-056
-        status: open
+        status: done
         title: Name the model variables after what they serve
         overview:
           problem: >-
@@ -3162,3 +3162,65 @@ milestones:
             instructions:
               files: [README.md]
             verification: [The usage of the use results shows in /ops/modelos after the first list]
+
+      - id: RACE-063
+        status: done
+        title: Publish the app under AGPL-3.0-only and link its source on every page
+        overview:
+          problem: >-
+            Under GPL-3.0-only somebody can run a changed version for other people and keep the changes. The
+            REUSE file had a format that no tool reads, so nothing named the licences of the data and photos.
+          goal: Whoever uses the app over a network can get the source of the version that runs.
+        decision: >-
+          In the context of an app that people use over a network, facing changed versions whose source nobody
+          sees, we decided AGPL-3.0-only from 2.2.0 on with a source link on every page, to achieve that
+          improvements stay public, accepting that a company with a policy against the AGPL cannot use it.
+        acceptance_criteria:
+          - LICENSE is the text of the Free Software Foundation, byte for byte, and reuse lint passes
+          - The source link shows before and after the login
+          - The deny list keeps every entry of the org list, and the licence gates of CI and of a release pass
+        guardrail_refs: [SC-LIC-001, SC-LIC-003, SC-LIC-004, SC-LIC-005]
+        tasks:
+          - id: RACE-063-T1
+            status: done
+            title: Change the licence in every place, and check it before a tag
+            instructions:
+              files: [LICENSE, REUSE.toml, api/pyproject.toml, web/package.json, scripts/check-licenses.sh, .github/workflows/ci.yml]
+            verification: [sh scripts/check-licenses.sh]
+          - id: RACE-063-T2
+            status: done
+            title: Link the source code before and after the login
+            instructions:
+              files: [web/src/source.ts, web/src/ui/layout/Footer.tsx, web/src/ui/LoginGate.tsx]
+            verification: [sh scripts/check-ci-local.sh]
+
+      - id: RACE-064
+        status: done
+        title: Pass on only known codes, keep every answer on HTTPS, and scan for secrets on GitHub
+        overview:
+          problem: >-
+            A bib or a club can have the form of an age group, and such a code went to the model. A redirect of
+            the API named http behind the proxy. No hosted job looked for secrets in this repository.
+          goal: What the documents promise about names, tokens, and secrets is checked.
+        decision: >-
+          In the context of lists that name runners, facing codes that only look harmless, we decided a fixed
+          list of codes that the server applies itself, to achieve a promise that does not depend on the
+          client, accepting that an unusual age group is not shown to the model.
+        acceptance_criteria:
+          - A code that is not in the list never reaches the model, and a client of 2.1.0 still gets an answer
+          - No answer of the API redirects to http
+          - common-secrets-sast runs on every pull request
+        guardrail_refs: [PY-TEST-001, APP-HTTP-007]
+        tasks:
+          - id: RACE-064-T1
+            status: done
+            title: Drop unknown codes, and answer 404 to a slash too many
+            instructions:
+              files: [api/src/sports_api/schema_layouts.py, api/src/sports_api/app.py, scripts/check-login.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-064-T2
+            status: done
+            title: Call common-secrets-sast
+            instructions:
+              files: [.github/workflows/ops.yml]
+            verification: [sh scripts/run-ops-local.sh .github/workflows/ops.yml]

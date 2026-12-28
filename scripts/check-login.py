@@ -9,7 +9,7 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 APP, LOGIN, PASSWORD = sys.argv[1:4]
 INSIDE = {APP: ("web", 8080), LOGIN: ("authelia", 9091)}
@@ -52,6 +52,8 @@ def sign_in(name: str) -> tuple[Browser, str]:
     browser = Browser()
     status, address, _ = browser.ask("GET", f"https://{APP}/api/v1/auth/login?target=/prazos")
     assert status == HTTPStatus.FOUND and urlsplit(address).netloc == LOGIN, (status, address)
+    # The tunnel speaks http to the web app, and the login still has to come back over HTTPS.
+    assert parse_qs(urlsplit(address).query)["redirect_uri"][0].startswith(f"https://{APP}/"), address
     who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
     status, _, text = browser.ask("POST", f"https://{LOGIN}/api/firstfactor", who)
     assert status == HTTPStatus.OK, (status, text)
@@ -99,3 +101,7 @@ print("ok   many sign-ins at once do not stop the login server")
 status, _, _ = Browser().ask("GET", f"https://{APP}/api/v1/events")
 assert status == HTTPStatus.UNAUTHORIZED
 print("ok   nobody reads the catalog without a login")
+
+status, place, _ = Browser().ask("GET", f"https://{APP}/api/v1/events/")
+assert (status, place) == (HTTPStatus.NOT_FOUND, ""), (status, place)
+print("ok   no redirect leaves HTTPS")

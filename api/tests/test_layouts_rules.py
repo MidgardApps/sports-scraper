@@ -28,6 +28,28 @@ def test_a_readable_value_is_refused(column: dict[str, object]) -> None:
         LayoutColumn.model_validate(column)
 
 
+def test_only_codes_of_the_fixed_list_are_kept() -> None:
+    """A bib, a club, and a number have the form of an age group, and none of them goes to a model."""
+    sent = [
+        "M40",
+        "F35",
+        "SUB23",
+        "VET50",
+        "SEN",
+        "DNF",
+        "F",
+        "F12",
+        "ACB21",
+        "GDR40",
+        "M41",
+        "SCP",
+        "123",
+    ]
+    column = LayoutColumn.model_validate({"codes": sent[:12]})
+    assert column.codes == ["M40", "F35", "SUB23", "VET50", "SEN", "DNF", "F"]
+    assert LayoutColumn.model_validate({"codes": sent[12:]}).codes == []
+
+
 @pytest.mark.parametrize(
     "wrong",
     [

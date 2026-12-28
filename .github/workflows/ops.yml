@@ -2,7 +2,7 @@
 # v6.33.0. scripts_ref must equal the uses: SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
 # Guardrails is PRIVATE; the token is required.
-# Secrets and supply-chain stay on python-quality. Do not add those callers here.
+# secrets-sast reads the whole history for secrets. Supply-chain stays on release.yml.
 # common-policy runs the ignore-horizon (DOCKER-SEC-001) and workflow-policy (CI-025, CI-058,
 # CI-071, CI-072) checks of the pin, so the repository keeps no copy of them.
 
@@ -74,6 +74,17 @@ jobs:
       blocking: true
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
+  secrets-sast:
+    permissions:
+      contents: read
+      packages: read # the job runs in the private ci-lint image
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      blocking: true
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
   # Upgrades a database that holds rows from the last release tag, then replays the new
   # migrations down and up (APP-SQL-001). Every step is scripts/migration-step.sh.
   migration:
@@ -125,7 +136,7 @@ jobs:
 
   required:
     if: always()
-    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, backup, proxy-trust]
+    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, secrets-sast, backup, proxy-trust]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:

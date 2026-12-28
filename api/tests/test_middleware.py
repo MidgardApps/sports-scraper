@@ -40,6 +40,15 @@ def test_a_large_body_is_refused(session: Session, settings: Settings) -> None:
     assert _too_large(client, upload, 10_500_000)
 
 
+def test_an_address_with_a_slash_too_many_is_not_a_redirect(
+    session: Session, settings: Settings
+) -> None:
+    """The web proxy speaks http, so a redirect that the API writes would leave HTTPS."""
+    client = _client(settings, session)
+    for path in ("/api/v1/health/", "/api/v1/events/"):
+        assert client.get(path, follow_redirects=False).status_code == 404
+
+
 def test_a_body_without_a_length_is_counted(session: Session, settings: Settings) -> None:
     """A client can leave the length out and never stop sending."""
     sent = 0

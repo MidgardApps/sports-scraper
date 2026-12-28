@@ -4,7 +4,7 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 
 Two packages live in this repository and deploy separately:
 
-- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 2.1.0).
+- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 2.2.0).
 - `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, `/creditos`, `/conta`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data
@@ -104,6 +104,23 @@ To make a token without the app, such as for the first start: `docker compose -f
 
 To move to another server, make a backup, restore it there together with `.env`, `auth/`, and `secrets/`, stop the stack here, and start it there. The host names lead to the tunnel and not to an address, so nothing changes in the DNS. Never run the tunnel on two servers at once: Cloudflare would split the visitors between two databases.
 
+### On a machine in a separate network (DMZ)
+
+The stack also fits a small virtual machine, such as one in the DMZ of a Proxmox server. The tunnel opens its connections from the inside, so the firewall of that network needs no open port and no forwarded one.
+
+- **In:** nothing. The web port listens on `127.0.0.1` of the machine only. Allow SSH from your own network.
+- **Out:** DNS, HTTPS (443) to the calendars and the model, port 7844 (TCP and UDP) to Cloudflare for the tunnel, and the port of your mail server. Refuse everything that leads to your home network.
+- **Users:** no container runs as root, and none can gain rights. The file system of each one is read-only.
+- **Write access** is needed only here, so mount everything else read-only:
+
+  | Path | Who writes | What |
+  |---|---|---|
+  | volume `sports_pg` | user 70 | the database |
+  | volume `sports_cache` | user 10001 | downloaded pages and the heartbeat of the worker |
+  | folder `auth/` | `AUTH_UID` | sessions and second factors of the login |
+  | folder `backups/` | your user | the output of `scripts/backup.sh` |
+  | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
+
 ### Backup and restore
 
 `scripts/backup.sh` and `scripts/restore.sh` are the runbook, and two checks keep them honest: `scripts/check-backup.sh` checks that both name the same stores and cover every volume of the Compose files, and `scripts/restore-check.sh` restores a backup of the seeded stack into an empty one and compares the rows of every table. Their comments say what each one does. The catalog (`sports_pg`) is backed up as a logical dump. `sports_cache` holds downloaded pages and the worker heartbeat and is not backed up, because the worker fetches the pages again. At most one day of the catalog may be lost (RPO 24 hours), and a restore on a new machine may take 4 hours (RTO); the restore itself takes a few minutes.
@@ -142,10 +159,14 @@ A Compose stack that joins the network `sports_catalog` reaches the API at `http
 
 ## License
 
-Copyright (C) 2026 pirlruc
+Copyright (C) 2026 Nuno Monteiro (MidgardApps)
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 of the License.
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3 of the License.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [GNU General Public License](LICENSE) for more details.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [GNU Affero General Public License](LICENSE) for more details.
 
-SPDX-License-Identifier: GPL-3.0-only
+Whoever runs a changed version for other people must offer them its source code (section 13). The link at the bottom of every page does that. Change it in `web/src/source.ts` when you run your own version.
+
+Versions up to 2.1.0 were published under GPL-3.0-only and keep that licence. The data and the photos have licences of their own, which `REUSE.toml` lists.
+
+SPDX-License-Identifier: AGPL-3.0-only

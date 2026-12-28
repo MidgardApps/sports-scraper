@@ -6,6 +6,7 @@ import { useLocation } from "react-router";
 import type { Api } from "../api/client.ts";
 import { t } from "../i18n/catalog.ts";
 import { loginHref, onSessionEnd, returnPath } from "../session.ts";
+import { SourceFooter } from "./layout/Footer.tsx";
 import { PersonContext } from "./person.ts";
 import { ErrorPanel, LoadingPanel, PageTitle } from "./States.tsx";
 import { MAIN_BUTTON, PANEL } from "./styles.ts";
@@ -42,19 +43,22 @@ export function LoginGate({ api, baseUrl, children }: Props) {
     return <PersonContext value={me.data}>{children}</PersonContext>;
   }
   return (
-    <main className="mx-auto max-w-md space-y-6 px-4 py-16">
-      {me.isError ? (
-        <ErrorPanel
-          testId="login-error"
-          text={t("errorLogin")}
-          onRetry={() => {
-            void me.refetch();
-          }}
-        />
-      ) : null}
-      {me.isLoading ? <LoadingPanel testId="login-loading" rows={1} /> : null}
-      {me.data === null ? <LoginPanel baseUrl={baseUrl} /> : null}
-    </main>
+    <>
+      <main className="mx-auto max-w-md space-y-6 px-4 py-16">
+        {me.isError ? (
+          <ErrorPanel
+            testId="login-error"
+            text={t("errorLogin")}
+            onRetry={() => {
+              void me.refetch();
+            }}
+          />
+        ) : null}
+        {me.isLoading ? <LoadingPanel testId="login-loading" rows={1} /> : null}
+        {me.data === null ? <LoginPanel baseUrl={baseUrl} /> : null}
+      </main>
+      <SourceFooter />
+    </>
   );
 }
 

@@ -1,0 +1,4 @@
+The photos of the municipalities come from Wikimedia Commons. Each one has the licence that its author chose:
+CC BY, CC BY-SA, CC0, or the public domain. The file web/src/places/credits.json names the author, the licence with
+its address, and the source of every photo, and the page /creditos of the app shows the same list. The photos were
+cut and made smaller.

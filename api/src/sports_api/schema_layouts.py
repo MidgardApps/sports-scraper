@@ -3,7 +3,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 MAX_COLUMNS = 24
 # Letters only as A and a, digits only as 9: "Aaaa Aaaaa", "9:99:99".
@@ -11,6 +11,14 @@ _SHAPE = re.compile(r"(?:[Aa9]|[^\w]|_)*")
 # A code such as M40 or DNF. A name has more letters, or a small one, or no digit.
 _CODE = re.compile(r"[A-Z]{1,3}|[A-Z]{0,5}[-+]?\d{1,3}[-+]?[A-Z]{0,3}")
 _LONG_NUMBER = re.compile(r"\d{4}")
+# Sexes, age groups, and those who did not finish. A bib such as F12 and a club such as ACB21 look
+# like a code and are not in this list. Skadi has the same list for its own lists.
+_KNOWN_CODES = frozenset(
+    {"M", "F", "H", "D", "SEN", "JUN", "JUV", "VET", "DNF", "DNS", "DSQ", "DQ"}
+)
+_AGE_GROUP = re.compile(
+    r"(?:[MFHDUV]|VM|VF|SM|SF|MV|FV|VET[MF]?|SEN|MAST|SUB)(?:1[4-9]|2[0-3]|[2-9][05])"
+)
 
 type TwoPartTime = Literal["minutes_seconds", "hours_minutes"]
 
@@ -51,6 +59,12 @@ class LayoutColumn(BaseModel):
     hint: Title = ""
     shapes: Annotated[list[Shape], Field(max_length=6)] = []
     codes: Annotated[list[Code], Field(max_length=12)] = []
+
+    @field_validator("codes")
+    @classmethod
+    def _of_the_list(cls, codes: list[str]) -> list[str]:
+        """Drop a code that could name a runner or a club. Clients of 2.x may still send it."""
+        return [code for code in codes if code in _KNOWN_CODES or _AGE_GROUP.fullmatch(code)]
 
 
 class LayoutIn(BaseModel):
