@@ -46,6 +46,12 @@ class _Question(BaseModel):
     messages: list[_Message]
 
 
+class _Line(LayoutColumn):
+    """A line of the question: a masked column with its number, and nothing else."""
+
+    column: int
+
+
 def _settings(**values: object) -> Settings:
     """Return settings with a model for the results."""
     return Settings.model_validate(
@@ -89,7 +95,7 @@ def test_the_model_gets_titles_shapes_and_codes_only(session: Session) -> None:
     model = FakeService(chat(ROLES))
     layout_of(session, TABLE, _settings(), transport=model.transport)
     sent = _Question.model_validate_json(model.requests[0].content).messages[-1].content
-    lines = [LayoutColumn.model_validate_json(line) for line in sent.splitlines()]
+    lines = [_Line.model_validate_json(line) for line in sent.splitlines()]
     assert [column.header for column in lines] == [
         "Pos",
         "Atleta",
