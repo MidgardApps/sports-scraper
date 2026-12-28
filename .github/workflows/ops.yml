@@ -25,6 +25,8 @@ jobs:
       contents: read
     uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
+      # A finding in the committed markdown fails the check (DOC-LINT-003).
+      blocking: true
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   policy:

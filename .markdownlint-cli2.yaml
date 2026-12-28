@@ -1,0 +1,26 @@
+# The committed markdown of this repository. Generated and vendored files are left out here, because
+# common-doc-verify passes **/*.md. A table or a link can make a line long, so MD013 is off.
+config:
+  default: true
+  MD013: false
+  # Every version of a changelog has the same headings (Keep a Changelog).
+  MD024:
+    siblings_only: true
+  MD033: false
+  MD041: false
+  MD060: false
+ignores:
+  - ".agents/**"
+  - ".cache/**"
+  - ".claude/**"
+  - ".cursor/**"
+  - ".github/ISSUE_TEMPLATE/**"
+  - ".github/pull_request_template.md"
+  - ".github/scaffold/**"
+  - "**/node_modules/**"
+  - "**/.venv/**"
+  - "AGENTS.md"
+  - "CLAUDE.md"
+  - "SKILLS.md"
+  - "docs/PLANNER_HANDOFF_TEMPLATE.md"
+  - "docs/guardrails/**"

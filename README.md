@@ -21,7 +21,7 @@ Choose the padlock in the header, enter the operator key (`API_KEY`), and choose
 
 With a model for the regulations, the page can also read them, from the stored link or from a PDF. The text goes to the configured provider. The answer is a proposal: nothing is saved until you accept it and save. Scanned PDFs without text cannot be read. Each reading counts towards the daily budget of that use.
 
-The model must quote the document for every fact it proposes, and the server drops any fact whose quote it cannot find in the text. Each proposal shows its quote, so you can check it before you accept it. 
+The model must quote the document for every fact it proposes, and the server drops any fact whose quote it cannot find in the text. Each proposal shows its quote, so you can check it before you accept it.
 
 `/ops` has four tabs: "Resumo" (what waits, recent failures, and the state of the sources), "Por rever" (submissions, possible duplicates, and races to check), "Recolha" (start a crawl, and what the last ones did), and "Modelos" (see below).
 

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- markdownlint findings in the committed files fail the documentation check (DOC-LINT-003).
 - A price, a climb, or another number that two sources give differently stays until one of them says something new. Before, the last source that was read won, so it could change on every crawl. The database keeps what each source said last (`event_sources.announced_facts`), so the upgrade runs one short migration.
 - The interactive API documents are open only with `ENVIRONMENT=development`. The contract is `api/openapi.json`.
 - The API writes no access log, because its lines had the address of the visitor.
