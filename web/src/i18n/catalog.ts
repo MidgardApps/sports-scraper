@@ -1,4 +1,5 @@
 /** Portuguese copy. Keys are stable and covered by the catalog test. */
+import type { ModelUse } from "../api/client.ts";
 import type { components } from "../api/schema.d.ts";
 
 type Schemas = components["schemas"];
@@ -717,13 +718,18 @@ const modelUses = {
   analysis: ["useAnalysis", "useAnalysisHelp"],
   prefill: ["usePrefill", "usePrefillHelp"],
   results: ["useResults", "useResultsHelp"],
-} as const satisfies Record<Schemas["ModelProfileOut"]["use"], readonly [MessageKey, MessageKey]>;
+} as const satisfies Record<ModelUse, readonly [MessageKey, MessageKey]>;
 
 const providers: Record<Schemas["ProviderOut"]["code"], string> = {
   gemini: "Google Gemini",
   anthropic: "Anthropic Claude",
   openai: "OpenAI",
 };
+
+/** Tell whether this version of the app knows a use. */
+export function isModelUse(use: string): use is ModelUse {
+  return Object.hasOwn(modelUses, use);
+}
 
 /** The name of a use, and what the model does in it. */
 export function modelUseLabels(use: keyof typeof modelUses): { name: string; help: string } {

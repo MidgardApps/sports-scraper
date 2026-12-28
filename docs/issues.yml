@@ -3147,6 +3147,7 @@ milestones:
           - The answer for the same titles and shapes is stored, and asks no model the second time
           - The use is off while its daily budget is 0
           - Only a program with a token can ask
+          - A client of 2.0.0 reads every answer as before
         guardrail_refs: [PY-TEST-001, APP-SQL-001]
         tasks:
           - id: RACE-062-T1

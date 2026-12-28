@@ -67,6 +67,7 @@ test("the models tab says where each model and key come from", async () => {
   assert.match(text(view, "state-analysis"), /^ProntoHoje: 0\/20Do ficheiro \.env$/);
   assert.match(text(view, "state-prefill"), /^Sem chaveHoje: 0\/10$/);
   assert.match(text(view, "state-results"), /^Sem chaveHoje: 0\/0$/);
+  assert.equal(has(view, "state-poems"), false);
   assert.match(text(view, "model-analysis"), /não pode ser lida.*endereço próprio/);
   assert.match(attr(view, "key-worker", "placeholder"), /Guardada/);
   assert.match(attr(view, "key-analysis", "placeholder"), /\.env/);

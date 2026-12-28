@@ -6,7 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 
-from sports_api.llm_profiles import ModelUse, Origin
+from sports_api.llm_profiles import Origin
+from sports_api.vocab import LaterUseCode
 
 type ProviderCode = Literal["gemini", "anthropic", "openai"]
 
@@ -20,10 +21,9 @@ def _a_key(value: SecretStr) -> SecretStr:
     return value
 
 
-class ModelProfileOut(BaseModel):
-    """The model of one use."""
+class ProfileOut(BaseModel):
+    """The model of a use, without its name."""
 
-    use: ModelUse
     provider: ProviderCode
     model: str
     daily_budget: int
@@ -39,6 +39,18 @@ class ModelProfileOut(BaseModel):
     custom_endpoint: bool = False
 
 
+class ModelProfileOut(ProfileOut):
+    """The model of one of the uses that 2.0.0 named."""
+
+    use: Literal["worker", "analysis", "prefill"]
+
+
+class MoreModelProfileOut(ProfileOut):
+    """The model of a use that came later."""
+
+    use: LaterUseCode
+
+
 class ProviderOut(BaseModel):
     """A provider that can be chosen, with models that were checked."""
 
@@ -50,6 +62,8 @@ class ModelProfilesOut(BaseModel):
     """The model of every use."""
 
     profiles: list[ModelProfileOut]
+    # The uses of `profiles` are a closed list until the next major version.
+    more: list[MoreModelProfileOut]
     providers: list[ProviderOut]
     # False without SETTINGS_KEY.
     can_store_keys: bool

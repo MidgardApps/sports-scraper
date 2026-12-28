@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 
 import type { Api, ModelProfile, ModelProvider } from "../../api/client.ts";
 import { formatInstant } from "../../format.ts";
-import { modelUseLabels, providerLabel, t } from "../../i18n/catalog.ts";
+import { isModelUse, modelUseLabels, providerLabel, t } from "../../i18n/catalog.ts";
 import { problemText } from "../edit/problems.ts";
 import { FIELD, FIELD_LABEL, MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 
@@ -16,6 +16,14 @@ interface Props {
   onChanged: (next: Profiles) => void;
   /** A test spent a call, so the count of today is old. */
   onSpent: () => void;
+}
+
+/** Every use that this version of the app knows. The API keeps the later ones apart. */
+export function usesOf({ profiles, more }: Profiles): ModelProfile[] {
+  return [
+    ...profiles,
+    ...more.flatMap(({ use, ...rest }) => (isModelUse(use) ? [{ use, ...rest }] : [])),
+  ];
 }
 
 /** The text of a field that is not in the form of the stored choice. */
@@ -68,7 +76,7 @@ export function ModelForm(props: Props) {
   }
 
   function keep(next: Profiles) {
-    const stored = next.profiles.find((item) => item.use === profile.use) ?? profile;
+    const stored = usesOf(next).find((item) => item.use === profile.use) ?? profile;
     setDraft(draftOf(stored));
     onChanged(next);
     return t("modelSaved");

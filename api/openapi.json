@@ -9571,9 +9571,6 @@
       },
       "ModelProfileOut": {
         "properties": {
-          "use": {
-            "$ref": "#/components/schemas/ModelUse"
-          },
           "provider": {
             "$ref": "#/components/schemas/ProviderCode"
           },
@@ -9620,21 +9617,30 @@
             "type": "boolean",
             "title": "Custom Endpoint",
             "default": false
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "analysis",
+              "prefill"
+            ],
+            "title": "Use"
           }
         },
         "type": "object",
         "required": [
-          "use",
           "provider",
           "model",
           "daily_budget",
           "calls_today",
           "ready",
           "origin",
-          "key_origin"
+          "key_origin",
+          "use"
         ],
         "title": "ModelProfileOut",
-        "description": "The model of one use."
+        "description": "The model of one of the uses that 2.0.0 named."
       },
       "ModelProfilesOut": {
         "properties": {
@@ -9644,6 +9650,13 @@
             },
             "type": "array",
             "title": "Profiles"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/MoreModelProfileOut"
+            },
+            "type": "array",
+            "title": "More"
           },
           "providers": {
             "items": {
@@ -9660,6 +9673,7 @@
         "type": "object",
         "required": [
           "profiles",
+          "more",
           "providers",
           "can_store_keys"
         ],
@@ -9685,14 +9699,74 @@
         "title": "ModelTestOut",
         "description": "The model answered."
       },
-      "ModelUse": {
-        "type": "string",
-        "enum": [
-          "worker",
-          "analysis",
-          "prefill",
-          "results"
-        ]
+      "MoreModelProfileOut": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "daily_budget": {
+            "type": "integer",
+            "title": "Daily Budget"
+          },
+          "calls_today": {
+            "type": "integer",
+            "title": "Calls Today"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Set At"
+          },
+          "key_unreadable": {
+            "type": "boolean",
+            "title": "Key Unreadable",
+            "default": false
+          },
+          "custom_endpoint": {
+            "type": "boolean",
+            "title": "Custom Endpoint",
+            "default": false
+          },
+          "use": {
+            "type": "string",
+            "title": "Use",
+            "description": "The list can grow. Known codes: `results`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "daily_budget",
+          "calls_today",
+          "ready",
+          "origin",
+          "key_origin",
+          "use"
+        ],
+        "title": "MoreModelProfileOut",
+        "description": "The model of a use that came later."
       },
       "MunicipalityOut": {
         "properties": {

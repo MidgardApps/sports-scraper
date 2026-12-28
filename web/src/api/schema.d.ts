@@ -2299,10 +2299,9 @@ export interface components {
         };
         /**
          * ModelProfileOut
-         * @description The model of one use.
+         * @description The model of one of the uses that 2.0.0 named.
          */
         ModelProfileOut: {
-            use: components["schemas"]["ModelUse"];
             provider: components["schemas"]["ProviderCode"];
             /** Model */
             model: string;
@@ -2326,6 +2325,11 @@ export interface components {
              * @default false
              */
             custom_endpoint: boolean;
+            /**
+             * Use
+             * @enum {string}
+             */
+            use: "worker" | "analysis" | "prefill";
         };
         /**
          * ModelProfilesOut
@@ -2334,6 +2338,8 @@ export interface components {
         ModelProfilesOut: {
             /** Profiles */
             profiles: components["schemas"]["ModelProfileOut"][];
+            /** More */
+            more: components["schemas"]["MoreModelProfileOut"][];
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
             /** Can Store Keys */
@@ -2349,8 +2355,40 @@ export interface components {
             /** Milliseconds */
             milliseconds: number;
         };
-        /** @enum {string} */
-        ModelUse: "worker" | "analysis" | "prefill" | "results";
+        /**
+         * MoreModelProfileOut
+         * @description The model of a use that came later.
+         */
+        MoreModelProfileOut: {
+            provider: components["schemas"]["ProviderCode"];
+            /** Model */
+            model: string;
+            /** Daily Budget */
+            daily_budget: number;
+            /** Calls Today */
+            calls_today: number;
+            /** Ready */
+            ready: boolean;
+            origin: components["schemas"]["Origin"];
+            key_origin: components["schemas"]["Origin"];
+            /** Key Set At */
+            key_set_at?: string | null;
+            /**
+             * Key Unreadable
+             * @default false
+             */
+            key_unreadable: boolean;
+            /**
+             * Custom Endpoint
+             * @default false
+             */
+            custom_endpoint: boolean;
+            /**
+             * Use
+             * @description The list can grow. Known codes: `results`.
+             */
+            use: string;
+        };
         /**
          * MunicipalityOut
          * @description One municipality in the typeahead.
