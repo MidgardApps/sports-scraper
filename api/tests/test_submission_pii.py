@@ -23,6 +23,7 @@ from test_submissions import _BASE_SUBMISSION
         ("registration_url", "https://example.invalid/p?tel=912345678"),
         ("regulamento_url", "https://example.invalid/p?mail=ana%40example.pt"),
         ("guia_do_atleta_url", "https://example.invalid/p?a=1&phone=%2B351912345678"),
+        ("official_url", "https://wa.example/351912345678"),
     ],
 )
 def test_personal_data_is_refused_in_every_field(
@@ -49,6 +50,8 @@ def test_an_ordinary_address_and_name_pass(session: Session, settings: Settings)
         "https://www.facebook.com/events/1234567890",
         "https://www.facebook.com/events/881245917263544",
         "https://example.invalid/e/1000200300400",
+        "https://example.invalid/evento/912345678/corrida",
+        "https://example.invalid/wp-content/uploads/regulamento-202612345.pdf?ver=963852741",
     ],
 )
 def test_a_long_number_in_an_address_is_no_phone(

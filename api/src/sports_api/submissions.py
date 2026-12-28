@@ -3,7 +3,7 @@
 import re
 import uuid
 from datetime import UTC, datetime
-from urllib.parse import unquote
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +26,8 @@ _EVENT_TYPES = frozenset({"road", "trail", "walk", "cross_country", "track", "oc
 _REGIONS = frozenset({"mainland", "madeira", "azores"})
 # The last nine digits of a longer number, such as the one of an event in an address, are no phone.
 _PHONE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)?351[\s-]?)?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b")
+_PHONE_WITH_COUNTRY = re.compile(r"(?<!\d)(?:\+|00)?351[\s-]?[29]\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)")
+_PHONE_NAME = re.compile(r"^tel|phone|contact|whats|mobile", re.IGNORECASE)
 
 
 # A free text has words. An address has a query with ``name=value`` pairs.
@@ -49,6 +51,29 @@ def _reject_pii(value: str, field_name: str) -> None:
         raise ApiError(400, "pii_rejected", f"{field_name} must not contain email or phone PII")
 
 
+def _reject_pii_in_address(value: str, field_name: str) -> None:
+    """Reject a mail address or a phone number in an address, and accept the number of a race.
+
+    Many race pages have an event number of nine digits. So digits count as a phone only with the
+    country code, or in a part of the query that is named after a phone.
+    """
+    has_email = any(_looks_like_email(word) for word in _WORDS.split(unquote(value)))
+    named = any(
+        _PHONE_NAME.search(name) and _PHONE_RE.search(number)
+        for name, number in parse_qsl(urlsplit(value).query)
+    )
+    if has_email or named or _PHONE_WITH_COUNTRY.search(unquote(value)):
+        raise ApiError(400, "pii_rejected", f"{field_name} must not contain email or phone PII")
+
+
+def _reject_personal_data(body: SubmissionIn) -> None:
+    """Check every text and address of a submission."""
+    for field in _FREE_TEXT:
+        _reject_pii(getattr(body, field), field)
+    for field in _URLS:
+        _reject_pii_in_address(getattr(body, field), field)
+
+
 def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:
     """Validate and store a pending race submission.
 
@@ -67,8 +92,7 @@ def create_submission(session: Session, body: SubmissionIn) -> SubmissionOut:
         raise ApiError(400, "bad_region", "region is not supported")
     if body.end_date is not None and body.end_date < body.start_date:
         raise ApiError(400, "bad_dates", "end_date cannot precede start_date")
-    for field in (*_FREE_TEXT, *_URLS):
-        _reject_pii(getattr(body, field), field)
+    _reject_personal_data(body)
     row = EventSubmission(
         name=body.name.strip(),
         start_date=body.start_date,

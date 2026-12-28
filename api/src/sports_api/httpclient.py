@@ -6,6 +6,8 @@ import secrets
 import socket
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -65,6 +67,9 @@ _BODY_SECONDS = 60.0
 _body_clock = time.monotonic
 # httpx waits this long for a connection and for each read.
 _WAIT_SECONDS = 20.0
+# A site with several addresses gets this many tries.
+_MOST_ADDRESSES = 4
+_RESOLVERS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="resolver")
 _GIVE_UP_AT: ContextVar[float] = ContextVar("give_up_at", default=inf)
 
 
@@ -122,13 +127,16 @@ def _literal_ip(host: str) -> str | None:
 
 
 def _lookup(host: str) -> list[str]:
-    """Lookup."""
-    found: list[str] = []
-    for info in socket.getaddrinfo(host, None):
-        address = str(info[4][0])
-        if address not in found:
-            found.append(address)
-    return found
+    """Return the addresses of a host, IPv4 first, because a container often has no IPv6 route."""
+    # The resolver of the system takes no timeout, so it runs in a thread that nobody waits for.
+    waiting = _RESOLVERS.submit(socket.getaddrinfo, host, None, type=socket.SOCK_STREAM)
+    try:
+        answers = waiting.result(timeout=min(_WAIT_SECONDS, _time_left(host)))
+    except FuturesTimeoutError as exc:
+        _time_left(host)
+        raise httpx.ConnectTimeout(f"the name {host} takes too long") from exc
+    found = dict.fromkeys(str(info[4][0]) for info in answers)
+    return sorted(found, key=lambda address: ":" in address)
 
 
 @dataclass
@@ -201,20 +209,20 @@ class SafeClient:
         validators = {"If-None-Match": etag, "If-Modified-Since": last_modified}
         headers = {name: value for name, value in validators.items() if value}
         try:
-            pinned_ip = self._guard(url)
+            addresses = self._guard(url)
             self._delay(url)
-            return self._follow(url, self._send(url, headers, pinned_ip))
+            return self._follow(url, self._send(url, headers, addresses))
         except (httpx.InvalidURL, UnicodeError) as exc:
             # A redirect can lead to an address that is none, and a host name can be too long.
             raise UnsafeAddressError(f"unsafe address: {url}") from exc
 
-    def _guard(self, url: str) -> str:
-        """Check the host, its address, and the crawl policy. Return the pinned address."""
+    def _guard(self, url: str) -> list[str]:
+        """Check the host, its addresses, and the crawl policy. Return the checked addresses."""
         host, origin = self._checked_target(url)
-        pinned_ip = self._pin(host)
+        addresses = self._pin(host)
         if not self._policy.allows(url, origin):
             raise RobotsDeniedError(f"refused by robots.txt or tdmrep.json: {url}")
-        return pinned_ip
+        return addresses
 
     def _checked_target(self, url: str) -> tuple[str, str]:
         """Return the host and origin, unless the deny list or the opt-in refuses them."""
@@ -223,12 +231,12 @@ class SafeClient:
             raise DeniedHostError(f"{host} needs SCRAPER_PRIVATE_NONCOMMERCIAL")
         return host, origin
 
-    def _pin(self, host: str) -> str:
-        """Resolve a host and return its first address when all are global."""
+    def _pin(self, host: str) -> list[str]:
+        """Resolve a host and return its addresses when all are global."""
         addresses = self._resolver(host)
         if not addresses or any(not address_is_global(ip) for ip in addresses):
             raise UnsafeAddressError(host)
-        return addresses[0]
+        return addresses[:_MOST_ADDRESSES]
 
     def _send_policy(self, url: str) -> PolicyReply:
         """Fetch a policy file with the address check but no policy check."""
@@ -256,8 +264,19 @@ class SafeClient:
         self,
         url: str,
         headers: dict[str, str],
-        pinned_ip: str | None = None,
+        addresses: list[str],
     ) -> _RawResponse:
+        """Send to the first address that accepts a connection. Every one was checked before."""
+        *others, last = addresses
+        for address in others:
+            try:
+                return self._send_to(url, headers, address)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                # Nothing was sent, so the next address gets the same request.
+                continue
+        return self._send_to(url, headers, last)
+
+    def _send_to(self, url: str, headers: dict[str, str], pinned_ip: str) -> _RawResponse:
         """Send, and tell a site that is slow from a caller that has no time left."""
         timeout = min(_WAIT_SECONDS, _time_left(url))
         try:
@@ -267,7 +286,7 @@ class SafeClient:
             raise
 
     def _exchange(
-        self, url: str, headers: dict[str, str], pinned_ip: str | None, timeout: float
+        self, url: str, headers: dict[str, str], pinned_ip: str, timeout: float
     ) -> _RawResponse:
         """Send one request and read its answer."""
         req_headers = {"User-Agent": USER_AGENT, **headers}
@@ -286,10 +305,10 @@ class SafeClient:
         self,
         url: str,
         headers: dict[str, str],
-        pinned_ip: str | None,
+        pinned_ip: str,
     ) -> tuple[str, dict[str, str], dict[str, object] | None]:
         """Prepare request with IP pinning for live connections."""
-        if self._custom_transport or not pinned_ip:
+        if self._custom_transport:
             return url, headers, None
         parsed = urlparse(url)
         host = parsed.hostname or ""
@@ -318,9 +337,9 @@ class SafeClient:
             if not target:
                 break
             url = str(httpx.URL(url).join(target))
-            pinned_ip = self._guard(url)
+            addresses = self._guard(url)
             self._delay(url)
-            response = self._send(url, {}, pinned_ip)
+            response = self._send(url, {}, addresses)
             hops += 1
         return _result(url, response, response.status_code == 304)
 

@@ -30,6 +30,10 @@ QUOTED_FACTS = frozenset(
         "refund_transfer_policy",
     }
 )
+# The model reads the text of a page, not its links, so an address must be written there.
+_LINKS = ("regulamento_url", "guia_do_atleta_url")
+# What follows would make it another, longer address.
+_END = r"(?!/?[\w?#&=-]|\.\w)"
 # ``Gratuito`` or ``0 €``. The quote of a price of zero has one of them.
 _FREE = re.compile(
     r"gr[aá]tis|gratuit|\bfree\b|(?<![\d.,])0(?:[.,]0+)?\s*(?:€|eur)|€\s*0(?![\d.,]*[1-9])"
@@ -84,7 +88,8 @@ def keep_quoted(answer: Json, text: str) -> Json:
         return answer
     folded = fold(text)
     evidence = _shown(answer.get("evidence"), folded)
-    kept = _facts(answer, _fields(evidence))
+    unwritten = {name for name in _LINKS if not _is_written(answer.get(name), folded)}
+    kept = _facts(answer, _fields(evidence) - unwritten)
     circuits = kept.get("circuits")
     if isinstance(circuits, list):
         # The name of a circuit is a quote itself.
@@ -92,6 +97,14 @@ def keep_quoted(answer: Json, text: str) -> Json:
     kept["evidence"] = list[Json](evidence)
     kept["distances"] = [_distance(row, folded) for row in _quoted(answer.get("distances"), folded)]
     return kept
+
+
+def _is_written(link: Json, folded: str) -> bool:
+    """Return whether the document has the whole address. The scheme can be missing."""
+    if not isinstance(link, str):
+        return False
+    bare = fold(link).partition("://")[2].removeprefix("www.").rstrip("/")
+    return bool(bare) and re.search(re.escape(bare) + _END, folded) is not None
 
 
 def _shown(items: Json, folded: str) -> list[dict[str, Json]]:

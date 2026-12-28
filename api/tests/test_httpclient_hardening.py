@@ -108,5 +108,5 @@ def test_a_slow_body_is_given_up(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     slow = httpx.MockTransport(lambda _request: httpx.Response(200, content=iter([b"a"] * 3)))
     client = SafeClient(settings, slow, lambda _host: ["8.8.8.8"])
     with pytest.raises(httpx.HTTPError, match="takes too long"):
-        client._send("https://example.test/race", {})
+        client._send("https://example.test/race", {}, ["8.8.8.8"])
     client.close()
