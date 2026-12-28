@@ -10,7 +10,6 @@ type Profiles = Awaited<ReturnType<Api["models"]>>;
 
 interface Props {
   api: Api;
-  apiKey: string;
   profile: ModelProfile;
   providers: readonly ModelProvider[];
   canStore: boolean;
@@ -46,7 +45,7 @@ function keyHint(profile: ModelProfile, provider: string): string {
 
 /** The choice of one use. The key goes to the server and never comes back. */
 export function ModelForm(props: Props) {
-  const { api, apiKey, profile, providers, canStore, onChanged, onSpent } = props;
+  const { api, profile, providers, canStore, onChanged, onSpent } = props;
   const [draft, setDraft] = useState(() => draftOf(profile));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -82,12 +81,12 @@ export function ModelForm(props: Props) {
       daily_budget: Number(draft.budget),
       ...(draft.key ? { api_key: draft.key.trim() } : {}),
     };
-    return keep(await api.chooseModel(apiKey, profile.use, body));
+    return keep(await api.chooseModel(profile.use, body));
   }
 
   async function check() {
     try {
-      const answer = await api.testModel(apiKey, profile.use);
+      const answer = await api.testModel(profile.use);
       return `${answer.model}: ${t("modelAnswered").toLowerCase()} ${answer.milliseconds} ms.`;
     } finally {
       onSpent();
@@ -209,7 +208,7 @@ export function ModelForm(props: Props) {
             use={profile.use}
             disabled={busy}
             onReset={() => {
-              void run(async () => keep(await api.resetModel(apiKey, profile.use)));
+              void run(async () => keep(await api.resetModel(profile.use)));
             }}
           />
         ) : null}

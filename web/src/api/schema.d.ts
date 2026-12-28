@@ -4,6 +4,362 @@
  */
 
 export interface paths {
+    "/api/v1/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description Report that the database answers, and after a login also the last scrape of each source.
+         *
+         *     Args:
+         *         session: Database session.
+         *         someone: The caller, when there is one.
+         *
+         *     Returns:
+         *         Health payload.
+         */
+        get: operations["health_api_v1_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Ics
+         * @description Return one race date as an iCalendar document.
+         *
+         *     Args:
+         *         event_id: UUID or slug.
+         *         session: Database session.
+         *
+         *     Returns:
+         *         A calendar response.
+         */
+        get: operations["event_ics_api_v1_events__event_id__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/enrollments.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Enrollments Ics
+         * @description Return enrollment deadlines as an iCalendar document.
+         *
+         *     Args:
+         *         session: Database session.
+         *         filters: The same filters as the event list. Paging is ignored.
+         *         include_closed: When false, windows that already closed are omitted.
+         *
+         *     Returns:
+         *         A calendar response.
+         */
+        get: operations["enrollments_ics_api_v1_calendar_enrollments_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events Feed
+         * @description Return race dates as an iCalendar document.
+         *
+         *     Args:
+         *         session: Database session.
+         *         filters: The same filters as the event list.
+         *         ids: Comma-separated event ids for a favourites agenda. At most 200.
+         *
+         *     Returns:
+         *         A calendar response.
+         */
+        get: operations["events_feed_api_v1_calendar_events_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Login
+         * @description Send the browser to the identity provider.
+         *
+         *     Args:
+         *         request: Incoming HTTP request.
+         *         target: Path of the app to open afterwards.
+         *
+         *     Returns:
+         *         A redirect.
+         *
+         *     Raises:
+         *         ApiError: No provider is configured, or it does not answer (503).
+         */
+        get: operations["login_api_v1_auth_login_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Callback
+         * @description Finish a login. The app shows why, when it failed.
+         *
+         *     Args:
+         *         request: Incoming HTTP request.
+         *         session: Database session.
+         *         state: State of the login.
+         *         code: Code of the provider. Empty when the provider refused.
+         *
+         *     Returns:
+         *         A redirect to the app.
+         */
+        get: operations["callback_api_v1_auth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Say who is signed in.
+         *
+         *     Args:
+         *         someone: The caller.
+         *
+         *     Returns:
+         *         The name and the role.
+         */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description End the session of this browser.
+         *
+         *     Args:
+         *         request: Incoming HTTP request.
+         *         session: Database session.
+         *         _someone: The person.
+         *         response: Outgoing HTTP response.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar Links
+         * @description List the own calendar links.
+         *
+         *     Args:
+         *         session: Database session.
+         *         someone: The person.
+         *
+         *     Returns:
+         *         The links, newest first.
+         */
+        get: operations["calendar_links_api_v1_calendar_links_get"];
+        put?: never;
+        /**
+         * Add Calendar Link
+         * @description Make a key that a calendar app sends as `key`. It opens the calendar files and nothing else.
+         *
+         *     Args:
+         *         body: Name of the link.
+         *         session: Database session.
+         *         someone: The person.
+         *
+         *     Returns:
+         *         The link, with its key for the only time.
+         *
+         *     Raises:
+         *         ApiError: The person has too many links (409).
+         */
+        post: operations["add_calendar_link_api_v1_calendar_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Calendar Link
+         * @description Delete an own calendar link, so it stops working at once.
+         *
+         *     Args:
+         *         link_id: Id of the link.
+         *         session: Database session.
+         *         someone: The person.
+         *
+         *     Raises:
+         *         ApiError: The person has no such link (404).
+         */
+        delete: operations["delete_calendar_link_api_v1_calendar_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tokens
+         * @description List the tokens of all programs and the calendar links of all people.
+         *
+         *     Args:
+         *         session: Database session.
+         *
+         *     Returns:
+         *         The tokens, newest first.
+         */
+        get: operations["tokens_api_v1_admin_tokens_get"];
+        put?: never;
+        /**
+         * Add Token
+         * @description Make a token for a program, which sends it as `Authorization: Bearer`.
+         *
+         *     Args:
+         *         body: Name and role.
+         *         session: Database session.
+         *         someone: The operator.
+         *
+         *     Returns:
+         *         The token, with its text for the only time.
+         */
+        post: operations["add_token_api_v1_admin_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Token
+         * @description Delete any token or calendar link, so it stops working at once.
+         *
+         *     Args:
+         *         token_id: Id of the token.
+         *         session: Database session.
+         *
+         *     Raises:
+         *         ApiError: There is no such token (404).
+         */
+        delete: operations["delete_token_api_v1_admin_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/municipalities": {
         parameters: {
             query?: never;
@@ -22,32 +378,6 @@ export interface paths {
          *         At most 20 places.
          */
         get: operations["municipalities_api_v1_geo_municipalities_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Health
-         * @description Report database reachability and the last successful scrape per source.
-         *
-         *     Args:
-         *         session: Database session.
-         *
-         *     Returns:
-         *         Health payload.
-         */
-        get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -172,33 +502,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/events/{event_id}.ics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Event Ics
-         * @description Return one race date as an iCalendar document.
-         *
-         *     Args:
-         *         event_id: UUID or slug.
-         *         session: Database session.
-         *
-         *     Returns:
-         *         A calendar response.
-         */
-        get: operations["event_ics_api_v1_events__event_id__ics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/distances/{distance_id}/elevation": {
         parameters: {
             query?: never;
@@ -274,62 +577,6 @@ export interface paths {
          *         A page of enrollment rows.
          */
         get: operations["enrollments_api_v1_calendar_enrollments_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/calendar/enrollments.ics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Enrollments Ics
-         * @description Return enrollment deadlines as an iCalendar document.
-         *
-         *     Args:
-         *         session: Database session.
-         *         filters: The same filters as the event list. Paging is ignored.
-         *         include_closed: When false, windows that already closed are omitted.
-         *
-         *     Returns:
-         *         A calendar response.
-         */
-        get: operations["enrollments_ics_api_v1_calendar_enrollments_ics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/calendar/events.ics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Events Feed
-         * @description Return race dates as an iCalendar document.
-         *
-         *     Args:
-         *         session: Database session.
-         *         filters: The same filters as the event list.
-         *         ids: Comma-separated event ids for a favourites agenda. At most 200.
-         *
-         *     Returns:
-         *         A calendar response.
-         */
-        get: operations["events_feed_api_v1_calendar_events_ics_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -906,6 +1153,14 @@ export interface components {
             distance_evidence: string[];
         };
         /**
+         * CalendarLinkIn
+         * @description A new calendar link.
+         */
+        CalendarLinkIn: {
+            /** Name */
+            name: string;
+        };
+        /**
          * CapabilitiesOut
          * @description What this server can do for an operator.
          */
@@ -926,9 +1181,9 @@ export interface components {
             finished_at?: string | null;
             /**
              * Status
-             * @enum {string}
+             * @description The list can grow. Known codes: `running`, `success`, `warning`, `skipped`, `error`, `failed`.
              */
-            status: "running" | "success" | "warning" | "skipped" | "error" | "failed";
+            status: string;
             /** Error Summary */
             error_summary: string;
             /** Queries Used */
@@ -1046,6 +1301,7 @@ export interface components {
             distance_km?: number;
             /**
              * Sub Discipline
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             sub_discipline?: "cross_country" | "ocr" | "road" | "skyrunning" | "track" | "trail" | "ultra_trail" | "vertical_km" | "walk";
@@ -1192,6 +1448,7 @@ export interface components {
             name: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
@@ -1263,6 +1520,7 @@ export interface components {
         EventDetailOut: {
             /**
              * Region
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             region: "mainland" | "madeira" | "azores";
@@ -1292,6 +1550,7 @@ export interface components {
             name: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
@@ -1305,15 +1564,15 @@ export interface components {
             status: string;
             /**
              * Enrollment Status
-             * @enum {string}
+             * @description The list can grow. Known codes: `open`, `opening_soon`, `closing_soon`, `sold_out`, `upcoming`, `unconfirmed`, `cancelled`, `completed`.
              */
-            enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            enrollment_status: string;
             /** Enrollment Closes At */
             enrollment_closes_at?: string | null;
             /** Certifications */
-            certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
+            certifications?: string[];
             /** Competitions */
-            competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            competitions?: string[];
             /** Circuits */
             circuits?: string[];
             /** Edition Number */
@@ -1403,6 +1662,7 @@ export interface components {
             name: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
@@ -1425,6 +1685,7 @@ export interface components {
             district: string;
             /**
              * Region
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             region: "mainland" | "madeira" | "azores";
@@ -1486,16 +1747,19 @@ export interface components {
             name?: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type?: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
             /**
              * Sub Discipline
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             sub_discipline?: "cross_country" | "ocr" | "road" | "skyrunning" | "track" | "trail" | "ultra_trail" | "vertical_km" | "walk";
             /**
              * Region
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             region?: "mainland" | "madeira" | "azores";
@@ -1516,6 +1780,7 @@ export interface components {
             start_time?: string | null;
             /**
              * Status
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             status?: "upcoming" | "unconfirmed" | "cancelled" | "completed";
@@ -1537,6 +1802,7 @@ export interface components {
             edition_number?: number | null;
             /**
              * Timing Provider
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             timing_provider?: "" | "lap2go" | "recordepessoal" | "stopandgo" | "trilhoperdido" | "xistarca";
@@ -1597,6 +1863,7 @@ export interface components {
         EventSummaryOut: {
             /**
              * Region
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             region: "mainland" | "madeira" | "azores";
@@ -1626,6 +1893,7 @@ export interface components {
             name: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
@@ -1639,15 +1907,15 @@ export interface components {
             status: string;
             /**
              * Enrollment Status
-             * @enum {string}
+             * @description The list can grow. Known codes: `open`, `opening_soon`, `closing_soon`, `sold_out`, `upcoming`, `unconfirmed`, `cancelled`, `completed`.
              */
-            enrollment_status: "open" | "opening_soon" | "closing_soon" | "sold_out" | "upcoming" | "unconfirmed" | "cancelled" | "completed";
+            enrollment_status: string;
             /** Enrollment Closes At */
             enrollment_closes_at?: string | null;
             /** Certifications */
-            certifications?: ("ATRP" | "FPA_certified" | "World_Athletics" | "UTMB_Index" | "ITRA")[];
+            certifications?: string[];
             /** Competitions */
-            competitions?: ("fpa_national_trail_ultra_endurance" | "fpa_national_trail_ultra" | "fpa_national_trail" | "fpa_national_marathon" | "fpa_national_half_marathon" | "fpa_national_road" | "fpa_national_cross_country" | "atrp_national_trail_ultra_endurance" | "atrp_national_trail_ultra" | "atrp_national_trail" | "regional_championship" | "regional_circuit")[];
+            competitions?: string[];
             /** Circuits */
             circuits?: string[];
             /** Edition Number */
@@ -1768,13 +2036,14 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @enum {string}
+             * @description The list can grow. Known codes: `full`, `source`, `events`, `refresh`.
              */
-            kind: "full" | "source" | "events" | "refresh";
+            kind: string;
             /** Source Id */
             source_id: string;
             /**
              * Status
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             status: "queued" | "running" | "done" | "error";
@@ -1825,6 +2094,16 @@ export interface components {
             refund_transfer_policy: string;
         };
         /**
+         * MeOut
+         * @description Who is signed in.
+         */
+        MeOut: {
+            /** Name */
+            name: string;
+            /** Is Operator */
+            is_operator: boolean;
+        };
+        /**
          * MergeBody
          * @description Which event stays and which one goes.
          */
@@ -1869,6 +2148,7 @@ export interface components {
             municipality: string;
             /**
              * Event Type
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             event_type: "road" | "trail" | "walk" | "cross_country" | "track" | "ocr";
@@ -1980,6 +2260,15 @@ export interface components {
             /** Longitude */
             longitude: number;
         };
+        /**
+         * NewTokenOut
+         * @description A new token, with its text for the only time.
+         */
+        NewTokenOut: {
+            token: components["schemas"]["TokenOut"];
+            /** Secret */
+            secret: string;
+        };
         /** @enum {string} */
         Origin: "interface" | "environment" | "none";
         /**
@@ -2045,9 +2334,9 @@ export interface components {
         RejectionOut: {
             /**
              * Reason
-             * @enum {string}
+             * @description The list can grow. Known codes: `bad_url`, `denied`, `tier_1b_off`, `personal_path`, `own_adapter`, `not_organizer`, `known`, `examined`, `refused`, `fetch_failed`, `not_html`, `listing`, `not_race`, `no_date`, `ambiguous_date`, `past`, `no_municipality`, `foreign`, `low_confidence`, `duplicate`, `error`.
              */
-            reason: "bad_url" | "denied" | "tier_1b_off" | "personal_path" | "own_adapter" | "not_organizer" | "known" | "examined" | "refused" | "fetch_failed" | "not_html" | "listing" | "not_race" | "no_date" | "ambiguous_date" | "past" | "no_municipality" | "foreign" | "low_confidence" | "duplicate" | "error";
+            reason: string;
             /** Pages */
             pages: number;
         };
@@ -2107,18 +2396,18 @@ export interface components {
             id: string;
             /**
              * Source Id
-             * @enum {string}
+             * @description The list can grow. Known codes: `atrp`, `islands`, `lap2go`, `trilhoperdido`, `recordepessoal`, `xistarca`, `werun`, `runporto`, `maratonaclube`, `aaporto`, `aaalgarve`, `adac`, `aamadeira`, `fpatletismo`, `all4running`, `portugal_running`, `aminhacorrida`, `acorrer`, `stopandgo`, `racefinder`.
              */
-            source_id: "atrp" | "islands" | "lap2go" | "trilhoperdido" | "recordepessoal" | "xistarca" | "werun" | "runporto" | "maratonaclube" | "aaporto" | "aaalgarve" | "adac" | "aamadeira" | "fpatletismo" | "all4running" | "portugal_running" | "aminhacorrida" | "acorrer" | "stopandgo" | "racefinder";
+            source_id: string;
             /** Started At */
             started_at: string;
             /** Finished At */
             finished_at?: string | null;
             /**
              * Status
-             * @enum {string}
+             * @description The list can grow. Known codes: `running`, `success`, `warning`, `skipped`, `error`, `failed`.
              */
-            status: "running" | "success" | "warning" | "skipped" | "error" | "failed";
+            status: string;
             /** Error Summary */
             error_summary: string;
             /** Events Seen */
@@ -2284,6 +2573,7 @@ export interface components {
             region: string;
             /**
              * Status
+             * @description The list is final for 2.x.
              * @enum {string}
              */
             status: "pending" | "approved" | "rejected";
@@ -2395,6 +2685,56 @@ export interface components {
             /** Event Id */
             event_id?: string | null;
         };
+        /**
+         * TokenIn
+         * @description A new token of a program.
+         */
+        TokenIn: {
+            /** Name */
+            name: string;
+            /**
+             * Is Operator
+             * @default false
+             */
+            is_operator: boolean;
+        };
+        /**
+         * TokenOut
+         * @description A token of a program or of a calendar link. Its text is never shown again.
+         */
+        TokenOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description `program` or `calendar`. The list can grow.
+             */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Is Operator */
+            is_operator: boolean;
+            /**
+             * Owner Name
+             * @description Who made it. Empty for the command line.
+             */
+            owner_name: string;
+            /** Created At */
+            created_at: string;
+            /** Last Used On */
+            last_used_on?: string | null;
+        };
+        /**
+         * TokensOut
+         * @description Tokens, newest first.
+         */
+        TokensOut: {
+            /** Items */
+            items: components["schemas"]["TokenOut"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2439,6 +2779,961 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    health_api_v1_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    event_ics_api_v1_events__event_id__ics_get: {
+        parameters: {
+            query?: {
+                /** @description Key of a calendar link */
+                key?: string;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    enrollments_ics_api_v1_calendar_enrollments_ics_get: {
+        parameters: {
+            query?: {
+                include_closed?: boolean;
+                /** @description Key of a calendar link */
+                key?: string;
+                event_type?: string[] | string | null;
+                sub_discipline?: string;
+                region?: string;
+                district?: string[] | string | null;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
+                distance_bucket?: string[] | string | null;
+                min_distance_km?: number | null;
+                max_distance_km?: number | null;
+                min_elevation_m?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
+                enrollment_status?: string;
+                certification?: string;
+                circuit?: string;
+                has_gpx?: boolean | null;
+                has_regulamento?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
+                q?: string;
+                ids?: string;
+                updated_since?: string | null;
+                sort?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    events_feed_api_v1_calendar_events_ics_get: {
+        parameters: {
+            query?: {
+                ids?: string;
+                /** @description Key of a calendar link */
+                key?: string;
+                event_type?: string[] | string | null;
+                sub_discipline?: string;
+                region?: string;
+                district?: string[] | string | null;
+                municipality?: string;
+                near_lat?: number | null;
+                near_lon?: number | null;
+                radius_km?: number | null;
+                distance_bucket?: string[] | string | null;
+                min_distance_km?: number | null;
+                max_distance_km?: number | null;
+                min_elevation_m?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                year?: number | null;
+                month?: number | null;
+                weekend?: boolean;
+                enrollment_status?: string;
+                certification?: string;
+                circuit?: string;
+                has_gpx?: boolean | null;
+                has_regulamento?: boolean | null;
+                has_results_link?: boolean | null;
+                price_max_eur?: number | null;
+                youth?: boolean | null;
+                q?: string;
+                updated_since?: string | null;
+                sort?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_get: {
+        parameters: {
+            query?: {
+                target?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    callback_api_v1_auth_callback_get: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    calendar_links_api_v1_calendar_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokensOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_calendar_link_api_v1_calendar_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTokenOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_calendar_link_api_v1_calendar_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    tokens_api_v1_admin_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokensOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_token_api_v1_admin_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTokenOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_token_api_v1_admin_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     municipalities_api_v1_geo_municipalities_get: {
         parameters: {
             query?: {
@@ -2477,6 +3772,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2493,62 +3797,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
-    health_api_v1_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthOut"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Too Many Requests */
@@ -2595,6 +3843,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2699,6 +3956,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2796,6 +4062,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2866,66 +4141,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
-    event_ics_api_v1_events__event_id__ics_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3000,6 +4217,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3060,6 +4286,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3165,194 +4400,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
-    enrollments_ics_api_v1_calendar_enrollments_ics_get: {
-        parameters: {
-            query?: {
-                include_closed?: boolean;
-                event_type?: string[] | string | null;
-                sub_discipline?: string;
-                region?: string;
-                district?: string[] | string | null;
-                municipality?: string;
-                near_lat?: number | null;
-                near_lon?: number | null;
-                radius_km?: number | null;
-                distance_bucket?: string[] | string | null;
-                min_distance_km?: number | null;
-                max_distance_km?: number | null;
-                min_elevation_m?: number | null;
-                date_from?: string | null;
-                date_to?: string | null;
-                year?: number | null;
-                month?: number | null;
-                weekend?: boolean;
-                enrollment_status?: string;
-                certification?: string;
-                circuit?: string;
-                has_gpx?: boolean | null;
-                has_regulamento?: boolean | null;
-                has_results_link?: boolean | null;
-                price_max_eur?: number | null;
-                youth?: boolean | null;
-                q?: string;
-                ids?: string;
-                updated_since?: string | null;
-                sort?: string;
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
-    events_feed_api_v1_calendar_events_ics_get: {
-        parameters: {
-            query?: {
-                ids?: string;
-                event_type?: string[] | string | null;
-                sub_discipline?: string;
-                region?: string;
-                district?: string[] | string | null;
-                municipality?: string;
-                near_lat?: number | null;
-                near_lon?: number | null;
-                radius_km?: number | null;
-                distance_bucket?: string[] | string | null;
-                min_distance_km?: number | null;
-                max_distance_km?: number | null;
-                min_elevation_m?: number | null;
-                date_from?: string | null;
-                date_to?: string | null;
-                year?: number | null;
-                month?: number | null;
-                weekend?: boolean;
-                enrollment_status?: string;
-                certification?: string;
-                circuit?: string;
-                has_gpx?: boolean | null;
-                has_regulamento?: boolean | null;
-                has_results_link?: boolean | null;
-                price_max_eur?: number | null;
-                youth?: boolean | null;
-                q?: string;
-                updated_since?: string | null;
-                sort?: string;
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3392,9 +4441,7 @@ export interface operations {
     admin_jobs_api_v1_admin_jobs_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3427,8 +4474,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Not Found */
-            404: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3436,13 +4483,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Too Many Requests */
@@ -3459,9 +4506,7 @@ export interface operations {
     admin_sync_api_v1_admin_sync_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3491,6 +4536,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3567,6 +4621,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3636,6 +4699,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3688,9 +4760,7 @@ export interface operations {
             query?: {
                 status?: string;
             };
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3716,6 +4786,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3755,9 +4834,7 @@ export interface operations {
     admin_approve_submission_api_v1_admin_submissions__submission_id__approve_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 submission_id: string;
             };
@@ -3789,6 +4866,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3828,9 +4914,7 @@ export interface operations {
     admin_reject_submission_api_v1_admin_submissions__submission_id__reject_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 submission_id: string;
             };
@@ -3862,6 +4946,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3901,9 +4994,7 @@ export interface operations {
     admin_runs_api_v1_admin_runs_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3936,8 +5027,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Not Found */
-            404: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3945,13 +5036,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Too Many Requests */
@@ -3968,9 +5059,7 @@ export interface operations {
     admin_discovery_runs_api_v1_admin_discovery_runs_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4003,8 +5092,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Not Found */
-            404: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4012,13 +5101,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Too Many Requests */
@@ -4035,9 +5124,7 @@ export interface operations {
     merge_suggestions_api_v1_admin_merge_suggestions_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4088,15 +5175,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -4111,9 +5189,7 @@ export interface operations {
     dismiss_suggestion_api_v1_admin_merge_suggestions_dismiss_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4189,9 +5265,7 @@ export interface operations {
     merge_duplicate_api_v1_admin_events_merge_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4269,9 +5343,7 @@ export interface operations {
     capabilities_api_v1_admin_capabilities_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4322,15 +5394,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -4347,9 +5410,7 @@ export interface operations {
             query?: {
                 limit?: number;
             };
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4423,9 +5484,7 @@ export interface operations {
     editable_event_api_v1_admin_events__event_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 event_id: string;
             };
@@ -4501,9 +5560,7 @@ export interface operations {
     correct_event_api_v1_admin_events__event_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 event_id: string;
             };
@@ -4583,9 +5640,7 @@ export interface operations {
     analyse_regulations_api_v1_admin_events__event_id__analysis_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 event_id: string;
             };
@@ -4674,9 +5729,7 @@ export interface operations {
     model_profiles_api_v1_admin_models_get: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4727,15 +5780,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -4750,9 +5794,7 @@ export interface operations {
     set_model_api_v1_admin_models__use__put: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 use: "worker" | "analysis" | "prefill";
             };
@@ -4832,9 +5874,7 @@ export interface operations {
     reset_model_api_v1_admin_models__use__delete: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 use: "worker" | "analysis" | "prefill";
             };
@@ -4910,9 +5950,7 @@ export interface operations {
     check_model_api_v1_admin_models__use__test_post: {
         parameters: {
             query?: never;
-            header?: {
-                "X-API-Key"?: string;
-            };
+            header?: never;
             path: {
                 use: "worker" | "analysis" | "prefill";
             };

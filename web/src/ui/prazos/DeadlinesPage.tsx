@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CalendarPlus, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -8,7 +8,6 @@ import type { Api, EnrollmentRow } from "../../api/client.ts";
 import {
   fromSearchParams,
   icsHref,
-  subscribeHref,
   toEventQuery,
   toSearchParams,
   type Filters,
@@ -22,7 +21,8 @@ import { TypeFilter } from "../explorer/TypeFilter.tsx";
 import { TypeBadge } from "../Badges.tsx";
 import { typeClass } from "../tones.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
-import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
+import { PANEL, QUIET_BUTTON } from "../styles.ts";
+import { SubscribeButton } from "./SubscribeButton.tsx";
 import { eventPath } from "../../urls.ts";
 
 export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -53,10 +53,12 @@ export function DeadlinesPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a data-testid="calendar-subscribe" href={subscribeHref(feed)} className={MAIN_BUTTON}>
-            <CalendarPlus aria-hidden="true" className="size-4" />
-            {t("subscribeDeadlines")}
-          </a>
+          <SubscribeButton
+            key={feed}
+            api={api}
+            feed={feed}
+            name={[t("calendar"), ...active.map((item) => item.label)].join(", ").slice(0, 80)}
+          />
           <a data-testid="calendar-ics" href={feed} className={QUIET_BUTTON}>
             <Download aria-hidden="true" className="size-4" />
             {t("downloadIcs")}

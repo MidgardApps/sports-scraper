@@ -2,30 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ApiProblem, type Api } from "../../api/client.ts";
-import { clearOperatorKey } from "../../session.ts";
-import { fakeApi, models, render } from "../../test/app.ts";
-import { attr, click, fill, find, has, text, unlock, value } from "../../test/dom.ts";
+import { asOperator, fakeApi, models, render, token } from "../../test/app.ts";
+import { attr, click, fill, find, has, text, value } from "../../test/dom.ts";
 
 async function unlocked(path: string, api: Api = fakeApi()) {
-  clearOperatorKey();
-  const view = await render(path, api);
-  await unlock(view);
-  return {
-    ...view,
-    end() {
-      clearOperatorKey();
-      view.unmount();
-    },
-  };
+  const view = await render(path, asOperator(api));
+  return { ...view, end: view.unmount };
 }
 
-test("without a key, every tab shows only the key form and the public state", async () => {
-  clearOperatorKey();
-  for (const path of ["/ops", "/ops/rever", "/ops/recolha", "/ops/modelos"]) {
+test("a reader sees the state of the sources on every tab, and nothing to change", async () => {
+  for (const path of ["/ops", "/ops/rever", "/ops/recolha", "/ops/modelos", "/ops/acessos"]) {
     const view = await render(path);
-    assert.ok(has(view, "ops-key-input"), path);
     assert.ok(has(view, "ops-health"), path);
     assert.equal(has(view, "ops-tab-rever"), false, path);
+    assert.equal(has(view, "nav-ops"), false, path);
     view.unmount();
   }
 });
@@ -54,8 +44,8 @@ test("the summary counts what waits and links to it", async () => {
 });
 
 test("nothing waiting is said, and the last failures are listed", async () => {
-  const [job] = await fakeApi().adminJobs("");
-  const [run] = await fakeApi().adminRuns("");
+  const [job] = await fakeApi().adminJobs();
+  const [run] = await fakeApi().adminRuns();
   assert.ok(job && run);
   const view = await unlocked("/ops", {
     ...fakeApi(),
@@ -89,7 +79,7 @@ test("a new provider takes its own model and key, and the key field is empty aft
   const sent: unknown[] = [];
   const view = await unlocked("/ops/modelos", {
     ...fakeApi(),
-    chooseModel: async (_key, use, body) => {
+    chooseModel: async (use, body) => {
       sent.push([use, body]);
       return models;
     },
@@ -141,7 +131,7 @@ test("a reset asks twice before it deletes the key", async () => {
   const uses: string[] = [];
   const view = await unlocked("/ops/modelos", {
     ...fakeApi(),
-    resetModel: async (_key, use) => {
+    resetModel: async (use) => {
       uses.push(use);
       return models;
     },
@@ -174,5 +164,73 @@ test("models that cannot be read can be asked again", async () => {
   broken = false;
   await click(view, "retry-button");
   assert.ok(has(view, "model-worker"));
+  view.end();
+});
+
+test("a new token shows its text once, and a deleted one asks twice", async () => {
+  const made: unknown[] = [];
+  const gone: string[] = [];
+  let tokens = [
+    token,
+    {
+      ...token,
+      id: "t2",
+      kind: "program",
+      name: "Painel",
+      is_operator: true,
+      owner_name: "",
+      last_used_on: null,
+    },
+  ];
+  const view = await unlocked("/ops/acessos", {
+    ...fakeApi(),
+    tokens: async () => tokens,
+    addToken: async (name, isOperator) => {
+      made.push([name, isOperator]);
+      return { token, secret: "fictional" };
+    },
+    deleteToken: async (id) => {
+      gone.push(id);
+      tokens = tokens.filter((row) => row.id !== id);
+    },
+  });
+  assert.match(
+    text(view, "ops-tokens"),
+    /Prazos · Calendário · Leitor · Leitora · Usada em .*Painel · Programa · Operador · Nunca usada/,
+  );
+  assert.equal(has(view, "secret"), false);
+  await fill(view, "token-name", "Skadi");
+  await click(view, "token-operator");
+  await click(view, "token-add");
+  assert.deepEqual(made, [["Skadi", true]]);
+  assert.equal(value(view, "secret"), "fictional");
+  assert.equal(value(view, "token-name"), "");
+  await click(view, "delete-t2");
+  assert.deepEqual(gone, []);
+  await click(view, "delete-t2");
+  assert.deepEqual(gone, ["t2"]);
+  assert.equal(has(view, "delete-t2"), false);
+  view.end();
+});
+
+test("tokens that cannot be read, made, or deleted say so", async () => {
+  let broken = true;
+  const down = () => Promise.reject(new Error("down"));
+  const view = await unlocked("/ops/acessos", {
+    ...fakeApi(),
+    tokens: () => (broken ? down() : Promise.resolve([token])),
+    addToken: down,
+    deleteToken: down,
+  });
+  assert.ok(has(view, "tokens-error"));
+  broken = false;
+  await click(view, "retry-button");
+  await fill(view, "token-name", "Skadi");
+  await click(view, "token-add");
+  assert.ok(has(view, "token-failed"));
+  await click(view, "delete-t1");
+  await click(view, "delete-t1");
+  assert.ok(has(view, "ops-tokens-problem"));
+  assert.ok(has(view, "delete-t1"));
   view.end();
 });

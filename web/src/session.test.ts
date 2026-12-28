@@ -1,48 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  clearOperatorKey,
-  getOperatorKey,
-  operatorKey,
-  operatorSession,
-  refuseOperatorKey,
-  setOperatorKey,
-  subscribeOperator,
-} from "./session.ts";
+import { endSession, loginHref, onSessionEnd, returnPath } from "./session.ts";
 
-test("a new page has no key and no refusal", () => {
-  assert.deepEqual(operatorSession(), { key: "", session: 0, refused: false });
+test("every listener hears the end of the login until it stops", () => {
+  const heard: string[] = [];
+  const stopFirst = onSessionEnd(() => heard.push("first"));
+  const stopSecond = onSessionEnd(() => heard.push("second"));
+  endSession();
+  stopFirst();
+  endSession();
+  stopSecond();
+  endSession();
+  assert.deepEqual(heard, ["first", "second", "second"]);
 });
 
-test("operator key lives in memory only and can be cleared", () => {
-  clearOperatorKey();
-  assert.equal(getOperatorKey(), "");
-  setOperatorKey("  secret-key  ");
-  assert.equal(getOperatorKey(), "secret-key");
-  assert.equal(sessionStorage.length, 0);
-  clearOperatorKey();
-  assert.equal(getOperatorKey(), "");
+test("the login comes back to the page with its filters", () => {
+  assert.equal(
+    loginHref("https://races.example", "/?q=serra&past=1"),
+    "https://races.example/api/v1/auth/login?target=%2F%3Fq%3Dserra%26past%3D1",
+  );
 });
 
-test("every change starts a new session and tells the listeners", () => {
-  let heard = 0;
-  const stop = subscribeOperator(() => {
-    heard += 1;
-  });
-  const before = operatorSession().session;
-  setOperatorKey("k");
-  assert.deepEqual(operatorSession(), { key: "k", session: before + 1, refused: false });
-  refuseOperatorKey();
-  assert.deepEqual(operatorSession(), { key: "", session: before + 2, refused: true });
-  clearOperatorKey();
-  assert.equal(operatorSession().refused, false);
-  assert.equal(heard, 3);
-  stop();
-  clearOperatorKey();
-  assert.equal(heard, 3);
-});
-
-test("a query key holds the session and never the key", () => {
-  assert.deepEqual(operatorKey(4, "jobs", 1), ["operator", 4, "jobs", 1]);
+test("the note of a failed login is not part of the page", () => {
+  assert.equal(returnPath("/", "?login=failed"), "/");
+  assert.equal(returnPath("/prazos", "?login=failed&q=serra"), "/prazos?q=serra");
+  assert.equal(returnPath("/conta", ""), "/conta");
 });

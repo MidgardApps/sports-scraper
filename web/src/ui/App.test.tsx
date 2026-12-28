@@ -5,10 +5,9 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
 import type { Api, EventDetail, EventPage, EventSummary } from "../api/client.ts";
-import { detail, event, fakeApi, fillControl, page, render } from "../test/app.ts";
+import { asOperator, detail, event, fakeApi, fillControl, page, render } from "../test/app.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites } from "../favorites.ts";
-import { clearOperatorKey } from "../session.ts";
 import { App } from "./App.tsx";
 import { attr, tap, text, value } from "../test/dom.ts";
 
@@ -286,6 +285,9 @@ test("detail waits while the event is missing", async () => {
         createElement(App, { api: pending, baseUrl: "http://127.0.0.1:8000" }),
       ),
     );
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   assert.ok(host.querySelector("[data-testid=detail-loading]"));
   await act(async () => {
@@ -622,32 +624,27 @@ test("a failed list can be tried again", async () => {
   broken.unmount();
 });
 
-test("ops page shows health, unlocks in memory, triggers sync, and moderates submissions", async () => {
-  clearOperatorKey();
+test("ops page shows health, triggers sync, and moderates submissions", async () => {
   let approved = "";
   let rejected = "";
   const api: Api = {
-    ...fakeApi(),
-    approveSubmission: async (_k, id) => {
+    ...asOperator(),
+    approveSubmission: async (id) => {
       approved = id;
-      return await fakeApi().approveSubmission(_k, id);
+      return await fakeApi().approveSubmission(id);
     },
-    rejectSubmission: async (_k, id) => {
+    rejectSubmission: async (id) => {
       rejected = id;
-      return await fakeApi().rejectSubmission(_k, id);
+      return await fakeApi().rejectSubmission(id);
     },
   };
-  const view = await render("/ops/recolha", api);
+  const view = await render("/ops", api);
   assert.equal(text(view, "health-db"), "Operacional");
   assert.ok(view.host.querySelector("[data-testid=source-atrp]"));
   await act(async () => {
-    fillControl(view.host, "[data-testid=ops-key-input]", "op-secret", "input");
+    tap(view, "ops-tab-recolha");
+    await new Promise((resolve) => setTimeout(resolve, 30));
   });
-  await act(async () => {
-    tap(view, "ops-unlock");
-    await new Promise((resolve) => setTimeout(resolve, 40));
-  });
-  assert.equal(window.sessionStorage.length, 0);
   assert.match(text(view, "ops-jobs"), /ConcluídaSincronização completa/);
   assert.match(text(view, "ops-runs"), /SucessoATRP/);
   await act(async () => {
@@ -667,6 +664,5 @@ test("ops page shows health, unlocks in memory, triggers sync, and moderates sub
   });
   assert.equal(approved, "s1");
   assert.equal(rejected, "s1");
-  clearOperatorKey();
   view.unmount();
 });

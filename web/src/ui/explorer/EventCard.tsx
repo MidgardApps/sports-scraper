@@ -17,7 +17,7 @@ import { eventPath, safeHref } from "../../urls.ts";
 import { StatusBadge, TypeBadge } from "../Badges.tsx";
 import { PlacePhoto } from "../PlacePhoto.tsx";
 import { typeClass } from "../tones.ts";
-import { useOperator } from "../useOperator.ts";
+import { usePerson } from "../person.ts";
 
 /** More would push the price and the button off a small screen. */
 const MOST_LENGTHS = 6;
@@ -188,11 +188,11 @@ function PriceAndButton({ event }: { event: EventSummary }) {
   );
 }
 
-/** Only with the operator key. The edit page leads back to this list, with its filters. */
+/** Only for operators. The edit page leads back to this list, with its filters. */
 function EditLink({ event }: { event: EventSummary }) {
-  const operator = useOperator();
+  const { is_operator: canEdit } = usePerson();
   const { pathname, search } = useLocation();
-  if (!operator.key) {
+  if (!canEdit) {
     return null;
   }
   return (

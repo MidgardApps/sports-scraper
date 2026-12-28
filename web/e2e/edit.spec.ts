@@ -1,25 +1,15 @@
 import { expect, expectAccessible, test } from "./fixtures.ts";
+import { SESSIONS } from "./login.ts";
 
 const SLUG = "trail-da-serra-ficticia-2026-sintra";
-// The key of the throwaway stack that the gate starts.
-const KEY = process.env.API_KEY ?? "test-api-key-0123456789ab";
 
-// The wrong key is answered with 401 on purpose, and the browser logs it.
-test.use({ expectedErrors: [/status of 401/] });
+test.use({ storageState: SESSIONS.operator });
 
 test("the operator corrects a race, and the field is locked", async ({ page }) => {
   const { id } = (await (await page.request.get(`/api/v1/events/${SLUG}`)).json()) as {
     id: string;
   };
   await page.goto(`/events/${id}/editar`);
-  await expect(page.getByTestId("edit-form")).toBeHidden();
-  await page.getByTestId("ops-key-input").fill("not-the-operator-key");
-  await page.getByTestId("ops-unlock").click();
-  await expect(page.getByTestId("edit-refused")).toBeVisible();
-  await expect(page.getByTestId("ops-key-input"), "a refused key is forgotten").toHaveValue("");
-  await page.getByTestId("ops-key-input").fill(KEY);
-  await page.getByTestId("ops-unlock").click();
-
   await expect(page.getByTestId("edit-form")).toBeVisible();
   await expect(page.getByTestId("analysis"), "no model is configured").toHaveCount(0);
   await expect(page.getByTestId("edit-save")).toBeDisabled();

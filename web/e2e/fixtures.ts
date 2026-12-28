@@ -21,7 +21,7 @@ const LEFT_BEHIND = "net::ERR_ABORTED";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 interface Options {
-  /** Console errors that this test causes on purpose, such as a refused key. */
+  /** Console errors that this test causes on purpose, such as a missing login. */
   expectedErrors: readonly RegExp[];
 }
 

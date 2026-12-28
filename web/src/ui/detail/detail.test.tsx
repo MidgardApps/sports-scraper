@@ -6,8 +6,7 @@ import type { EventDetail } from "../../api/client.ts";
 import { detail, fakeApi, render } from "../../test/app.ts";
 import { currentPhase } from "./Distances.tsx";
 import { mapsHref } from "./MeetingPlace.tsx";
-import { attr, find, has, tap, text } from "../../test/dom.ts";
-import { clearOperatorKey, setOperatorKey } from "../../session.ts";
+import { attr, find, tap, text } from "../../test/dom.ts";
 
 const NOW = Date.parse("2027-03-01T12:00:00Z");
 type Window = EventDetail["enrollment_windows"][number];
@@ -151,16 +150,5 @@ test("a link from the API that is not http or https never reaches an href", asyn
   assert.equal(attr(view, "event-ics", "href"), "http://127.0.0.1:8000/api/v1/events/a%2Fb.ics");
   assert.equal(attr(view, `edition-${SCRIPT}`, "href"), `/events/${encodeURIComponent(SCRIPT)}`);
   assert.equal(find(view, "place-note")?.querySelector("a"), null);
-  view.unmount();
-});
-
-test("the edit link follows the operator key without a reload", async () => {
-  clearOperatorKey();
-  const view = await race({});
-  assert.equal(has(view, "edit-race"), false);
-  await act(async () => setOperatorKey("chave"));
-  assert.equal(attr(view, "edit-race", "href"), "/events/serra/editar");
-  await act(async () => clearOperatorKey());
-  assert.equal(has(view, "edit-race"), false);
   view.unmount();
 });

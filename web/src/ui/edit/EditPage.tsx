@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { isRefused, type Api } from "../../api/client.ts";
+import type { Api } from "../../api/client.ts";
 import {
   copyOf,
   editBody,
@@ -13,9 +13,8 @@ import {
   type WorkingCopy,
 } from "../../edit.ts";
 import { t } from "../../i18n/catalog.ts";
-import { operatorKey } from "../../session.ts";
-import { OperatorAccess } from "../OperatorAccess.tsx";
-import { ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
+import { usePerson } from "../person.ts";
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { MAIN_BUTTON, PANEL, QUIET_BUTTON } from "../styles.ts";
 import { AnalysisPanel } from "./AnalysisPanel.tsx";
 import { DistanceEditor } from "./DistanceEditor.tsx";
@@ -23,7 +22,6 @@ import { Field } from "./Field.tsx";
 import { EVENT_GROUPS } from "./fields.ts";
 import { LockNote } from "./LockNote.tsx";
 import { problemText } from "./problems.ts";
-import { useOperator } from "../useOperator.ts";
 import { eventPath } from "../../urls.ts";
 
 /** The list that the edit was opened from. Only an address of this app counts. */
@@ -35,28 +33,26 @@ function listOf(state: unknown): string {
 /** Where an operator corrects a race. */
 export function EditPage({ api }: { api: Api }) {
   const { id = "" } = useParams();
-  const operator = useOperator();
+  const enabled = usePerson().is_operator;
   const list = listOf(useLocation().state);
   const [saved, setSaved] = useState(false);
   const queries = useQueryClient();
-  const enabled = operator.key !== "";
-  const editKey = operatorKey(operator.session, "edit", id);
+  const editKey = ["edit", id];
   const event = useQuery({
     queryKey: editKey,
-    queryFn: () => api.editableEvent(operator.key, id),
+    queryFn: () => api.editableEvent(id),
     enabled,
     refetchOnWindowFocus: false,
   });
   const can = useQuery({
-    queryKey: operatorKey(operator.session, "capabilities"),
-    queryFn: () => api.capabilities(operator.key),
+    queryKey: ["capabilities"],
+    queryFn: api.capabilities,
     enabled,
   });
-  const refused = isRefused(event.error);
 
   function onSaved(next: EditableEvent) {
     queries.setQueryData(editKey, next);
-    void queries.invalidateQueries({ predicate: (query) => query.queryKey[2] !== "edit" });
+    void queries.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "edit" });
     setSaved(true);
   }
 
@@ -67,11 +63,9 @@ export function EditPage({ api }: { api: Api }) {
         {t("editRace")}
         {event.data ? `: ${event.data.facts.name}` : ""}
       </h1>
-      <section className={`${PANEL} space-y-3 p-5`}>
-        <OperatorAccess operator={operator} refused={refused} testId="edit-refused" />
-      </section>
+      {enabled ? null : <EmptyPanel testId="edit-refused">{t("operatorOnly")}</EmptyPanel>}
       {event.isLoading ? <LoadingPanel testId="edit-loading" /> : null}
-      {event.isError && !refused ? (
+      {event.isError ? (
         <ErrorPanel
           testId="edit-error"
           text={t("errorRace")}
@@ -84,7 +78,6 @@ export function EditPage({ api }: { api: Api }) {
         <EditForm
           key={event.dataUpdatedAt}
           api={api}
-          apiKey={operator.key}
           event={event.data}
           analysis={can.data?.analysis === true}
           saved={saved}
@@ -98,7 +91,6 @@ export function EditPage({ api }: { api: Api }) {
 
 interface FormProps {
   api: Api;
-  apiKey: string;
   event: EditableEvent;
   analysis: boolean;
   saved: boolean;
@@ -106,7 +98,7 @@ interface FormProps {
   onSaved: (event: EditableEvent) => void;
 }
 
-function EditForm({ api, apiKey, event, analysis, saved, list, onSaved }: FormProps) {
+function EditForm({ api, event, analysis, saved, list, onSaved }: FormProps) {
   const [copy, setCopy] = useState<WorkingCopy>(() => copyOf(event));
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
@@ -131,7 +123,7 @@ function EditForm({ api, apiKey, event, analysis, saved, list, onSaved }: FormPr
     setSending(true);
     setProblem("");
     try {
-      onSaved(await api.editEvent(apiKey, event.id, body));
+      onSaved(await api.editEvent(event.id, body));
     } catch (error) {
       setProblem(problemText(error));
     } finally {
@@ -159,7 +151,6 @@ function EditForm({ api, apiKey, event, analysis, saved, list, onSaved }: FormPr
       {analysis ? (
         <AnalysisPanel
           api={api}
-          apiKey={apiKey}
           eventId={event.id}
           copy={copy}
           hasLink={Boolean(event.facts.regulamento_url)}

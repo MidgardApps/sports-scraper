@@ -207,6 +207,11 @@ export function icsHref(
   return `${baseUrl}/api/v1/calendar/${feed}.ics${query ? `?${query}` : ""}`;
 }
 
+/** The address that a calendar app can read without a login. */
+export function withCalendarKey(icsUrl: string, key: string): string {
+  return `${icsUrl}${icsUrl.includes("?") ? "&" : "?"}key=${encodeURIComponent(key)}`;
+}
+
 /** A calendar app follows a webcal link and keeps the feed up to date. */
 export function subscribeHref(icsUrl: string): string {
   return icsUrl.replace(/^https?:/, "webcal:");

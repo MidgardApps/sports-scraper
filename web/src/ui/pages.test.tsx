@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  ApiProblem,
   CatalogBusyError,
   NotFoundError,
   type Api,
@@ -11,9 +10,8 @@ import {
 } from "../api/client.ts";
 import type { EventQuery } from "../filters.ts";
 import { addFavorite, clearFavorites, readFavorites } from "../favorites.ts";
-import { clearOperatorKey, getOperatorKey, refuseOperatorKey } from "../session.ts";
-import { detail, event, fakeApi, page, render } from "../test/app.ts";
-import { attr, click, find, has, text, unlock } from "../test/dom.ts";
+import { asOperator, detail, event, fakeApi, page, render } from "../test/app.ts";
+import { attr, click, find, has, text } from "../test/dom.ts";
 
 const DAY = 86_400_000;
 
@@ -59,8 +57,8 @@ test("deadlines follow the filters and link to the race", async () => {
   assert.match(text(view, "open-now"), /Prova c/);
   assert.equal(attr(view, "deadline-a", "href"), "/events/prova-a");
   assert.equal(
-    attr(view, "calendar-subscribe", "href"),
-    "webcal://127.0.0.1:8000/api/v1/calendar/enrollments.ics?region=madeira",
+    attr(view, "calendar-ics", "href"),
+    "http://127.0.0.1:8000/api/v1/calendar/enrollments.ics?region=madeira",
   );
   await click(view, "active-region");
   assert.equal(seen.at(-1)?.region, undefined);
@@ -157,17 +155,11 @@ test("the agenda can retry", async () => {
   clearFavorites(window.localStorage);
 });
 
-/** The operator API of `fakeApi`, whose jobs refuse the key while `state.refused` holds, as the client does. */
-function guarded(more: Partial<Api> = {}) {
-  const state = { refused: true, calls: 0 };
-  const api: Api = {
-    ...fakeApi(),
+/** An operator, and a console where every list has a row. */
+function busyConsole(): Api {
+  return {
+    ...asOperator(),
     adminJobs: async () => {
-      state.calls += 1;
-      if (state.refused) {
-        refuseOperatorKey();
-        throw new ApiProblem("unauthorized", 401);
-      }
       return [
         {
           id: "j",
@@ -212,9 +204,7 @@ function guarded(more: Partial<Api> = {}) {
       },
     ],
     triggerSync: () => Promise.reject(new Error("down")),
-    ...more,
   };
-  return { state, api };
 }
 
 test("the operator health can be read again after a failure", async () => {
@@ -227,25 +217,8 @@ test("the operator health can be read again after a failure", async () => {
   view.unmount();
 });
 
-test("a refused key brings the key form back and says so", async () => {
-  clearOperatorKey();
-  const { api } = guarded();
-  const view = await render("/ops", api);
-  await unlock(view, "nope");
-  assert.match(text(view, "ops-denied"), /não foi aceite/);
-  assert.equal(getOperatorKey(), "");
-  assert.ok(has(view, "ops-key-input"));
-  assert.equal(has(view, "ops-trigger-sync"), false);
-  view.unmount();
-});
-
-test("an accepted key shows the counters and the failures", async () => {
-  clearOperatorKey();
-  const { state, api } = guarded();
-  state.refused = false;
-  const view = await render("/ops/recolha", api);
-  await unlock(view);
-  assert.equal(has(view, "ops-denied"), false);
+test("an operator sees the counters and the failures", async () => {
+  const view = await render("/ops/recolha", busyConsole());
   assert.match(text(view, "ops-jobs"), /ErroUma fonteWeRun.*source is not enabled/);
   assert.match(
     text(view, "run-r"),
@@ -257,85 +230,41 @@ test("an accepted key shows the counters and the failures", async () => {
   );
   await click(view, "ops-trigger-sync");
   assert.match(text(view, "ops-notice"), /Não foi possível/);
-  clearOperatorKey();
   view.unmount();
 });
 
-test("a console that does not answer is not a refused key", async () => {
-  clearOperatorKey();
-  const { state, call } = flaky(fakeApi().adminJobs.bind(null, "good"));
-  const view = await render("/ops/recolha", { ...fakeApi(), adminJobs: call });
-  await unlock(view);
-  assert.equal(has(view, "ops-denied"), false);
+test("a console that does not answer can be asked again", async () => {
+  const { state, call } = flaky(fakeApi().adminJobs);
+  const view = await render("/ops/recolha", { ...asOperator(), adminJobs: call });
   assert.match(text(view, "ops-error"), /Não foi possível ler a consola/);
   state.broken = false;
   await click(view, "retry-button");
   assert.ok(has(view, "ops-jobs"));
-  clearOperatorKey();
-  view.unmount();
-});
-
-test("a key without the right is refused but kept", async () => {
-  clearOperatorKey();
-  const view = await render("/ops", {
-    ...fakeApi(),
-    adminJobs: () => Promise.reject(new ApiProblem("forbidden", 403)),
-  });
-  await unlock(view);
-  assert.match(text(view, "ops-denied"), /não foi aceite/);
-  assert.equal(getOperatorKey(), "good");
-  clearOperatorKey();
-  view.unmount();
-});
-
-test("signing out forgets the key and the operator answers", async () => {
-  clearOperatorKey();
-  const { state, api } = guarded();
-  state.refused = false;
-  const view = await render("/ops/recolha", api);
-  await unlock(view);
-  assert.ok(has(view, "ops-jobs"));
-  await click(view, "sign-out");
-  assert.equal(getOperatorKey(), "");
-  assert.equal(has(view, "ops-jobs"), false);
-  assert.ok(has(view, "ops-key-input"));
-  assert.equal(has(view, "ops-denied"), false);
-  await unlock(view);
-  assert.equal(state.calls, 2);
-  clearOperatorKey();
   view.unmount();
 });
 
 test("the sources to sync are the ones the API names", async () => {
-  clearOperatorKey();
-  const { state, api } = guarded();
-  state.refused = false;
-  const view = await render("/ops/recolha", api);
-  await unlock(view);
+  const view = await render("/ops/recolha", busyConsole());
   const codes = Array.from(view.host.querySelectorAll("[data-testid=ops-source-input] option")).map(
     (option) => option.getAttribute("value"),
   );
   assert.deepEqual(codes, ["", "adac", "atrp", "werun"]);
-  clearOperatorKey();
   view.unmount();
 });
 
 test("a source the client does not know shows its code", async () => {
-  clearOperatorKey();
-  const runs = await fakeApi().adminRuns("good");
+  const runs = await fakeApi().adminRuns();
   const view = await render("/ops/recolha", {
-    ...fakeApi(),
+    ...asOperator(),
     adminRuns: async () => [
       ...runs,
       { ...runs[0], id: "new", source_id: "novidade" as (typeof runs)[0]["source_id"] },
     ],
   });
-  await unlock(view);
   const labels = Array.from(
     view.host.querySelectorAll("[data-testid=ops-source-input] option"),
   ).map((option) => option.textContent);
   assert.ok(labels.includes("novidade"));
-  clearOperatorKey();
   view.unmount();
 });
 
@@ -409,16 +338,13 @@ test("the next step of a race without a registration link is its official page",
 });
 
 test("a decision that fails is reported", async () => {
-  clearOperatorKey();
-  const { state, call } = flaky(() => fakeApi().approveSubmission("k", "s1"));
-  const view = await render("/ops/rever", { ...fakeApi(), approveSubmission: call });
-  await unlock(view);
+  const { state, call } = flaky(() => fakeApi().approveSubmission("s1"));
+  const view = await render("/ops/rever", { ...asOperator(), approveSubmission: call });
   await click(view, "approve-s1");
   assert.match(text(view, "ops-moderated"), /Não foi possível guardar/);
   state.broken = false;
   await click(view, "approve-s1");
   assert.equal(has(view, "ops-moderated"), false);
-  clearOperatorKey();
   view.unmount();
 });
 
@@ -437,7 +363,6 @@ function side(id: string, more: Partial<MergeSide> = {}): MergeSide {
 }
 
 test("a pair is merged after a second click, or told apart", async () => {
-  clearOperatorKey();
   let items = [
     {
       keep: side("a", { municipality: "Sintra", organizer_name: "Clube" }),
@@ -450,21 +375,20 @@ test("a pair is merged after a second click, or told apart", async () => {
   const done: string[] = [];
   let failure: Error | null = new CatalogBusyError("busy");
   const view = await render("/ops/rever", {
-    ...fakeApi(),
+    ...asOperator(),
     mergeSuggestions: async () => items,
-    mergeEvents: async (_k, keep, gone) => {
+    mergeEvents: async (keep, gone) => {
       if (failure) {
         throw failure;
       }
       done.push(`${keep}<${gone}`);
       items = items.slice(1);
     },
-    dismissSuggestion: async (_k, first, second) => {
+    dismissSuggestion: async (first, second) => {
       done.push(`${first}|${second}`);
       items = [];
     },
   });
-  await unlock(view);
   assert.match(
     text(view, "ops-duplicates"),
     /Possíveis duplicados \(2\).*Quase certo · 100%.*Clube.*Por confirmar · 84%/,
@@ -486,11 +410,10 @@ test("a pair is merged after a second click, or told apart", async () => {
   assert.match(text(view, "ops-duplicates"), /Nenhum par por decidir/);
   view.unmount();
   const failing = await render("/ops/rever", {
-    ...fakeApi(),
+    ...asOperator(),
     mergeSuggestions: () => Promise.reject(new Error("down")),
   });
   assert.match(text(failing, "ops-duplicates"), /Não foi possível carregar os pares/);
-  clearOperatorKey();
   failing.unmount();
 });
 

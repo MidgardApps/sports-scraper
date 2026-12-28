@@ -55,14 +55,6 @@ export async function fill(
   });
 }
 
-/** Unlock the operator pages with a key. */
-export async function unlock(view: View, key = "good"): Promise<void> {
-  await fill(view, "ops-key-input", key);
-  await click(view, "ops-unlock");
-  // The console asks for its lists once the jobs have answered.
-  await wait(20);
-}
-
 /** Click without waiting, inside an `act` the test already holds. */
 export function tap(view: View, testId: string): void {
   find(view, testId)?.click();

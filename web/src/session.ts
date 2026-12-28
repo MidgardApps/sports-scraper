@@ -1,60 +1,31 @@
-/**
- * The operator key, in memory only: never in web storage, so a reload forgets it.
- *
- * Query keys hold `session`, a number that changes with every new key, and never the key itself.
- */
+/** The end of a login. The cookie is out of reach of scripts, so the API is who tells. */
 
-/** Every cached answer that needed the operator key starts with this. */
-export const OPERATOR_QUERY = "operator";
-
-export interface OperatorSession {
-  key: string;
-  session: number;
-  /** The API refused the last key, so the key form says so. */
-  refused: boolean;
-}
-
-let current: OperatorSession = { key: "", session: 0, refused: false };
 const listeners = new Set<() => void>();
 
-function replace(key: string, refused: boolean): void {
-  current = { key, session: current.session + 1, refused };
+/** The API refused the login, or the person signed out. */
+export function endSession(): void {
   for (const listener of listeners) {
     listener();
   }
 }
 
-export function operatorSession(): OperatorSession {
-  return current;
-}
-
-export function getOperatorKey(): string {
-  return current.key;
-}
-
-export function setOperatorKey(value: string): void {
-  replace(value.trim(), false);
-}
-
-/** Sign out. */
-export function clearOperatorKey(): void {
-  replace("", false);
-}
-
-/** The API answered 401: forget the key and ask for it again. */
-export function refuseOperatorKey(): void {
-  replace("", true);
-}
-
-/** Call `listener` after every change. The result stops it. */
-export function subscribeOperator(listener: () => void): () => void {
+/** Call `listener` when the login ends. The result stops it. */
+export function onSessionEnd(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
 
-/** The query key of an answer that needed the operator key. */
-export function operatorKey(session: number, ...parts: readonly unknown[]): readonly unknown[] {
-  return [OPERATOR_QUERY, session, ...parts];
+/** Where the login starts. It comes back to `target`, a path of this app. */
+export function loginHref(baseUrl: string, target: string): string {
+  return `${baseUrl}/api/v1/auth/login?${new URLSearchParams({ target }).toString()}`;
+}
+
+/** This page without the note that a failed login left in its address. */
+export function returnPath(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete("login");
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
 }

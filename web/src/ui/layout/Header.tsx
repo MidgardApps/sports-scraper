@@ -1,13 +1,19 @@
-import { Activity, Bookmark, CalendarClock, CirclePlus, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  Bookmark,
+  CalendarClock,
+  CirclePlus,
+  CircleUserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 
-import type { Api } from "../../api/client.ts";
 import { readFavorites } from "../../favorites.ts";
 import { t } from "../../i18n/catalog.ts";
 import { browserStorage } from "../../storage.ts";
+import { usePerson } from "../person.ts";
 import { ShareButton } from "../ShareButton.tsx";
-import { OperatorMenu } from "./OperatorMenu.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 function storedCount(): number {
@@ -44,9 +50,10 @@ function NavItem({
   );
 }
 
-export function Header({ api }: { api: Api }) {
+export function Header() {
   const [count, setCount] = useState(storedCount);
   const location = useLocation();
+  const person = usePerson();
 
   useEffect(() => {
     const update = () => setCount(storedCount());
@@ -79,7 +86,9 @@ export function Header({ api }: { api: Api }) {
             label={t("calendar")}
           />
           <NavItem to="/submit" testId="nav-submit" icon={CirclePlus} label={t("submit")} />
-          <NavItem to="/ops" testId="nav-ops" icon={Activity} label={t("ops")} />
+          {person.is_operator ? (
+            <NavItem to="/ops" testId="nav-ops" icon={Activity} label={t("ops")} />
+          ) : null}
           <NavItem
             to="/agenda"
             testId="agenda-count"
@@ -91,7 +100,15 @@ export function Header({ api }: { api: Api }) {
         <div className="flex items-center gap-1 max-lg:order-2">
           <ShareButton testId="share-search" compact />
           <ThemeToggle />
-          <OperatorMenu api={api} />
+          <NavLink
+            to="/conta"
+            data-testid="nav-account"
+            aria-label={`${t("account")}: ${person.name}`}
+            title={t("account")}
+            className="inline-flex size-11 items-center justify-center rounded-lg border border-edge bg-surface text-ink hover:bg-muted aria-[current=page]:border-accent aria-[current=page]:text-link"
+          >
+            <CircleUserRound aria-hidden="true" className="size-5" />
+          </NavLink>
         </div>
       </div>
     </header>

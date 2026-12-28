@@ -1,6 +1,6 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { EditableEvent, EventEdit } from "../edit.ts";
-import { getOperatorKey, refuseOperatorKey } from "../session.ts";
+import { endSession } from "../session.ts";
 import type { components, paths } from "./schema.d.ts";
 
 export type EventSummary = components["schemas"]["EventSummaryOut"];
@@ -22,6 +22,9 @@ export type ModelProfile = components["schemas"]["ModelProfileOut"];
 export type ModelProvider = components["schemas"]["ProviderOut"];
 type ModelEdit = components["schemas"]["ModelProfileEdit"];
 type ModelTest = components["schemas"]["ModelTestOut"];
+export type Person = components["schemas"]["MeOut"];
+export type Token = components["schemas"]["TokenOut"];
+type NewToken = components["schemas"]["NewTokenOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
@@ -58,31 +61,18 @@ export class ApiProblem extends Error {
   }
 }
 
-/** The API did not accept the operator key: 401 for a wrong key, 403 for a key without the right. */
-export function isRefused(error: unknown): boolean {
-  return error instanceof ApiProblem && (error.status === 401 || error.status === 403);
-}
-
 function problem(error: unknown, response: Response): ApiProblem {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : "";
   return new ApiProblem(typeof code === "string" ? code : "", response.status);
 }
 
-const KEY_HEADER = "X-API-Key";
+const ME = "/api/v1/auth/me";
 
-function authHeader(apiKey: string): Record<string, string> {
-  return { [KEY_HEADER]: apiKey };
-}
-
-/**
- * One place for a refused key: an operator call that answers 401 forgets the key.
- *
- * A late 401 for a key that was already replaced is ignored, so it cannot wipe the new key.
- */
-const forgetRefusedKey: Middleware = {
-  onResponse({ request, response }) {
-    if (response.status === 401 && request.headers.get(KEY_HEADER) === getOperatorKey()) {
-      refuseOperatorKey();
+/** One place for a login that ended: any other call that answers 401 opens the login page. */
+const watchLogin: Middleware = {
+  onResponse({ response, schemaPath }) {
+    if (response.status === 401 && schemaPath !== ME) {
+      endSession();
     }
     return undefined;
   },
@@ -90,8 +80,74 @@ const forgetRefusedKey: Middleware = {
 
 export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
   const client = createClient<paths>({ baseUrl, fetch: fetchImpl });
-  client.use(forgetRefusedKey);
+  client.use(watchLogin);
   return {
+    /** Who is signed in, or null for nobody. */
+    async me(): Promise<Person | null> {
+      const { data, error, response } = await client.GET(ME);
+      if (response.status === 401) {
+        return null;
+      }
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async logout(): Promise<void> {
+      const { error, response } = await client.POST("/api/v1/auth/logout");
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
+    async calendarLinks(): Promise<Token[]> {
+      const { data, error, response } = await client.GET("/api/v1/calendar/links");
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data.items;
+    },
+    async addCalendarLink(name: string): Promise<NewToken> {
+      const { data, error, response } = await client.POST("/api/v1/calendar/links", {
+        body: { name },
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async deleteCalendarLink(id: string): Promise<void> {
+      const { error, response } = await client.DELETE("/api/v1/calendar/links/{link_id}", {
+        params: { path: { link_id: id } },
+      });
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
+    /** The tokens of all programs and the calendar links of all people. */
+    async tokens(): Promise<Token[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/tokens");
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data.items;
+    },
+    async addToken(name: string, isOperator: boolean): Promise<NewToken> {
+      const { data, error, response } = await client.POST("/api/v1/admin/tokens", {
+        body: { name, is_operator: isOperator },
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async deleteToken(id: string): Promise<void> {
+      const { error, response } = await client.DELETE("/api/v1/admin/tokens/{token_id}", {
+        params: { path: { token_id: id } },
+      });
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
     async events(query: EventQuery): Promise<EventPage> {
       const { data, error } = await client.GET("/api/v1/events", { params: { query } });
       if (error || !data) {
@@ -169,36 +225,29 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async adminJobs(apiKey: string): Promise<JobStateOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/jobs", {
-        headers: authHeader(apiKey),
-      });
+    async adminJobs(): Promise<JobStateOut[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/jobs");
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
-    async adminRuns(apiKey: string): Promise<ScrapeRunOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/runs", {
-        headers: authHeader(apiKey),
-      });
+    async adminRuns(): Promise<ScrapeRunOut[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/runs");
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
-    async discoveryRuns(apiKey: string): Promise<DiscoveryRunOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/discovery-runs", {
-        headers: authHeader(apiKey),
-      });
+    async discoveryRuns(): Promise<DiscoveryRunOut[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/discovery-runs");
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
-    async triggerSync(apiKey: string, sourceId = ""): Promise<string> {
+    async triggerSync(sourceId = ""): Promise<string> {
       const { data, error, response } = await client.POST("/api/v1/admin/sync", {
-        headers: authHeader(apiKey),
         body: { kind: sourceId ? "source" : "full", source_id: sourceId },
       });
       if (error || !data) {
@@ -206,20 +255,17 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data.job_id;
     },
-    async adminSubmissions(apiKey: string): Promise<SubmissionOut[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/submissions", {
-        headers: authHeader(apiKey),
-      });
+    async adminSubmissions(): Promise<SubmissionOut[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/submissions");
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
-    async approveSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
+    async approveSubmission(id: string): Promise<SubmissionOut> {
       const { data, error, response } = await client.POST(
         "/api/v1/admin/submissions/{submission_id}/approve",
         {
-          headers: authHeader(apiKey),
           params: { path: { submission_id: id } },
           body: { review_note: "" },
         },
@@ -229,11 +275,10 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async rejectSubmission(apiKey: string, id: string): Promise<SubmissionOut> {
+    async rejectSubmission(id: string): Promise<SubmissionOut> {
       const { data, error, response } = await client.POST(
         "/api/v1/admin/submissions/{submission_id}/reject",
         {
-          headers: authHeader(apiKey),
           params: { path: { submission_id: id } },
           body: { review_note: "" },
         },
@@ -243,18 +288,15 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async mergeSuggestions(apiKey: string): Promise<MergeSuggestion[]> {
-      const { data, error, response } = await client.GET("/api/v1/admin/merge-suggestions", {
-        headers: authHeader(apiKey),
-      });
+    async mergeSuggestions(): Promise<MergeSuggestion[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/merge-suggestions");
       if (error || !data) {
         throw problem(error, response);
       }
       return data.items;
     },
-    async reviewList(apiKey: string): Promise<ReviewPage> {
+    async reviewList(): Promise<ReviewPage> {
       const { data, error, response } = await client.GET("/api/v1/admin/review", {
-        headers: authHeader(apiKey),
         params: { query: { limit: 200 } },
       });
       if (error || !data) {
@@ -262,9 +304,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async mergeEvents(apiKey: string, keepId: string, duplicateId: string): Promise<void> {
+    async mergeEvents(keepId: string, duplicateId: string): Promise<void> {
       const { error } = await client.POST("/api/v1/admin/events/merge", {
-        headers: authHeader(apiKey),
         body: { keep_id: keepId, duplicate_id: duplicateId },
       });
       if (error) {
@@ -273,40 +314,30 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
           : new Error("merge");
       }
     },
-    async dismissSuggestion(apiKey: string, firstId: string, secondId: string): Promise<void> {
+    async dismissSuggestion(firstId: string, secondId: string): Promise<void> {
       const { response } = await client.POST("/api/v1/admin/merge-suggestions/dismiss", {
-        headers: authHeader(apiKey),
         body: { first_id: firstId, second_id: secondId },
       });
       if (!response.ok) {
         throw new Error("dismiss");
       }
     },
-    async capabilities(apiKey: string): Promise<{ analysis: boolean }> {
-      const { data, error, response } = await client.GET("/api/v1/admin/capabilities", {
-        headers: authHeader(apiKey),
-      });
+    async capabilities(): Promise<{ analysis: boolean }> {
+      const { data, error, response } = await client.GET("/api/v1/admin/capabilities");
       if (!data) {
         throw problem(error, response);
       }
       return data;
     },
-    async models(apiKey: string): Promise<ModelProfiles> {
-      const { data, error, response } = await client.GET("/api/v1/admin/models", {
-        headers: authHeader(apiKey),
-      });
+    async models(): Promise<ModelProfiles> {
+      const { data, error, response } = await client.GET("/api/v1/admin/models");
       if (!data) {
         throw problem(error, response);
       }
       return data;
     },
-    async chooseModel(
-      apiKey: string,
-      use: ModelProfile["use"],
-      body: ModelEdit,
-    ): Promise<ModelProfiles> {
+    async chooseModel(use: ModelProfile["use"], body: ModelEdit): Promise<ModelProfiles> {
       const { data, error, response } = await client.PUT("/api/v1/admin/models/{use}", {
-        headers: authHeader(apiKey),
         params: { path: { use } },
         body,
       });
@@ -316,9 +347,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     /** Delete the choice and its key, so the environment decides again. */
-    async resetModel(apiKey: string, use: ModelProfile["use"]): Promise<ModelProfiles> {
+    async resetModel(use: ModelProfile["use"]): Promise<ModelProfiles> {
       const { data, error, response } = await client.DELETE("/api/v1/admin/models/{use}", {
-        headers: authHeader(apiKey),
         params: { path: { use } },
       });
       if (!data) {
@@ -326,9 +356,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async testModel(apiKey: string, use: ModelProfile["use"]): Promise<ModelTest> {
+    async testModel(use: ModelProfile["use"]): Promise<ModelTest> {
       const { data, error, response } = await client.POST("/api/v1/admin/models/{use}/test", {
-        headers: authHeader(apiKey),
         params: { path: { use } },
       });
       if (!data) {
@@ -336,9 +365,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async editableEvent(apiKey: string, id: string): Promise<EditableEvent> {
+    async editableEvent(id: string): Promise<EditableEvent> {
       const { data, error, response } = await client.GET("/api/v1/admin/events/{event_id}", {
-        headers: authHeader(apiKey),
         params: { path: { event_id: id } },
       });
       if (!data) {
@@ -346,9 +374,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async editEvent(apiKey: string, id: string, body: EventEdit): Promise<EditableEvent> {
+    async editEvent(id: string, body: EventEdit): Promise<EditableEvent> {
       const { data, error, response } = await client.PATCH("/api/v1/admin/events/{event_id}", {
-        headers: authHeader(apiKey),
         params: { path: { event_id: id } },
         body,
       });
@@ -358,15 +385,12 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     /** Without a file, the server reads the stored link. */
-    async analyseEvent(apiKey: string, id: string, file: File | null): Promise<Analysis> {
+    async analyseEvent(id: string, file: File | null): Promise<Analysis> {
       const upload = file ? { body: file.name, bodySerializer: () => file } : {};
       const { data, error, response } = await client.POST(
         "/api/v1/admin/events/{event_id}/analysis",
         {
-          headers: {
-            ...authHeader(apiKey),
-            ...(file ? { "Content-Type": "application/pdf" } : {}),
-          },
+          headers: file ? { "Content-Type": "application/pdf" } : {},
           params: { path: { event_id: id } },
           ...upload,
         },

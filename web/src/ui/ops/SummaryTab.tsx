@@ -9,11 +9,11 @@ import { JobList, RunList } from "./RunList.tsx";
 const MOST_FAILURES = 5;
 
 /** What needs attention first, then the state of the sources. */
-export function SummaryTab({ api, operator }: OperatorProps) {
+export function SummaryTab({ api }: OperatorProps) {
   return (
     <>
-      <Waiting api={api} operator={operator} />
-      <Failures api={api} operator={operator} />
+      <Waiting api={api} />
+      <Failures api={api} />
       <HealthPanel api={api} />
     </>
   );

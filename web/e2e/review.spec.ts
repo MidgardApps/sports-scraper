@@ -10,6 +10,7 @@ const ROUTES = [
   "/prazos",
   "/submit",
   "/ops",
+  "/conta",
 ];
 
 /** Delay the answers of the API, so a page shows what it does while it waits. */

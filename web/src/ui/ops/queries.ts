@@ -2,55 +2,53 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { Api } from "../../api/client.ts";
-import { operatorKey, type OperatorSession } from "../../session.ts";
 
 export interface OperatorProps {
   api: Api;
-  operator: OperatorSession;
 }
 
 // The page asks for the jobs, and its tab mounts right after. That is one read, not two.
 const FRESH_MS = 5_000;
 
-function useOperatorQuery<Data>(
-  operator: OperatorSession,
-  name: string,
-  read: (key: string) => Promise<Data>,
-) {
-  return useQuery({
-    queryKey: operatorKey(operator.session, name),
-    queryFn: () => read(operator.key),
-    enabled: operator.key !== "",
-    staleTime: FRESH_MS,
-  });
+/** The query key of an answer that only operators get. */
+export function operatorQuery(name: string): readonly unknown[] {
+  return ["operator", name];
 }
 
-export function useJobs({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "jobs", api.adminJobs);
+function useOperatorQuery<Data>(name: string, read: () => Promise<Data>) {
+  return useQuery({ queryKey: operatorQuery(name), queryFn: read, staleTime: FRESH_MS });
 }
 
-export function useRuns({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "runs", api.adminRuns);
+export function useJobs({ api }: OperatorProps) {
+  return useOperatorQuery("jobs", api.adminJobs);
 }
 
-export function useDiscoveries({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "discovery-runs", api.discoveryRuns);
+export function useRuns({ api }: OperatorProps) {
+  return useOperatorQuery("runs", api.adminRuns);
 }
 
-export function useReview({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "review", api.reviewList);
+export function useDiscoveries({ api }: OperatorProps) {
+  return useOperatorQuery("discovery-runs", api.discoveryRuns);
 }
 
-export function usePairs({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "merge-suggestions", api.mergeSuggestions);
+export function useReview({ api }: OperatorProps) {
+  return useOperatorQuery("review", api.reviewList);
 }
 
-export function useSubmissions({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "submissions", api.adminSubmissions);
+export function usePairs({ api }: OperatorProps) {
+  return useOperatorQuery("merge-suggestions", api.mergeSuggestions);
 }
 
-export function useModels({ api, operator }: OperatorProps) {
-  return useOperatorQuery(operator, "models", api.models);
+export function useSubmissions({ api }: OperatorProps) {
+  return useOperatorQuery("submissions", api.adminSubmissions);
+}
+
+export function useModels({ api }: OperatorProps) {
+  return useOperatorQuery("models", api.models);
+}
+
+export function useTokens({ api }: OperatorProps) {
+  return useOperatorQuery("tokens", api.tokens);
 }
 
 /** How many things of each kind wait for a decision. */

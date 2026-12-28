@@ -1,14 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { t } from "../../i18n/catalog.ts";
-import { operatorKey } from "../../session.ts";
 import { ErrorPanel, LoadingPanel } from "../States.tsx";
 import { ModelForm } from "./ModelForm.tsx";
-import { useModels, type OperatorProps } from "./queries.ts";
+import { operatorQuery, useModels, type OperatorProps } from "./queries.ts";
 
 /** Which model each use asks, with which key, and how often. */
-export function ModelsTab({ api, operator }: OperatorProps) {
-  const models = useModels({ api, operator });
+export function ModelsTab({ api }: OperatorProps) {
+  const models = useModels({ api });
   const queries = useQueryClient();
   if (models.isError) {
     return (
@@ -40,11 +39,10 @@ export function ModelsTab({ api, operator }: OperatorProps) {
         <ModelForm
           key={profile.use}
           api={api}
-          apiKey={operator.key}
           profile={profile}
           providers={providers}
           canStore={canStore}
-          onChanged={(next) => queries.setQueryData(operatorKey(operator.session, "models"), next)}
+          onChanged={(next) => queries.setQueryData(operatorQuery("models"), next)}
           onSpent={() => {
             void models.refetch();
           }}
