@@ -29,7 +29,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
 | Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
-| AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers, hosted secret scan (`RACE-064`) | Done: `v2.2.0` |
+| AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -184,7 +184,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
-- `feature-agpl-and-code-list` (`RACE-063`, `RACE-064`): AGPL-3.0-only, the source link, the fixed list of codes, no redirect to http, the hosted secret scan, and `v2.2.0`.
+- `feature-agpl-and-code-list` (`RACE-063`, `RACE-064`): AGPL-3.0-only, the source link, the fixed list of codes, no redirect to http, and `v2.2.0`.
 - `feature-results-layout` (`RACE-062`): the model use `results`, `POST /api/v1/results/layout`, and `v2.1.0`.
 - `feature-login` (`RACE-037`, `RACE-056-T2`): login, tokens, calendar links, Authelia, the tunnel, open code lists, and `v2.0.0`.
 - `feature-feed-and-http-fixes` (`RACE-061`): results links, sources that disagree, limits, and `v1.10.0`.

@@ -3,7 +3,7 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 MAX_COLUMNS = 24
 # Letters only as A and a, digits only as 9: "Aaaa Aaaaa", "9:99:99".
@@ -49,6 +49,11 @@ Code = Annotated[str, Field(max_length=12), AfterValidator(_code)]
 Title = Annotated[str, Field(max_length=40), AfterValidator(_title)]
 
 
+def _of_the_list(codes: list[str]) -> list[str]:
+    """Drop a code that could name a runner or a club. Clients of 2.x may still send it."""
+    return [code for code in codes if code in _KNOWN_CODES or _AGE_GROUP.fullmatch(code)]
+
+
 class LayoutColumn(BaseModel):
     """One column. Its values are masked before they leave the program that read the list."""
 
@@ -58,13 +63,7 @@ class LayoutColumn(BaseModel):
     # The name that the page gives a part of a cell, such as "escalao".
     hint: Title = ""
     shapes: Annotated[list[Shape], Field(max_length=6)] = []
-    codes: Annotated[list[Code], Field(max_length=12)] = []
-
-    @field_validator("codes")
-    @classmethod
-    def _of_the_list(cls, codes: list[str]) -> list[str]:
-        """Drop a code that could name a runner or a club. Clients of 2.x may still send it."""
-        return [code for code in codes if code in _KNOWN_CODES or _AGE_GROUP.fullmatch(code)]
+    codes: Annotated[list[Code], Field(max_length=12), AfterValidator(_of_the_list)] = []
 
 
 class LayoutIn(BaseModel):

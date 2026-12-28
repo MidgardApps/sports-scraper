@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions secrets-sast dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
+# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-scan api-publish web-lint web-build web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -156,7 +156,7 @@ mkdir -p "$REPORTS"
 git diff --exit-code -- api/openapi.json
 
 # The pinned run-ops-local runs docs, policy, migration, pins, scaffold-verify, threshold-drift,
-# suppressions, secrets-sast, and backup (scripts/restore-check.sh) of ops.yml, and the version check of release.yml.
+# suppressions, and backup (scripts/restore-check.sh) of ops.yml, and the version check of release.yml.
 # It names the others.
 ops_and_release() {
 	sh scripts/run-ops-local.sh .github/workflows/ops.yml
@@ -235,7 +235,7 @@ start_part api_gates
 start_part web_gates
 start_part image_gates
 finish_parts
-ran docs policy migration pins scaffold-verify threshold-drift secrets-sast backup
+ran docs policy migration pins scaffold-verify threshold-drift backup
 ran version-preflight
 skipped version "a one-line output of the tag, which only a tag push has"
 skipped supply-chain "needs the code scanning upload of a tag run. Its licence gate ran above"

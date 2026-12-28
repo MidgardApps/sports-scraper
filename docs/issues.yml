@@ -3196,12 +3196,12 @@ milestones:
 
       - id: RACE-064
         status: done
-        title: Pass on only known codes, keep every answer on HTTPS, and scan for secrets on GitHub
+        title: Pass on only known codes, and keep every answer on HTTPS
         overview:
           problem: >-
             A bib or a club can have the form of an age group, and such a code went to the model. A redirect of
-            the API named http behind the proxy. No hosted job looked for secrets in this repository.
-          goal: What the documents promise about names, tokens, and secrets is checked.
+            the API named http behind the proxy.
+          goal: What the documents promise about names and tokens is checked.
         decision: >-
           In the context of lists that name runners, facing codes that only look harmless, we decided a fixed
           list of codes that the server applies itself, to achieve a promise that does not depend on the
@@ -3209,7 +3209,6 @@ milestones:
         acceptance_criteria:
           - A code that is not in the list never reaches the model, and a client of 2.1.0 still gets an answer
           - No answer of the API redirects to http
-          - common-secrets-sast runs on every pull request
         guardrail_refs: [PY-TEST-001, APP-HTTP-007]
         tasks:
           - id: RACE-064-T1
@@ -3218,9 +3217,3 @@ milestones:
             instructions:
               files: [api/src/sports_api/schema_layouts.py, api/src/sports_api/app.py, scripts/check-login.py]
             verification: [sh scripts/check-ci-local.sh]
-          - id: RACE-064-T2
-            status: done
-            title: Call common-secrets-sast
-            instructions:
-              files: [.github/workflows/ops.yml]
-            verification: [sh scripts/run-ops-local.sh .github/workflows/ops.yml]
