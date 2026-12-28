@@ -77,10 +77,13 @@ REJECTION_CODES = (
     "duplicate",
     "error",
 )
+# Uses of a model that came after 2.0.0, where the first list of uses is closed.
+LATER_USE_CODES = ("results",)
 SUBMISSION_STATUS_CODES = ("pending", "approved", "rejected")
 
 EventTypeCode = Annotated[str, Field(json_schema_extra=_final(EVENT_TYPE_CODES))]
 RegionCode = Annotated[str, Field(json_schema_extra=_final(REGION_CODES))]
+LaterUseCode = Annotated[str, Field(json_schema_extra=_open(LATER_USE_CODES))]
 EnrollmentCode = Annotated[str, Field(json_schema_extra=_open(ENROLLMENT_CODES))]
 CertificationCode = Annotated[str, Field(json_schema_extra=_open(CERTIFICATION_CODES))]
 CompetitionCode = Annotated[str, Field(json_schema_extra=_open(COMPETITION_CODES))]

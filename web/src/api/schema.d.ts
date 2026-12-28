@@ -829,6 +829,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/results/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Results Layout
+         * @description Say which column of a list of results holds the name, the time, and the rank.
+         *
+         *     Send titles and masked values only. A value with other letters than A and a, or other digits
+         *     than 9, is refused.
+         *
+         *     Args:
+         *         body: The masked columns.
+         *         session: Database session.
+         *         request: Incoming HTTP request.
+         *
+         *     Returns:
+         *         The column of each thing.
+         */
+        post: operations["results_layout_api_v1_results_layout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/merge-suggestions": {
         parameters: {
             query?: never;
@@ -1167,6 +1198,35 @@ export interface components {
         CapabilitiesOut: {
             /** Analysis */
             analysis: boolean;
+        };
+        /**
+         * ColumnRoles
+         * @description The number of the column that holds each thing. The first column is 0.
+         */
+        ColumnRoles: {
+            /** Name */
+            name: number[];
+            /** Time */
+            time: number;
+            /** Chip Time */
+            chip_time?: number | null;
+            two_part_time?: components["schemas"]["TwoPartTime"] | null;
+            /** Bib */
+            bib?: number | null;
+            /** Rank */
+            rank?: number | null;
+            /** Gender Rank */
+            gender_rank?: number | null;
+            /** Category Rank */
+            category_rank?: number | null;
+            /** Gender */
+            gender?: number | null;
+            /** Category */
+            category?: number | null;
+            /** Team */
+            team?: number | null;
+            /** Status */
+            status?: number | null;
         };
         /**
          * DiscoveryRunOut
@@ -2065,6 +2125,51 @@ export interface components {
             items: components["schemas"]["JobStateOut"][];
         };
         /**
+         * LayoutColumn
+         * @description One column. Its values are masked before they leave the program that read the list.
+         */
+        LayoutColumn: {
+            /**
+             * Header
+             * @default
+             */
+            header: string;
+            /**
+             * Hint
+             * @default
+             */
+            hint: string;
+            /**
+             * Shapes
+             * @default []
+             */
+            shapes: string[];
+            /**
+             * Codes
+             * @default []
+             */
+            codes: string[];
+        };
+        /**
+         * LayoutIn
+         * @description The columns of one list, from left to right.
+         */
+        LayoutIn: {
+            /** Platform */
+            platform: string;
+            /** Columns */
+            columns: components["schemas"]["LayoutColumn"][];
+        };
+        /**
+         * LayoutOut
+         * @description How to read the list.
+         */
+        LayoutOut: {
+            columns: components["schemas"]["ColumnRoles"];
+            /** Known */
+            known: boolean;
+        };
+        /**
          * LogisticsOut
          * @description Organiser logistics copied onto the event.
          */
@@ -2194,10 +2299,9 @@ export interface components {
         };
         /**
          * ModelProfileOut
-         * @description The model of one use.
+         * @description The model of one of the uses that 2.0.0 named.
          */
         ModelProfileOut: {
-            use: components["schemas"]["ModelUse"];
             provider: components["schemas"]["ProviderCode"];
             /** Model */
             model: string;
@@ -2221,6 +2325,11 @@ export interface components {
              * @default false
              */
             custom_endpoint: boolean;
+            /**
+             * Use
+             * @enum {string}
+             */
+            use: "worker" | "analysis" | "prefill";
         };
         /**
          * ModelProfilesOut
@@ -2229,6 +2338,8 @@ export interface components {
         ModelProfilesOut: {
             /** Profiles */
             profiles: components["schemas"]["ModelProfileOut"][];
+            /** More */
+            more: components["schemas"]["MoreModelProfileOut"][];
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
             /** Can Store Keys */
@@ -2244,8 +2355,40 @@ export interface components {
             /** Milliseconds */
             milliseconds: number;
         };
-        /** @enum {string} */
-        ModelUse: "worker" | "analysis" | "prefill";
+        /**
+         * MoreModelProfileOut
+         * @description The model of a use that came later.
+         */
+        MoreModelProfileOut: {
+            provider: components["schemas"]["ProviderCode"];
+            /** Model */
+            model: string;
+            /** Daily Budget */
+            daily_budget: number;
+            /** Calls Today */
+            calls_today: number;
+            /** Ready */
+            ready: boolean;
+            origin: components["schemas"]["Origin"];
+            key_origin: components["schemas"]["Origin"];
+            /** Key Set At */
+            key_set_at?: string | null;
+            /**
+             * Key Unreadable
+             * @default false
+             */
+            key_unreadable: boolean;
+            /**
+             * Custom Endpoint
+             * @default false
+             */
+            custom_endpoint: boolean;
+            /**
+             * Use
+             * @description The list can grow. Known codes: `results`.
+             */
+            use: string;
+        };
         /**
          * MunicipalityOut
          * @description One municipality in the typeahead.
@@ -2735,6 +2878,8 @@ export interface components {
             /** Items */
             items: components["schemas"]["TokenOut"][];
         };
+        /** @enum {string} */
+        TwoPartTime: "minutes_seconds" | "hours_minutes";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5121,6 +5266,93 @@ export interface operations {
             };
         };
     };
+    results_layout_api_v1_results_layout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     merge_suggestions_api_v1_admin_merge_suggestions_get: {
         parameters: {
             query?: never;
@@ -5796,7 +6028,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                use: "worker" | "analysis" | "prefill";
+                use: "worker" | "analysis" | "prefill" | "results";
             };
             cookie?: never;
         };
@@ -5876,7 +6108,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                use: "worker" | "analysis" | "prefill";
+                use: "worker" | "analysis" | "prefill" | "results";
             };
             cookie?: never;
         };
@@ -5952,7 +6184,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                use: "worker" | "analysis" | "prefill";
+                use: "worker" | "analysis" | "prefill" | "results";
             };
             cookie?: never;
         };

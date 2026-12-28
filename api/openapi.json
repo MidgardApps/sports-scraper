@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -5147,6 +5147,113 @@
         ]
       }
     },
+    "/api/v1/results/layout": {
+      "post": {
+        "summary": "Results Layout",
+        "description": "Say which column of a list of results holds the name, the time, and the rank.\n\nSend titles and masked values only. A value with other letters than A and a, or other digits\nthan 9, is refused.\n\nArgs:\n    body: The masked columns.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    The column of each thing.",
+        "operationId": "results_layout_api_v1_results_layout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/merge-suggestions": {
       "get": {
         "summary": "Merge Suggestions",
@@ -6012,7 +6119,8 @@
               "enum": [
                 "worker",
                 "analysis",
-                "prefill"
+                "prefill",
+                "results"
               ],
               "type": "string",
               "title": "Use"
@@ -6123,7 +6231,8 @@
               "enum": [
                 "worker",
                 "analysis",
-                "prefill"
+                "prefill",
+                "results"
               ],
               "type": "string",
               "title": "Use"
@@ -6226,7 +6335,8 @@
               "enum": [
                 "worker",
                 "analysis",
-                "prefill"
+                "prefill",
+                "results"
               ],
               "type": "string",
               "title": "Use"
@@ -6389,6 +6499,139 @@
         ],
         "title": "CapabilitiesOut",
         "description": "What this server can do for an operator."
+      },
+      "ColumnRoles": {
+        "properties": {
+          "name": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Name"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "chip_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chip Time"
+          },
+          "two_part_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TwoPartTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bib": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bib"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "gender_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender Rank"
+          },
+          "category_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Rank"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "time"
+        ],
+        "title": "ColumnRoles",
+        "description": "The number of the column that holds each thing. The first column is 0."
       },
       "DiscoveryRunOut": {
         "properties": {
@@ -8963,6 +9206,90 @@
         "title": "JobsPageOut",
         "description": "Recent sync jobs for the operator."
       },
+      "LayoutColumn": {
+        "properties": {
+          "header": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Header",
+            "default": ""
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Hint",
+            "default": ""
+          },
+          "shapes": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Shapes",
+            "default": []
+          },
+          "codes": {
+            "items": {
+              "type": "string",
+              "maxLength": 12
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Codes",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LayoutColumn",
+        "description": "One column. Its values are masked before they leave the program that read the list."
+      },
+      "LayoutIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]{1,60}$",
+            "title": "Platform"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutColumn"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "minItems": 2,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform",
+          "columns"
+        ],
+        "title": "LayoutIn",
+        "description": "The columns of one list, from left to right."
+      },
+      "LayoutOut": {
+        "properties": {
+          "columns": {
+            "$ref": "#/components/schemas/ColumnRoles"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns",
+          "known"
+        ],
+        "title": "LayoutOut",
+        "description": "How to read the list."
+      },
       "LogisticsOut": {
         "properties": {
           "bib_pickup_info": {
@@ -9244,9 +9571,6 @@
       },
       "ModelProfileOut": {
         "properties": {
-          "use": {
-            "$ref": "#/components/schemas/ModelUse"
-          },
           "provider": {
             "$ref": "#/components/schemas/ProviderCode"
           },
@@ -9293,21 +9617,30 @@
             "type": "boolean",
             "title": "Custom Endpoint",
             "default": false
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "analysis",
+              "prefill"
+            ],
+            "title": "Use"
           }
         },
         "type": "object",
         "required": [
-          "use",
           "provider",
           "model",
           "daily_budget",
           "calls_today",
           "ready",
           "origin",
-          "key_origin"
+          "key_origin",
+          "use"
         ],
         "title": "ModelProfileOut",
-        "description": "The model of one use."
+        "description": "The model of one of the uses that 2.0.0 named."
       },
       "ModelProfilesOut": {
         "properties": {
@@ -9317,6 +9650,13 @@
             },
             "type": "array",
             "title": "Profiles"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/MoreModelProfileOut"
+            },
+            "type": "array",
+            "title": "More"
           },
           "providers": {
             "items": {
@@ -9333,6 +9673,7 @@
         "type": "object",
         "required": [
           "profiles",
+          "more",
           "providers",
           "can_store_keys"
         ],
@@ -9358,13 +9699,74 @@
         "title": "ModelTestOut",
         "description": "The model answered."
       },
-      "ModelUse": {
-        "type": "string",
-        "enum": [
-          "worker",
-          "analysis",
-          "prefill"
-        ]
+      "MoreModelProfileOut": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "daily_budget": {
+            "type": "integer",
+            "title": "Daily Budget"
+          },
+          "calls_today": {
+            "type": "integer",
+            "title": "Calls Today"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_origin": {
+            "$ref": "#/components/schemas/Origin"
+          },
+          "key_set_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Set At"
+          },
+          "key_unreadable": {
+            "type": "boolean",
+            "title": "Key Unreadable",
+            "default": false
+          },
+          "custom_endpoint": {
+            "type": "boolean",
+            "title": "Custom Endpoint",
+            "default": false
+          },
+          "use": {
+            "type": "string",
+            "title": "Use",
+            "description": "The list can grow. Known codes: `results`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "daily_budget",
+          "calls_today",
+          "ready",
+          "origin",
+          "key_origin",
+          "use"
+        ],
+        "title": "MoreModelProfileOut",
+        "description": "The model of a use that came later."
       },
       "MunicipalityOut": {
         "properties": {
@@ -10347,6 +10749,13 @@
         ],
         "title": "TokensOut",
         "description": "Tokens, newest first."
+      },
+      "TwoPartTime": {
+        "type": "string",
+        "enum": [
+          "minutes_seconds",
+          "hours_minutes"
+        ]
       },
       "ValidationError": {
         "properties": {

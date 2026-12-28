@@ -148,7 +148,20 @@ export const editable: EditableEvent = {
   ],
 };
 
-/** The three uses: a stored key, one of the environment, and none. */
+const EMPTY_USE = {
+  provider: "gemini",
+  model: "",
+  daily_budget: 10,
+  calls_today: 0,
+  ready: false,
+  origin: "none",
+  key_origin: "none",
+  key_set_at: null,
+  key_unreadable: false,
+  custom_endpoint: false,
+} as const;
+
+/** The uses: a stored key, one of the environment, and none. */
 export const models: ModelProfiles = {
   can_store_keys: true,
   providers: [
@@ -182,19 +195,12 @@ export const models: ModelProfiles = {
       key_unreadable: true,
       custom_endpoint: true,
     },
-    {
-      use: "prefill",
-      provider: "gemini",
-      model: "",
-      daily_budget: 10,
-      calls_today: 0,
-      ready: false,
-      origin: "none",
-      key_origin: "none",
-      key_set_at: null,
-      key_unreadable: false,
-      custom_endpoint: false,
-    },
+    { ...EMPTY_USE, use: "prefill" },
+  ],
+  more: [
+    // A use of a later server, which this version does not show.
+    { ...EMPTY_USE, use: "poems" },
+    { ...EMPTY_USE, use: "results", daily_budget: 0 },
   ],
 };
 

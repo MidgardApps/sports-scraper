@@ -17,6 +17,7 @@ _SECRET_KEYS = frozenset(
         "llm_analysis_api_key",
         "llm_regulamento_api_key",
         "llm_prefill_api_key",
+        "llm_results_api_key",
         "settings_key",
         "search_api_key",
         "x-subscription-token",

@@ -28,6 +28,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. |
 | Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
+| Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -168,7 +169,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Upgrade the test VM to `v2.0.0` with the README, and open it to people (`RACE-037-T1`).
+- Upgrade the test VM to `v2.1.0` with the README, and open it to people (`RACE-037-T1`).
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -179,6 +180,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
+- `feature-results-layout` (`RACE-062`): the model use `results`, `POST /api/v1/results/layout`, and `v2.1.0`.
 - `feature-login` (`RACE-037`, `RACE-056-T2`): login, tokens, calendar links, Authelia, the tunnel, open code lists, and `v2.0.0`.
 - `feature-feed-and-http-fixes` (`RACE-061`): results links, sources that disagree, limits, and `v1.10.0`.
 - `feature-release-1-9-0` (`RACE-060`): `rescan.yml`, PostgreSQL 18.7, pylint comments that were no longer needed, and `v1.9.0`.
@@ -204,4 +206,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-28 — RACE-037 (login) is built and shipped as v2.0.0. Open: RACE-037-T1 (domain name of the VM), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-28 — RACE-062 (columns of a list of results) is shipped as v2.1.0. Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

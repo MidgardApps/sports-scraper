@@ -119,6 +119,23 @@ def person(found: SignedIn) -> Identity:
 Person = Annotated[Identity, Depends(person)]
 
 
+def program(found: SignedIn) -> Identity:
+    """Let only a program through.
+
+    Args:
+        found: The caller.
+
+    Returns:
+        The program.
+
+    Raises:
+        ApiError: The caller is a person (403).
+    """
+    if found.subject:
+        raise ApiError(403, "program_needed", "only a program with a token may do this")
+    return found
+
+
 def calendar_reader(
     request: Request,
     session: SessionDep,

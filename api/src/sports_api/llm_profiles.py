@@ -1,9 +1,9 @@
-"""Which model answers for each use: the worker, the analysis of the operator, and the pre-fill.
+"""Which model answers for each use: the worker, the analysis, the pre-fill, and the results.
 
 The choice of an operator in the database comes first, then the variables of the use
-(``LLM_WORKER_*``, ``LLM_REGULAMENTO_*``, ``LLM_PREFILL_*``), then ``LLM_DEFAULT_*``. It is read
-for each call, so a change needs no restart. A key only ever goes to the
-address that it was given for.
+(``LLM_WORKER_*``, ``LLM_REGULAMENTO_*``, ``LLM_PREFILL_*``, ``LLM_RESULTS_*``), then
+``LLM_DEFAULT_*``. It is read for each call, so a change needs no restart. A key only ever goes to
+the address that it was given for.
 """
 
 from dataclasses import dataclass, field
@@ -16,19 +16,20 @@ from sports_api.config import Settings
 from sports_api.models_llm import LlmProfile
 from sports_api.settings_vault import unseal, vault
 
-type ModelUse = Literal["worker", "analysis", "prefill"]
+type ModelUse = Literal["worker", "analysis", "prefill", "results"]
 type Origin = Literal["interface", "environment", "none"]
 
-USES: tuple[ModelUse, ...] = ("worker", "analysis", "prefill")
+USES: tuple[ModelUse, ...] = ("worker", "analysis", "prefill", "results")
 # The only addresses that an operator can choose. A custom one needs the environment.
 PUBLIC_ENDPOINTS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "anthropic": "https://api.anthropic.com",
     "openai": "https://api.openai.com/v1",
 }
-# A model that thinks first needs longer than a web page does. The pre-fill has a person waiting.
+# A model that thinks first needs longer than a web page does. The pre-fill has a person waiting,
+# and so has an uploaded list of results.
 _TIMEOUT = 120.0
-_PREFILL_TIMEOUT = 20.0
+_WAITING_TIMEOUT = 20.0
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,7 @@ class ModelProfile:
     @property
     def timeout(self) -> float:
         """Seconds to wait for an answer."""
-        return _PREFILL_TIMEOUT if self.use == "prefill" else _TIMEOUT
+        return _WAITING_TIMEOUT if self.use in {"prefill", "results"} else _TIMEOUT
 
 
 @dataclass(frozen=True)
@@ -197,6 +198,14 @@ def _given(settings: Settings, use: ModelUse) -> _Given:
             settings.llm_regulamento_model,
             settings.llm_regulamento_api_key,
             settings.llm_regulamento_daily_budget,
+        )
+    if use == "results":
+        return _Given(
+            settings.llm_results_provider,
+            settings.llm_results_base_url,
+            settings.llm_results_model,
+            settings.llm_results_api_key,
+            settings.llm_results_daily_budget,
         )
     return _Given(
         settings.llm_prefill_provider,

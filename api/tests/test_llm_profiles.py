@@ -73,3 +73,10 @@ def test_a_custom_address_is_named_as_one(session: Session) -> None:
         session, shared_settings(llm_default_model="", llm_default_api_key=""), NOW
     ).profiles[0]
     assert (off.ready, off.origin, off.key_origin) == (False, "none", "none")
+
+
+def test_a_later_use_has_a_list_of_its_own(session: Session) -> None:
+    """The first list is closed for 2.x, so a client of 2.0.0 finds the three uses that it knows."""
+    found = profiles_out(session, shared_settings(), NOW)
+    assert [row.use for row in found.profiles] == ["worker", "analysis", "prefill"]
+    assert [(row.use, row.daily_budget) for row in found.more] == [("results", 0)]

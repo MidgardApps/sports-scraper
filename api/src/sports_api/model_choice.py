@@ -27,10 +27,13 @@ from sports_api.schema_models import (
     ModelProfileOut,
     ModelProfilesOut,
     ModelTestOut,
+    MoreModelProfileOut,
+    ProfileOut,
     ProviderCode,
     ProviderOut,
 )
 from sports_api.settings_vault import seal, vault
+from sports_api.vocab import LATER_USE_CODES
 
 # Suggestions. Any other model of the provider can be typed in.
 _MODELS: dict[ProviderCode, list[str]] = {
@@ -59,29 +62,42 @@ def profiles_out(session: Session, settings: Settings, now: datetime) -> ModelPr
     """
     spent = calls_today(session, now.astimezone(UTC).date())
     return ModelProfilesOut(
-        profiles=[_describe(session, settings, use, spent[use]) for use in USES],
+        profiles=[
+            _describe(ModelProfileOut, session, settings, use, spent[use])
+            for use in USES
+            if use not in LATER_USE_CODES
+        ],
+        more=[
+            _describe(MoreModelProfileOut, session, settings, use, spent[use])
+            for use in USES
+            if use in LATER_USE_CODES
+        ],
         providers=[ProviderOut(code=code, models=names) for code, names in _MODELS.items()],
         can_store_keys=vault(settings.settings_key) is not None,
     )
 
 
-def _describe(session: Session, settings: Settings, use: ModelUse, calls: int) -> ModelProfileOut:
+def _describe[T: ProfileOut](
+    kind: type[T], session: Session, settings: Settings, use: ModelUse, calls: int
+) -> T:
     """Describe the model of one use."""
     profile = model_profile(session, settings, use)
     code = _code_of(profile.endpoint)
     set_at, unreadable = _stored_key(session.get(LlmProfile, use), profile)
-    return ModelProfileOut(
-        use=use,
-        provider=code or ("anthropic" if profile.provider == "anthropic" else "openai"),
-        model=profile.model,
-        daily_budget=profile.daily_budget,
-        calls_today=calls,
-        ready=profile.ready,
-        origin=profile.origin if profile.model else "none",
-        key_origin=profile.key_origin,
-        key_set_at=set_at,
-        key_unreadable=unreadable,
-        custom_endpoint=bool(profile.endpoint) and code is None,
+    return kind.model_validate(
+        {
+            "use": use,
+            "provider": code or ("anthropic" if profile.provider == "anthropic" else "openai"),
+            "model": profile.model,
+            "daily_budget": profile.daily_budget,
+            "calls_today": calls,
+            "ready": profile.ready,
+            "origin": profile.origin if profile.model else "none",
+            "key_origin": profile.key_origin,
+            "key_set_at": set_at,
+            "key_unreadable": unreadable,
+            "custom_endpoint": bool(profile.endpoint) and code is None,
+        }
     )
 
 

@@ -1,4 +1,5 @@
 /** Portuguese copy. Keys are stable and covered by the catalog test. */
+import type { ModelUse } from "../api/client.ts";
 import type { components } from "../api/schema.d.ts";
 
 type Schemas = components["schemas"];
@@ -205,6 +206,9 @@ export const catalog = {
   useAnalysisHelp: "Lê o regulamento de uma prova quando o pedes na página de edição.",
   usePrefill: "Pré-preenchimento",
   usePrefillHelp: "Lê a página que um visitante cola em “Submeter prova”.",
+  useResults: "Resultados",
+  useResultsHelp:
+    "Diz ao Skadi que coluna de uma lista de resultados tem o nome e o tempo. Só vê os títulos e a forma dos valores, nunca um nome.",
   provider: "Fornecedor",
   model: "Modelo",
   dailyBudget: "Chamadas por dia",
@@ -713,13 +717,19 @@ const modelUses = {
   worker: ["useWorker", "useWorkerHelp"],
   analysis: ["useAnalysis", "useAnalysisHelp"],
   prefill: ["usePrefill", "usePrefillHelp"],
-} as const satisfies Record<Schemas["ModelProfileOut"]["use"], readonly [MessageKey, MessageKey]>;
+  results: ["useResults", "useResultsHelp"],
+} as const satisfies Record<ModelUse, readonly [MessageKey, MessageKey]>;
 
 const providers: Record<Schemas["ProviderOut"]["code"], string> = {
   gemini: "Google Gemini",
   anthropic: "Anthropic Claude",
   openai: "OpenAI",
 };
+
+/** Tell whether this version of the app knows a use. */
+export function isModelUse(use: string): use is ModelUse {
+  return Object.hasOwn(modelUses, use);
+}
 
 /** The name of a use, and what the model does in it. */
 export function modelUseLabels(use: keyof typeof modelUses): { name: string; help: string } {

@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     llm_prefill_api_key: SecretStr = SecretStr("")
     # A visitor spends this one, so it is small and never falls back to the shared budget.
     llm_prefill_daily_budget: int = Field(default=10, ge=0)
+    llm_results_provider: EnvProvider | None = None
+    llm_results_base_url: str = ""
+    llm_results_model: str = ""
+    llm_results_api_key: SecretStr = SecretStr("")
+    # Off until somebody sets a limit. Only a new kind of list needs a call.
+    llm_results_daily_budget: int = Field(default=0, ge=0)
     llm_max_chars: int = 16_000
     llm_regulamento_max_chars: int = 60_000
     # Encrypts the model keys that an operator stores in /ops.

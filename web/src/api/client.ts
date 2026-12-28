@@ -18,7 +18,11 @@ type MergeSuggestion = components["schemas"]["MergeSuggestionOut"];
 type ReviewPage = components["schemas"]["ReviewPageOut"];
 export type Analysis = components["schemas"]["AnalysisOut"];
 type ModelProfiles = components["schemas"]["ModelProfilesOut"];
-export type ModelProfile = components["schemas"]["ModelProfileOut"];
+/** What a model can be for. */
+export type ModelUse = paths["/api/v1/admin/models/{use}"]["put"]["parameters"]["path"]["use"];
+export type ModelProfile = Omit<components["schemas"]["ModelProfileOut"], "use"> & {
+  use: ModelUse;
+};
 export type ModelProvider = components["schemas"]["ProviderOut"];
 type ModelEdit = components["schemas"]["ModelProfileEdit"];
 type ModelTest = components["schemas"]["ModelTestOut"];
@@ -336,7 +340,7 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async chooseModel(use: ModelProfile["use"], body: ModelEdit): Promise<ModelProfiles> {
+    async chooseModel(use: ModelUse, body: ModelEdit): Promise<ModelProfiles> {
       const { data, error, response } = await client.PUT("/api/v1/admin/models/{use}", {
         params: { path: { use } },
         body,
@@ -347,7 +351,7 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       return data;
     },
     /** Delete the choice and its key, so the environment decides again. */
-    async resetModel(use: ModelProfile["use"]): Promise<ModelProfiles> {
+    async resetModel(use: ModelUse): Promise<ModelProfiles> {
       const { data, error, response } = await client.DELETE("/api/v1/admin/models/{use}", {
         params: { path: { use } },
       });
@@ -356,7 +360,7 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
-    async testModel(use: ModelProfile["use"]): Promise<ModelTest> {
+    async testModel(use: ModelUse): Promise<ModelTest> {
       const { data, error, response } = await client.POST("/api/v1/admin/models/{use}/test", {
         params: { path: { use } },
       });

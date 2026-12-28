@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from sports_api.llm_profiles import ModelUse
 from sports_api.models_llm import LlmUsage
 
-_COLUMNS = {"worker": "calls", "analysis": "analysis_calls", "prefill": "prefill_calls"}
+_COLUMNS = {
+    "worker": "calls",
+    "analysis": "analysis_calls",
+    "prefill": "prefill_calls",
+    "results": "results_calls",
+}
 
 
 def consume_llm_slot(
@@ -55,4 +60,9 @@ def calls_today(session: Session, today: date) -> dict[str, int]:
     row = session.get(LlmUsage, today, populate_existing=True)
     if row is None:
         return dict.fromkeys(_COLUMNS, 0)
-    return {"worker": row.calls, "analysis": row.analysis_calls, "prefill": row.prefill_calls}
+    return {
+        "worker": row.calls,
+        "analysis": row.analysis_calls,
+        "prefill": row.prefill_calls,
+        "results": row.results_calls,
+    }

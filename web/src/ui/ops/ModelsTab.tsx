@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { t } from "../../i18n/catalog.ts";
 import { ErrorPanel, LoadingPanel } from "../States.tsx";
-import { ModelForm } from "./ModelForm.tsx";
+import { ModelForm, usesOf } from "./ModelForm.tsx";
 import { operatorQuery, useModels, type OperatorProps } from "./queries.ts";
 
 /** Which model each use asks, with which key, and how often. */
@@ -23,7 +23,7 @@ export function ModelsTab({ api }: OperatorProps) {
   if (!models.data) {
     return <LoadingPanel testId="models-loading" />;
   }
-  const { profiles, providers, can_store_keys: canStore } = models.data;
+  const { providers, can_store_keys: canStore } = models.data;
   return (
     <div data-testid="ops-models" className="space-y-4">
       <p className="text-sm text-soft">{t("modelsHelp")}</p>
@@ -35,7 +35,7 @@ export function ModelsTab({ api }: OperatorProps) {
           {t("modelsNoVault")}
         </p>
       )}
-      {profiles.map((profile) => (
+      {usesOf(models.data).map((profile) => (
         <ModelForm
           key={profile.use}
           api={api}

@@ -3128,3 +3128,37 @@ milestones:
             instructions:
               files: [web/src/api/client.ts, web/src/ui/submit/SubmitPage.tsx, web/src/ui/prazos/DeadlinesPage.tsx, web/src/ui/edit/EditPage.tsx]
             verification: [sh scripts/check-ci-local.sh]
+
+      - id: RACE-062
+        status: open
+        title: Say which column of a list of results holds what
+        overview:
+          problem: >-
+            Every timing company writes its lists with other titles and in another order. A client that reads
+            them with fixed titles misses places and times, and a list names people, so it cannot go to a model.
+          goal: A program learns how to read a list, and nobody in the list is named to this service or to a model.
+        decision: >-
+          In the context of a catalog without personal data, facing lists of results that name everybody who ran,
+          we decided to let a program send only column titles, masked values, and codes from a fixed set, to
+          achieve one way to read lists of all sites, accepting that a list with misleading columns needs a check
+          by the program that has its rows.
+        acceptance_criteria:
+          - A value with a letter other than A or a, or a digit other than 9, is refused
+          - The answer for the same titles and shapes is stored, and asks no model the second time
+          - The use is off while its daily budget is 0
+          - Only a program with a token can ask
+          - A client of 2.0.0 reads every answer as before
+        guardrail_refs: [PY-TEST-001, APP-SQL-001]
+        tasks:
+          - id: RACE-062-T1
+            status: done
+            title: Add the model use, the route, and the stored layouts
+            instructions:
+              files: [api/src/sports_api/layouts.py, api/src/sports_api/schema_layouts.py, api/src/sports_api/routes_layouts.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-062-T2
+            status: open
+            title: Set the daily limit of the new use on the test VM
+            instructions:
+              files: [README.md]
+            verification: [The usage of the use results shows in /ops/modelos after the first list]
