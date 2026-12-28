@@ -12,7 +12,8 @@ listed below were audited on 2026-12-19 unless otherwise noted.
   classified results are never scraped or stored (`SafeClient` blocks GDPR paths
   such as `/inscritos`, `/participantes`, `/atletas`, `/startlist`, `/results`,
   `/resultados`, `/classificacoes`). Only factual event metadata, `results_url`,
-  and `results_published_at` are kept.
+  and `results_published_at` are kept. For 14 days after a race, its event page is read again
+  for `results_url` (`links_results` of the adapter). The address behind the link is not opened.
 - **Technical controls:** Every outbound request enforces `http`/`https`, global
   IP pinning, `User-Agent: sports-scraper/1.0`, `robots.txt` compliance,
   `TDM-Reservation: 1` / `/.well-known/tdmrep.json` checks, polite rate limits

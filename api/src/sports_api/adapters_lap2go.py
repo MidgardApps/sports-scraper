@@ -5,6 +5,7 @@ from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, nod
 from sports_api.adapters_lines import NamedLength, named_length
 from sports_api.adapters_phases import Phase, parse_euros
 from sports_api.adapters_races import to_distance, with_phases
+from sports_api.adapters_results import results_link
 from sports_api.adapters_types import CalendarAdapter, DistanceDraft, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event, is_other_sport, sounds_like_running
@@ -22,6 +23,7 @@ class Lap2GoAdapter(CalendarAdapter):
     source_id = "lap2go"
     entry_urls = ("https://lap2go.com/pt/event/list",)
     card_selector = "a.event-item"
+    links_results = True
 
     def discover(self, page: FetchResult) -> list[EventDraft]:
         """Parse the running and walking events of the calendar.
@@ -69,6 +71,7 @@ class Lap2GoAdapter(CalendarAdapter):
         draft.description = about[:1500]
         draft.registration_url = _link(root, page.url, "inscricao")
         draft.regulamento_url = _link(root, page.url, "regulamento")
+        draft.results_url = results_link(root, page.url, start.year)
         draft.distances = _priced(root, _races(root, about, draft.sub_discipline))
         return draft
 

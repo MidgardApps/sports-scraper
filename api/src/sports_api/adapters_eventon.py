@@ -16,6 +16,7 @@ from sports_api.adapters_html import (
 from sports_api.adapters_jsonld import jsonld_events, jsonld_offers
 from sports_api.adapters_lines import named_lengths
 from sports_api.adapters_races import to_distance
+from sports_api.adapters_results import results_link
 from sports_api.adapters_tier1b import GatedTier1BAdapter
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.circuits import settle_circuits
@@ -52,6 +53,7 @@ class PortugalRunningAdapter(GatedTier1BAdapter):
     """
 
     source_id = "portugal_running"
+    links_results = True
     entry_urls = (
         f"{_SITE}/calendario-de-corridas/",
         *(f"{_SITE}/corridas-{month}/" for month in _MONTHS),
@@ -85,8 +87,10 @@ class PortugalRunningAdapter(GatedTier1BAdapter):
         draft = next(iter(jsonld_events(page.body, self.source_id, page.url)), None)
         if draft is None:
             return detail_from_html(page, self.source_id)
-        links = extract_doc_links(HTMLParser(page.body), page.url)
+        root = HTMLParser(page.body)
+        links = extract_doc_links(root, page.url)
         draft.regulamento_url = links.get("regulamento_url", "")
+        draft.results_url = results_link(root, page.url, draft.start_date.year)
         _add_offers(draft, jsonld_offers(page.body))
         return draft
 

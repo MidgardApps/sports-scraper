@@ -8,6 +8,7 @@ from sports_api.adapters_dates import build_distances
 from sports_api.adapters_html import extract_doc_links, node_attr, node_lines, node_text
 from sports_api.adapters_jsonld import jsonld_events
 from sports_api.adapters_races import races_from_lines
+from sports_api.adapters_results import results_link
 from sports_api.adapters_types import DISCOVERY_ID, EventDraft, HTMLParser
 from sports_api.discovery_dates import race_days
 from sports_api.discovery_place import labelled_place, place_in_name
@@ -213,7 +214,7 @@ def _draft(
         registration_url=links.get("registration_url", ""),
         regulamento_url=links.get("regulamento_url", ""),
         guia_do_atleta_url=links.get("guia_do_atleta_url", ""),
-        results_url=links.get("results_url", ""),
+        results_url=results_link(parser, page.url, facts.first.year),
     )
 
 

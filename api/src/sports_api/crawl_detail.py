@@ -121,6 +121,8 @@ def merge_detail(listed: EventDraft, richer: EventDraft) -> EventDraft:
         district=listed.district or richer.district,
         certifications=sorted({*listed.certifications, *richer.certifications}),
         circuits=sorted({*listed.circuits, *richer.circuits}),
+        # Before the race, the page links the results of an earlier year or an empty list.
+        results_url="",
     )
 
 

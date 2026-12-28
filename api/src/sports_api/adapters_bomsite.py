@@ -5,6 +5,7 @@ from sports_api.adapters_html import HtmlNode, make_event_draft, node_lines, nod
 from sports_api.adapters_lines import parse_clock_time
 from sports_api.adapters_phases import listed_prices
 from sports_api.adapters_races import races_from_lines, with_phases
+from sports_api.adapters_results import results_link
 from sports_api.adapters_types import CalendarAdapter, EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.textutil import normalize_name
@@ -17,6 +18,7 @@ class _BomsiteAdapter(CalendarAdapter):
     """Event pages with a fixed header and free text below it."""
 
     card_selector = ".eventos .evento"
+    links_results = True
     title_selector = ".eventoTitulo .titulosPaginasBold, h1 span"
 
     def detail(self, page: FetchResult) -> EventDraft | None:
@@ -169,7 +171,7 @@ def _after_heading(lines: list[str], heading: str) -> str:
 
 
 def _add_links(draft: EventDraft, root: HTMLParser, page_url: str) -> None:
-    """Set the registration and regulamento links. Lists of entrants are never kept."""
+    """Set the registration, regulamento, and results links. Lists of entrants are never kept."""
     links = [
         (normalize_name(f"{node_text(node)} {url}"), url)
         for node in root.css("a[href]")
@@ -178,6 +180,7 @@ def _add_links(draft: EventDraft, root: HTMLParser, page_url: str) -> None:
     kept = [(label, url) for label, url in links if not _has_any(label, _NOT_KEPT)]
     draft.registration_url = _first_link(kept, ("inscrever", "/inscricao/"))
     draft.regulamento_url = _first_link(kept, ("regulamento",))
+    draft.results_url = results_link(root, page_url, draft.start_date.year)
 
 
 def _has_any(text: str, words: tuple[str, ...]) -> bool:
