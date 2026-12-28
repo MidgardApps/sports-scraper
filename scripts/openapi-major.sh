@@ -1,7 +1,7 @@
 #!/bin/sh
 # Print "major" when the contract has a higher major version than on the base commit, and "same"
 # otherwise. APP-HTTP-004 allows a breaking change with a new major version, and the shared check has
-# no exception for one, so openapi.yml and check-ci-local.sh only report its findings then.
+# no exception for one, so openapi.yml then compares the new contract with itself.
 #   sh scripts/openapi-major.sh BASE_COMMIT
 set -eu
 

@@ -24,6 +24,7 @@ ROLES = {
     "operator": ("Operadora de teste", ["sports-operators"]),
     "stranger": ("Pessoa sem acesso", []),
 }
+_SCHEME = "Bearer"
 _LOOPBACK = {"127.0.0.1", "localhost"}
 _NEEDED = ("client_id", "redirect_uri", "state", "nonce", "code_challenge")
 _PAGE = """<!doctype html><html lang="pt"><head><meta charset="utf-8">
@@ -136,7 +137,7 @@ class DevProvider:
         access = secrets.token_urlsafe(16)
         self.people[access] = asked["as"]
         signed = jwt.encode(claims, self.key, algorithm="ES256", headers={"kid": "1"})
-        return {"access_token": access, "token_type": "Bearer", "id_token": signed}
+        return {"access_token": access, "token_type": _SCHEME, "id_token": signed}
 
     def userinfo(self, request: Request) -> dict[str, str | list[str]]:
         """Say who holds the token.
