@@ -1,11 +1,9 @@
 """Which column of a list of results holds what. The model never sees a list."""
 
-import json
-
 import httpx
 import pytest
 from llmkit import FakeService, chat
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -34,6 +32,18 @@ ROLES: dict[str, Json] = {
     "category": 2,
     "two_part_time": "minutes_seconds",
 }
+
+
+class _Message(BaseModel):
+    """What the model reads."""
+
+    content: str
+
+
+class _Question(BaseModel):
+    """The part of a request that this test needs."""
+
+    messages: list[_Message]
 
 
 def _settings(**values: object) -> Settings:
@@ -78,8 +88,9 @@ def test_the_model_gets_titles_shapes_and_codes_only(session: Session) -> None:
     """The question has one line for each column."""
     model = FakeService(chat(ROLES))
     layout_of(session, TABLE, _settings(), transport=model.transport)
-    sent = json.loads(model.requests[0].content)["messages"][-1]["content"]
-    assert [json.loads(line)["header"] for line in sent.splitlines()] == [
+    sent = _Question.model_validate_json(model.requests[0].content).messages[-1].content
+    lines = [LayoutColumn.model_validate_json(line) for line in sent.splitlines()]
+    assert [column.header for column in lines] == [
         "Pos",
         "Atleta",
         "Atleta",
