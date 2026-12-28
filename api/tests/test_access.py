@@ -1,12 +1,12 @@
 """Every route needs a login or a token."""
 
-import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from callapi import call, code_of, items_of
+from callapi import call, code_of, fields_of, items_of
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
@@ -18,10 +18,18 @@ from sports_api.schema_access import NewTokenOut
 from sports_api.tokens import run
 
 _OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/callback"}
-_DOCUMENT = json.loads(Path("openapi.json").read_text(encoding="utf-8"))
+
+
+class _Document(BaseModel):
+    """The part of the API document that lists the routes."""
+
+    paths: dict[str, dict[str, object]]
+
+
+_DOCUMENT = _Document.model_validate_json(Path("openapi.json").read_bytes())
 _ROUTES = sorted(
     (method.upper(), re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000001", path))
-    for path, methods in _DOCUMENT["paths"].items()
+    for path, methods in _DOCUMENT.paths.items()
     if path not in _OPEN
     for method in methods
 )
@@ -52,8 +60,9 @@ def test_every_operator_route_refuses_a_reader(client: TestClient) -> None:
 
 def test_the_health_says_little_to_a_stranger(client: TestClient) -> None:
     """A health check needs no login, and learns nothing about the catalog."""
-    assert call(client, "GET", "/api/v1/health").json() == {"database": "ok", "adapters": {}}
-    assert "events_total" in call(client, "GET", "/api/v1/health", headers=READER).json()
+    stranger = fields_of(call(client, "GET", "/api/v1/health"))
+    assert stranger == {"database": "ok", "adapters": {}}
+    assert "events_total" in fields_of(call(client, "GET", "/api/v1/health", headers=READER))
 
 
 def test_a_change_with_a_cookie_has_to_come_from_the_app(

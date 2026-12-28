@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import httpx2
 import pytest
-from callapi import call, code_of
+from callapi import call, code_of, fields_of
 from cryptography.hazmat.primitives.asymmetric import ec
 from pydantic import SecretStr
 from sqlalchemy.orm import Session
@@ -79,7 +79,8 @@ def test_a_person_signs_in_and_out(
     _ = session
     browser = _browser(settings)
     _log_in(browser, provider)
-    assert call(browser, "GET", "/api/v1/auth/me").json() == {"name": "Ana", "is_operator": False}
+    me = fields_of(call(browser, "GET", "/api/v1/auth/me"))
+    assert me == {"name": "Ana", "is_operator": False}
     reads = [_status(browser, "GET", path) for path in ("/events", "/admin/runs")]
     assert reads == [200, 403]
     kept = browser.cookies[_COOKIE]

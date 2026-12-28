@@ -19,6 +19,15 @@ from sports_api.config import load_settings
 from sports_api.db import make_engine, make_session_factory
 
 
+class _Words(argparse.Namespace):
+    """The words of the command line with their types. The parser sets those of one command."""
+
+    command: str
+    name: str
+    operator: bool
+    id: uuid.UUID
+
+
 def run(session: Session, arguments: list[str]) -> str:
     """Run one command.
 
@@ -40,7 +49,7 @@ def run(session: Session, arguments: list[str]) -> str:
     commands.add_parser("list", help="list tokens and calendar links")
     commands.add_parser("delete", help="stop a token").add_argument("id", type=uuid.UUID)
     commands.add_parser("sign-out", help="end the login of everybody")
-    chosen = parser.parse_args(arguments)
+    chosen = parser.parse_args(arguments, namespace=_Words())
     if chosen.command == "add":
         made = datetime.now(UTC)
         return issue_token(

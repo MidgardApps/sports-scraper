@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Iterator
 
 import pytest
-from callapi import call
+from callapi import call, fields_of
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
@@ -53,7 +53,7 @@ def test_a_body_without_a_length_is_counted(session: Session, settings: Settings
 
     answer = _client(settings, session).post("/api/v1/submissions", content=endless())
     assert answer.status_code == 413
-    assert answer.json() == {"code": "too_large", "message": "the request is too large"}
+    assert fields_of(answer) == {"code": "too_large", "message": "the request is too large"}
     assert answer.headers["x-content-type-options"] == "nosniff"
 
 
