@@ -18,7 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sports_api.models_base import Base
@@ -45,6 +45,7 @@ class EventSource(Base):
     # What this source said last. Null for a link from before the dates were kept.
     announced_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     announced_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    announced_facts: Mapped[dict[str, dict[str, str]] | None] = mapped_column(JSONB, nullable=True)
     event: Mapped[Event] = relationship(back_populates="sources")
 
 

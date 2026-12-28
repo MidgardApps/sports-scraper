@@ -31,6 +31,7 @@ from sports_api.pipeline_merge import (
     merge_search_text,
     price_span,
 )
+from sports_api.pipeline_said import settle_facts
 from sports_api.pipeline_status import source_says_cancelled
 from sports_api.places import settle_place
 from sports_api.textutil import normalize_name, slug_for, tidy_name
@@ -82,7 +83,7 @@ def upsert_event_with_flag(session: Session, draft: EventDraft) -> tuple[Event, 
     if existing is None:
         return _insert_event(session, draft), True
     with tracked(session, existing):
-        settle_dates(existing, draft, _ensure_source(session, existing, draft))
+        _settle_source(session, existing, draft)
         merge_event_draft(existing, draft)
         replace_children(session, existing, draft.distances, complete=draft.distances_complete)
         _agree_on_prices(session, existing)
@@ -237,7 +238,7 @@ def _insert_event(session: Session, draft: EventDraft) -> Event:
     event.coords_precision = coords_precision(had_coords, event.latitude, event.longitude)
     session.add(event)
     session.flush()
-    settle_dates(event, draft, _ensure_source(session, event, draft))
+    _settle_source(session, event, draft)
     replace_children(session, event, draft.distances)
     return event
 
@@ -263,6 +264,14 @@ def _unique_slug(session: Session, draft: EventDraft) -> str:
     """Unique slug."""
     base = slug_for(draft.name, draft.start_date.year, draft.municipality)
     return unique_event_slug(session, base)
+
+
+def _settle_source(session: Session, event: Event, draft: EventDraft) -> None:
+    """Link the source, and let it change only what it did not say before."""
+    link = _ensure_source(session, event, draft)
+    settle_dates(event, draft, link)
+    low, high = price_span(draft)
+    settle_facts(event, draft, link, "" if low is None else f"{low}-{high}")
 
 
 def settle_dates(event: Event, draft: EventDraft, link: EventSource) -> None:

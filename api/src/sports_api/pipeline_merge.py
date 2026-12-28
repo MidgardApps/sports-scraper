@@ -179,12 +179,11 @@ def _adopt_place(event: Event, draft: EventDraft) -> None:
 
 
 def _apply_prices(event: Event, draft: EventDraft) -> None:
-    """Update cached min/max prices when the incoming draft provides any."""
+    """Update the lowest and highest price when the draft says something new about them."""
     low, high = price_span(draft)
-    if low is not None:
-        event.price_min_cents = low
-    if high is not None:
-        event.price_max_cents = high
+    if low is None or (draft.repeats_price and event.price_min_cents is not None):
+        return
+    event.price_min_cents, event.price_max_cents = low, high
 
 
 def _merge_links(event: Event, draft: EventDraft) -> None:
