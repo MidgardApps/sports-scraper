@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-28
+
+### Added
+
+- The page of a race links its results. For two weeks after a race, the crawler reads its page again and keeps the link when the page has one. Lap2Go, Recorde Pessoal, and Portugal Running link them. Only the address is stored. The results themselves are never read.
+- `scripts/backup-offsite.sh` stores an encrypted backup in a bucket every night, and `deploy/` has its timer. A backup that fails is reported by the missing call to your monitoring service.
+- Another Compose stack on the same machine can read the calendar over the private network `sports_catalog`.
+- The deadlines page says when there are more phases than it can show.
+
+### Changed
+
+- markdownlint findings in the committed files fail the documentation check (DOC-LINT-003).
+- A price, a climb, or another number that two sources give differently stays until one of them says something new. Before, the last source that was read won, so it could change on every crawl. The database keeps what each source said last (`event_sources.announced_facts`), so the upgrade runs one short migration.
+- The interactive API documents are open only with `ENVIRONMENT=development`. The contract is `api/openapi.json`.
+- The API writes no access log, because its lines had the address of the visitor.
+
+### Fixed
+
+- A reader of the change feed that began with a time can go on with the cursor alone. The cursors of 1.9.0 still work.
+- A cursor with a number that is not finite gets a 400, not a 500.
+- A race from 31 December to 1 January ends one day later, not a year before.
+- The submission form accepts an address with a nine-digit number that is not a phone, and says why a submission was refused.
+- The save button of the edit page works again after a save that ends in the same millisecond as the reading.
+- A download tries every address of a site, IPv4 first, and the search for the address counts in the time limit.
+- `/tmp` of both images has the right mode with every builder.
+
+### Security
+
+- A request body is limited to 1 MB, and to 10 MB for a regulamento.
+- An unexpected error answers with a fixed text, and the log has only its type. Both could have held values of the database.
+- At most 12 pre-fills wait at the same time, so they cannot take every thread of the server.
+- A link that a model gives must be written in the document. Before, the word "regulamento" was enough as proof.
+
 ## [1.9.0] - 2026-12-24
 
 ### Added

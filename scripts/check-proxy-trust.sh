@@ -12,7 +12,7 @@ export COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROJECT_NAME=sports-gate-vm
 export POSTGRES_USER=sports POSTGRES_PASSWORD=sports-gate-only POSTGRES_DB=sports
 export API_KEY=test-api-key-0123456789ab SCHEDULE_ENABLED=false LLM_DEFAULT_API_KEY=
 # Its own port and subnet, so it runs beside a local stack.
-export WEB_PORT=15174 PROXY_SUBNET=10.213.77.64/28
+export WEB_PORT=15174 PROXY_SUBNET=10.213.77.64/28 CATALOG_NETWORK=sports-gate-vm-catalog
 # The images are built here and have no registry digest, so a second file puts their local tags in
 # place of the digests. The first check below reads the real file.
 no_digest=sha256:0000000000000000000000000000000000000000000000000000000000000000

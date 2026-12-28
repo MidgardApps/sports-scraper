@@ -98,7 +98,7 @@ def test_enrich_event_hash_cache_and_non_overwrite(session: Session) -> None:
 
     body = (
         b"<html><body><p>Equipamento obrigatorio: manta e apito. "
-        b"Levantamento de dorsais: sabado 18h. Guia do atleta. Curto de 18 km.</p></body></html>"
+        b"Levantamento de dorsais: sabado 18h. Guia do atleta: example.test/guia.pdf. Curto de 18 km.</p></body></html>"
     )
     cfg = _llm_settings()
     assert read_into(

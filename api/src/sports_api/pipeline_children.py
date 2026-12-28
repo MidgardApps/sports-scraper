@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 from sports_api.adapters import DistanceDraft
 from sports_api.modalities import is_youth_name
 from sports_api.models import Event, RaceDistance
+from sports_api.pipeline_said import METRICS
 from sports_api.pipeline_windows import sync_windows
-from sports_api.textutil import distance_bucket, normalize_name
+from sports_api.textutil import distance_bucket, field_of, normalize_name
 from sports_api.urls import safe_http_url
 
 _WALK = "walk"
@@ -205,13 +206,12 @@ def _apply_distance_fields(distance: RaceDistance, item: DistanceDraft, event: E
     if event.source_count <= 1:
         # Two sources that name a distance differently would rename it on every crawl.
         _adopt_distance(distance, item)
-    if item.surface_type != "mixed":
+    if item.surface_type != "mixed" and (
+        distance.surface_type == "mixed" or "surface_type" not in item.repeated
+    ):
         distance.surface_type = item.surface_type
     distance.is_youth = distance.is_youth or _is_youth(event.name, item)
-    distance.start_datetime = item.start_datetime or distance.start_datetime
-    distance.utmb_index_category = item.utmb_index_category or distance.utmb_index_category
-    _apply_metrics(distance, item)
-    _apply_links(distance, item)
+    _apply_stated(distance, item)
     distance.is_active = True
 
 
@@ -220,30 +220,21 @@ def _is_youth(event_name: str, item: DistanceDraft) -> bool:
     return item.is_youth or is_youth_name(item.name) or is_youth_name(event_name)
 
 
-def _apply_metrics(distance: RaceDistance, item: DistanceDraft) -> None:
-    """Update the numeric fields the draft states. Zero is a value, None is not."""
-    distance.elevation_gain_m = _stated(item.elevation_gain_m, distance.elevation_gain_m)
-    distance.elevation_loss_m = _stated(item.elevation_loss_m, distance.elevation_loss_m)
-    distance.max_altitude_m = _stated(item.max_altitude_m, distance.max_altitude_m)
-    distance.cutoff_minutes = _stated(item.cutoff_minutes, distance.cutoff_minutes)
-    distance.aid_stations_count = _stated(item.aid_stations_count, distance.aid_stations_count)
-    distance.itra_points = _stated(item.itra_points, distance.itra_points)
-    distance.min_age = _stated(item.min_age, distance.min_age)
-    distance.max_participants = _stated(item.max_participants, distance.max_participants)
-    distance.spots_remaining = _stated(item.spots_remaining, distance.spots_remaining)
-
-
-def _stated(incoming: int | None, stored: int | None) -> int | None:
-    """Prefer the incoming number when the page states one."""
-    return stored if incoming is None else incoming
-
-
-def _apply_links(distance: RaceDistance, item: DistanceDraft) -> None:
-    """Update links and the results date when the draft states them."""
-    distance.gpx_url = safe_http_url(item.gpx_url) or distance.gpx_url
-    distance.course_map_url = safe_http_url(item.course_map_url) or distance.course_map_url
+def _apply_stated(distance: RaceDistance, item: DistanceDraft) -> None:
+    """Take the values the draft states. A blank is silence, and zero is a value."""
+    for name in (*METRICS, "start_datetime", "utmb_index_category"):
+        _take(distance, item, name, field_of(item, name))
+    _take(distance, item, "gpx_url", safe_http_url(item.gpx_url))
+    _take(distance, item, "course_map_url", safe_http_url(item.course_map_url))
     distance.results_url = safe_http_url(item.results_url) or distance.results_url
     distance.results_published_at = item.results_published_at or distance.results_published_at
+
+
+def _take(distance: RaceDistance, item: DistanceDraft, name: str, value: object) -> None:
+    """Store one stated value. What a source only repeats does not replace another answer."""
+    held = field_of(distance, name) not in (None, "")
+    if value not in (None, "") and not (held and name in item.repeated):
+        setattr(distance, name, value)
 
 
 def _add_distance(session: Session, event: Event, item: DistanceDraft) -> RaceDistance:

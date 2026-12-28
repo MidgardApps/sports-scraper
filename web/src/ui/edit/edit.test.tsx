@@ -192,6 +192,22 @@ test("a distance and a phase can be added, and a new one taken away", async () =
   view.unmount();
 });
 
+test("a second edit in the same millisecond can be sent", async (context) => {
+  context.mock.method(Date, "now", () => 1_800_000_000_000);
+  const { sent, api } = recorder();
+  const view = await render(PATH, api);
+  for (const name of ["Outra", "Mais uma"]) {
+    await type(view, "edit-name", name);
+    assert.equal(find(view, "edit-save")?.disabled, false);
+    await submit(view);
+  }
+  assert.deepEqual(
+    sent.map((edit) => edit.facts?.name),
+    ["Outra", "Mais uma"],
+  );
+  view.unmount();
+});
+
 test("a refused edit says why and keeps what was typed", async () => {
   const { api } = recorder({ editEvent: async () => Promise.reject(new ApiProblem("event_busy")) });
   const view = await render(PATH, api);

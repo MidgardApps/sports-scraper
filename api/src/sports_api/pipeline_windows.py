@@ -8,10 +8,18 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters import DistanceDraft, WindowDraft
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.textutil import field_of
 
 
-def _effective_windows(item: DistanceDraft) -> list[WindowDraft]:
-    """Return multi-tier windows or synthesize one from legacy single-window fields."""
+def effective_windows(item: DistanceDraft) -> list[WindowDraft]:
+    """Return the priced phases of a distance.
+
+    Args:
+        item: Incoming distance draft.
+
+    Returns:
+        Its phases, or the single one that the plain price and dates make.
+    """
     if item.windows:
         return item.windows
     if item.price_cents is None or item.opens_at is None or item.closes_at is None:
@@ -52,13 +60,13 @@ def sync_windows(
             select(EnrollmentWindow).where(EnrollmentWindow.race_distance_id == distance.id)
         )
     }
-    tiers = _effective_windows(item)
+    tiers = effective_windows(item)
     for tier in tiers:
         window = stored.pop(tier.phase_name, None)
         if window is None:
             session.add(_new_window(event, distance, tier))
         else:
-            _update_window(window, tier)
+            _update_window(window, tier, repeats=f"phase:{tier.phase_name}" in item.repeated)
     if complete and item.windows:
         _drop_open(session, stored.values())
 
@@ -93,16 +101,17 @@ def _new_window(event: Event, distance: RaceDistance, tier: WindowDraft) -> Enro
     )
 
 
-def _update_window(window: EnrollmentWindow, tier: WindowDraft) -> None:
-    """Update a phase. Zero is a price, None is silence."""
-    # A page can bring the end forward and not say when the phase began.
-    window.opens_at = tier.opens_at or min(window.opens_at, tier.closes_at)
-    window.closes_at = tier.closes_at
-    window.price_cents = tier.price_cents
-    if tier.federated_price_cents is not None:
-        window.federated_price_cents = tier.federated_price_cents
-    if tier.insurance_cents is not None:
-        window.insurance_cents = tier.insurance_cents
+def _update_window(window: EnrollmentWindow, tier: WindowDraft, *, repeats: bool) -> None:
+    """Update a phase. Zero is a price, None is silence, and a repeated phase only fills blanks."""
+    if not repeats:
+        # A page can bring the end forward and not say when the phase began.
+        window.opens_at = tier.opens_at or min(window.opens_at, tier.closes_at)
+        window.closes_at = tier.closes_at
+        window.price_cents = tier.price_cents
+    for name in ("federated_price_cents", "insurance_cents"):
+        value = field_of(tier, name)
+        if value is not None and not (repeats and field_of(window, name) is not None):
+            setattr(window, name, value)
 
 
 def _drop_open(session: Session, windows: Iterable[EnrollmentWindow]) -> None:

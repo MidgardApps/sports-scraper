@@ -3081,3 +3081,50 @@ milestones:
             instructions:
               files: [api/src/sports_api/adapters_ical.py, api/src/sports_api/adapters_dates.py]
             verification: [sh scripts/check-ci-local.sh]
+      - id: RACE-061
+        status: done
+        title: Link the results of a race, settle sources that disagree, and bound every request
+        overview:
+          problem: >-
+            No race had a link to its results, because the pages of finished races were not read again. Two
+            sources that disagree about a climb or a price without a phase took turns. The change feed refused
+            its own cursor to a reader that began with a time. A large body, an unexpected error, and many
+            pre-fills at once had no limit or no fixed answer.
+          goal: The catalog has what a client needs to find results, and it changes only when a source does.
+        decision: >-
+          In the context of a catalog that other services follow, facing sources that disagree and pages that
+          change after the race, we decided to remember what each source said last and to read the page of a
+          finished race again for its results link only, to achieve facts that move only with news and a catalog
+          without personal data, accepting one more column and a few requests per finished race.
+        acceptance_criteria:
+          - Reading two sources again without news writes no change, also for the climb and a bare price
+          - A finished race gets the link to its results, and nothing behind the link is read
+          - A cursor of the change feed works without the time that began it
+          - A body over the limit gets 413, and an unexpected error a fixed answer
+          - The upgrade keeps every race id
+        guardrail_refs: [PY-TEST-001, APP-SQL-001]
+        tasks:
+          - id: RACE-061-T1
+            status: done
+            title: Remember what each source said, and read the results link of finished races
+            instructions:
+              files: [api/src/sports_api/pipeline_said.py, api/src/sports_api/crawl_results.py, api/src/sports_api/adapters_results.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-061-T2
+            status: done
+            title: Free the feed cursor from its time, and correct the dates, the addresses, and the phone rule
+            instructions:
+              files: [api/src/sports_api/changes.py, api/src/sports_api/httpclient.py, api/src/sports_api/adapters_dates.py, api/src/sports_api/submissions.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-061-T3
+            status: done
+            title: Limit the body and the pre-fills, answer every error, and close the documents in production
+            instructions:
+              files: [api/src/sports_api/middleware.py, api/src/sports_api/app.py, api/src/sports_api/submission_prefill.py, api/Dockerfile, web/Dockerfile]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: RACE-061-T4
+            status: done
+            title: Show a cut calendar and the reason of a refused submission
+            instructions:
+              files: [web/src/api/client.ts, web/src/ui/submit/SubmitPage.tsx, web/src/ui/prazos/DeadlinesPage.tsx, web/src/ui/edit/EditPage.tsx]
+            verification: [sh scripts/check-ci-local.sh]

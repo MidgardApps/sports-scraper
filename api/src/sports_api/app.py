@@ -12,6 +12,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.invalid_request import invalid_request, unstorable_value
+from sports_api.middleware import BodyLimit, Unhandled
 from sports_api.present import ApiError, _api_error
 from sports_api.routes import router
 from sports_api.routes_admin import admin_router
@@ -72,11 +73,14 @@ def create_app(
     Returns:
         A FastAPI application.
     """
+    # The contract is api/openapi.json. The live copy is a help for development only.
+    is_open = settings.environment != "production"
     app = FastAPI(
         title="sports-scraper",
-        version="1.9.0",
-        openapi_url="/api/v1/openapi.json",
-        docs_url="/api/v1/docs",
+        version="1.10.0",
+        openapi_url="/api/v1/openapi.json" if is_open else None,
+        docs_url="/api/v1/docs" if is_open else None,
+        redoc_url=None,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -86,6 +90,8 @@ def create_app(
     )
     sessions = factory or make_session_factory(make_engine(settings))
     app.add_middleware(_BindRequest, settings=settings, sessions=sessions, clock=clock)
+    app.add_middleware(BodyLimit)
+    app.add_middleware(Unhandled)
     app.add_middleware(SecurityHeaders)
     app.add_exception_handler(ApiError, _api_error)
     app.add_exception_handler(RequestValidationError, invalid_request)

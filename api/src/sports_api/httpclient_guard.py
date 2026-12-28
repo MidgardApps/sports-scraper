@@ -83,7 +83,7 @@ def host_is_denied(host: str) -> bool:
     Returns:
         True when the host must not be contacted.
     """
-    return _is_under(host, DENY_HOSTS)
+    return is_under(host, DENY_HOSTS)
 
 
 def host_needs_opt_in(host: str) -> bool:
@@ -95,11 +95,19 @@ def host_needs_opt_in(host: str) -> bool:
     Returns:
         True for a Tier 1B host and its subdomains.
     """
-    return _is_under(host, OPT_IN_HOSTS)
+    return is_under(host, OPT_IN_HOSTS)
 
 
-def _is_under(host: str, domains: frozenset[str]) -> bool:
-    """Return whether a host is one of the domains or a subdomain of one."""
+def is_under(host: str, domains: frozenset[str]) -> bool:
+    """Return whether a host is one of the domains or a subdomain of one.
+
+    Args:
+        host: Hostname.
+        domains: Registered domains.
+
+    Returns:
+        True for a domain of the list and for everything below it.
+    """
     labels = host.lower().rstrip(".").split(".")
     return any(".".join(labels[start:]) in domains for start in range(len(labels)))
 

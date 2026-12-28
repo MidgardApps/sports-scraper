@@ -12,6 +12,7 @@ from sports_api.adapters_types import PAGE_CAP
 from sports_api.config import Settings
 from sports_api.crawl_context import Crawl, Fetcher, fetch_page, url_is_denied
 from sports_api.crawl_detail import read_details
+from sports_api.crawl_results import read_results_links
 from sports_api.httpclient import FetchResult, HttpStatusError
 from sports_api.models import Event, EventSource
 from sports_api.pipeline import close_run, ingest_page, open_run, stored_id, upsert_event
@@ -106,6 +107,7 @@ def _draft_for(
         event_type=event.event_type,
         sub_discipline=event.sub_discipline,
         is_youth=event.is_youth,
+        results_url=found.results_url if event.status == "completed" else "",
     )
 
 
@@ -137,6 +139,7 @@ def run_source(
     within_days = REFRESH_DAYS if kind == "refresh" else None
     listed, failure = _read_calendars(crawl, entries, within_days)
     read_details(crawl, listed)
+    read_results_links(crawl)
     failure = "" if crawl.run.pages_fetched else failure or "no calendar page"
     close_run(crawl.run, failure, understood=crawl.understood)
     session.commit()

@@ -91,3 +91,31 @@ def test_the_worker_asks_the_model_only_when_allowed(session: Session) -> None:
         session, event, "https://a.test/r", body, on, transport=service.transport, now=now
     )
     assert (len(service.requests), event.start_place) == (1, "Largo da Feira")
+
+
+@pytest.mark.parametrize(
+    ("link", "stays"),
+    [
+        ("https://clube.example/reg.pdf", True),
+        ("https://www.clube.example/reg.pdf/", True),
+        ("https://clube.example/outro.pdf", False),
+        ("https://clube.example/reg", False),
+        ("https://clube.example", False),
+        ("https://", False),
+        (7, False),
+    ],
+)
+def test_an_address_must_be_written_in_the_document(link: Json, stays: bool) -> None:
+    """The word "regulamento" is on every page, so it is no proof of an address."""
+    answer: Json = {
+        "regulamento_url": link,
+        "guia_do_atleta_url": "https://inventado.example/guia.pdf",
+        "evidence": [
+            {"field": "regulamento_url", "quote": "Regulamento"},
+            {"field": "guia_do_atleta_url", "quote": "Regulamento"},
+        ],
+    }
+    kept = keep_quoted(answer, "Regulamento em HTTPS://clube.example/reg.pdf. Inscrições abertas.")
+    assert isinstance(kept, dict)
+    assert ("regulamento_url" in kept) == stays
+    assert "guia_do_atleta_url" not in kept

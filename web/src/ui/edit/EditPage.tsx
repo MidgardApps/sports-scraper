@@ -134,6 +134,8 @@ function EditForm({ api, apiKey, event, analysis, saved, list, onSaved }: FormPr
       onSaved(await api.editEvent(apiKey, event.id, body));
     } catch (error) {
       setProblem(problemText(error));
+    } finally {
+      // Two answers in one millisecond keep the same form, so it cannot wait for a new one.
       setSending(false);
     }
   }

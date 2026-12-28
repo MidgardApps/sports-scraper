@@ -7,6 +7,7 @@ from selectolax import lexbor
 from sports_api.adapters_dates import build_distances, parse_pt_date, region_from_text
 from sports_api.adapters_lines import mark_lines, split_lines
 from sports_api.adapters_races import races_from_lines
+from sports_api.adapters_results import results_link
 from sports_api.adapters_types import EventDraft, HTMLParser
 from sports_api.httpclient import FetchResult
 from sports_api.modalities import classify_event
@@ -34,7 +35,6 @@ _LINK_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("regulamento_url", ("regulamento",)),
     ("guia_do_atleta_url", ("guia",)),
     ("gpx_url", (".gpx", "track")),
-    ("results_url", ("resultado", "classificac")),
     ("registration_url", ("inscr", "regist")),
 )
 
@@ -95,7 +95,7 @@ def node_lines(node: HtmlNode | None) -> list[str]:
 
 
 def extract_doc_links(parser: HTMLParser | HtmlNode, base_url: str) -> dict[str, str]:
-    """Extract sanitized document, GPX, registration, and results links.
+    """Extract sanitized document, GPX, and registration links.
 
     Args:
         parser: Parsed document, or the part of it to read.
@@ -262,7 +262,7 @@ def detail_from_html(page: FetchResult, source_id: str) -> EventDraft | None:
         registration_url=links.get("registration_url", ""),
         regulamento_url=links.get("regulamento_url", ""),
         guia_do_atleta_url=links.get("guia_do_atleta_url", ""),
-        results_url=links.get("results_url", ""),
+        results_url=results_link(parser, page.url, start.year),
         is_youth=is_youth,
         description=text[:1500],
         distances=races,

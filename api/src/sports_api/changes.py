@@ -46,8 +46,12 @@ class ChangePage(NamedTuple):
 _V2 = "v2"
 
 
-def _fingerprint(since: datetime | None, event_ids: tuple[uuid.UUID, ...]) -> str:
-    """Return eight hex digits that name the filters of a cursor."""
+def _fingerprint(event_ids: tuple[uuid.UUID, ...], since: datetime | None = None) -> str:
+    """Return eight hex digits that name the filters of a cursor.
+
+    ``since`` is no part of a new cursor: the position is already past it, so a reader that starts
+    with a time goes on with the cursor alone. The cursors of 1.9.0 and older did include it.
+    """
     canonical = (since.isoformat() if since else "") + "|" + ",".join(sorted(map(str, event_ids)))
     return hashlib.sha256(canonical.encode()).hexdigest()[:8]
 
@@ -58,7 +62,7 @@ def _encode_change_cursor(feed_seq: int, fingerprint: str) -> str:
     return base64.urlsafe_b64encode(payload).decode("ascii")
 
 
-def _decode_change_cursor(session: Session, cursor: str, fingerprint: str) -> int:
+def _decode_change_cursor(session: Session, cursor: str, fingerprints: set[str]) -> int:
     """Return the feed_seq after which to read.
 
     A cursor of the first release, ``<iso time>|<uuid>``, still works for one release. It
@@ -68,7 +72,7 @@ def _decode_change_cursor(session: Session, cursor: str, fingerprint: str) -> in
     Args:
         session: Open database session.
         cursor: The cursor of the caller.
-        fingerprint: Fingerprint of the filters of this request.
+        fingerprints: Fingerprints that the filters of this request can have.
 
     Returns:
         The feed_seq after which to read.
@@ -79,7 +83,7 @@ def _decode_change_cursor(session: Session, cursor: str, fingerprint: str) -> in
     raw = base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8")
     if raw.startswith(f"{_V2}|"):
         _, seq, found = raw.split("|")
-        if found != fingerprint:
+        if found not in fingerprints:
             raise ValueError("cursor belongs to other filters")
         return int(seq)
     ts_str, id_str = raw.split("|", 1)
@@ -115,8 +119,9 @@ def list_event_changes(
         ValueError: Invalid ``event_ids`` or ``cursor``.
     """
     event_ids = parse_uuid_list(event_ids_raw)
-    fingerprint = _fingerprint(since, event_ids)
-    after = _decode_change_cursor(session, cursor, fingerprint) if cursor else 0
+    fingerprint = _fingerprint(event_ids)
+    accepted = {fingerprint, _fingerprint(event_ids, since)}
+    after = _decode_change_cursor(session, cursor, accepted) if cursor else 0
     # Read before the page: a row that commits between the two reads has a higher number.
     visible = session.scalar(select(func.max(EventChange.feed_seq))) or 0
     stmt = select(EventChange).where(EventChange.feed_seq > after)

@@ -94,7 +94,10 @@ def _span(folded: str) -> tuple[date, date] | None:
         return None
     first, first_month, last, last_month, year = found.groups()
     end = safe_date(int(year), MONTHS.get(last_month, 0), int(last))
-    start = safe_date(int(year), MONTHS.get(first_month or last_month, 0), int(first))
+    begins = MONTHS.get(first_month or last_month, 0)
+    # The year belongs to the last day, so "31 de dezembro a 1 de janeiro de 2027" starts in 2026.
+    before = begins == 12 and MONTHS.get(last_month, 0) == 1
+    start = safe_date(int(year) - before, begins, int(first))
     if start is None or end is None or not 0 <= (end - start).days <= _LONGEST_RACE:
         return None
     return start, end

@@ -28,6 +28,20 @@ OPENING_SOON = timedelta(days=14)
 CLOSING_SOON = timedelta(days=7)
 
 
+def field_of(row: object, name: str) -> object:
+    """Read a field whose name is only known at run time.
+
+    Args:
+        row: Stored row or draft.
+        name: Name of the field.
+
+    Returns:
+        Its value. The caller checks the type.
+    """
+    value: object = getattr(row, name)
+    return value
+
+
 def normalize_name(value: str) -> str:
     """Fold accents, case, and whitespace.
 

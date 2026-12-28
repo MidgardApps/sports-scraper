@@ -27,6 +27,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Release v1.7.1 (`RACE-055`) | Done: the API image without SQLite, TypeScript hold (`RACE-054`), `v1.7.1` |
 | Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. The old names go away in 2.0.0 (`RACE-056-T2`) |
 | Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
+| Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -40,6 +41,7 @@ Only the last line, `check-ci-local passed`, means success. The gate uses its ow
 It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.1.0 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, Prettier `format:check`, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; the backup and restore scripts (ShellCheck and shfmt in pinned images, the same stores as the Compose volumes, and a round trip of the seeded stack that compares the rows of every table); and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones are image-guard, the two publish jobs, dependency-review, CodeQL, Scorecard, and the weekly mutation jobs.
 
 Pinned reusable workflows:
+
 - `commondevops`: `v6.33.0` (`f7932e71ccde0323e83423dc58a2633d8d1a6341`)
 - `containerdevops`: `6.27.0` (`ddad4e921bbc52089d9b18ca6f1886cf6a3065ef`)
 - `pydevops`: `4.1.0` (`c062711dfefb96233b34f7ed4cd115f080213a96`)
@@ -125,6 +127,9 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `web/src/storage.ts` wraps `localStorage`. Use `browserStorage()`, never `window.localStorage`, because blocked site data throws and leaves a blank page. `CrashPanel` catches any other page failure.
 - A download never waits with a lock or a transaction: a request passes `release=True` to `fetch_cached`, and the crawler commits before `crawl.fetch`. `download_deadline(seconds)` in `httpclient.py` bounds redirects, policy files, and waits together. `DownloadDeadlineError` is never kept as the policy of a site.
 - `analysis.py` ends its transaction before it calls the model, and it writes nothing to the event. Keep it so.
+- `pipeline_said.py` decides whether a source brings news. `EventSource.announced_facts` holds what it said last, and `DistanceDraft.repeated` names the facts that may only fill blanks. A new number of a distance goes into `METRICS`.
+- `crawl_results.py` reads the page of a finished race for its results link only, never with the model. An adapter whose pages link results sets `links_results`. `adapters_results.results_link` decides which link counts.
+- `middleware.py` holds the body limits and the answer to an unexpected error. Its PDF limit equals `client_max_body_size` in `web/nginx.conf`.
 - `guard.py` is the only place that checks who calls an operator route.
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
@@ -157,7 +162,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Deploy `v1.9.0` to the test VM with the guide in the README. It needs the `LLM_DEFAULT_*` names in `.env` by 2.0.0.
+- Deploy `v1.10.0` to the test VM with the guide in the README. It needs the `LLM_DEFAULT_*` names in `.env` by 2.0.0.
 - Login, `RACE-037`. Until then, do not publish a port of the test VM.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
@@ -169,6 +174,7 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 
 ## Recent history
 
+- `feature-feed-and-http-fixes` (`RACE-061`): results links, sources that disagree, limits, and `v1.10.0`.
 - `feature-release-1-9-0` (`RACE-060`): `rescan.yml`, PostgreSQL 18.7, pylint comments that were no longer needed, and `v1.9.0`.
 - `feature-model-variable-names` (`RACE-056`): clearer names for the model variables, and `v1.8.0`.
 - `feature-release-1-7-1` (`RACE-055`): `v1.7.1`, after PR #296 took SQLite out of the API image and recorded the TypeScript hold.
@@ -192,4 +198,4 @@ The web app uses no `sessionStorage`, IndexedDB, cookie, or service worker. A ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-24 — wave 9 is done and shipped as v1.9.0. RACE-037 (login), RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*
+*Last updated: 2026-12-28 — the fixes of wave 10 are shipped as v1.10.0. RACE-037 (login), RACE-053 (next Python and Node lines), RACE-054 (TypeScript hold), and RACE-056-T2 (old names, in 2.0.0) are open.*

@@ -36,6 +36,7 @@ def _page(days: str, deadline: str) -> FetchResult:
     [
         ("29 e 30 de Janeiro de 2027", date(2027, 1, 29), date(2027, 1, 30)),
         ("30 de janeiro a 1 de fevereiro de 2027", date(2027, 1, 30), date(2027, 2, 1)),
+        ("31 de dezembro a 1 de janeiro de 2027", date(2026, 12, 31), date(2027, 1, 1)),
         ("20-21 Mar 2027", date(2027, 3, 20), date(2027, 3, 21)),
         ("9 de Janeiro de 2027", date(2027, 1, 9), date(2027, 1, 9)),
     ],

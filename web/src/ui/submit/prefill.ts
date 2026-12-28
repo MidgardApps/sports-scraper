@@ -1,4 +1,4 @@
-import type { SubmissionIn, SubmissionPrefill } from "../../api/client.ts";
+import { ApiProblem, type SubmissionIn, type SubmissionPrefill } from "../../api/client.ts";
 import type { MessageKey } from "../../i18n/catalog.ts";
 import { districtRegion } from "../../place.ts";
 
@@ -8,6 +8,20 @@ const REFUSALS: Record<string, MessageKey> = {
   bad_url: "prefillBadUrl",
   rate_limited: "prefillBusy",
 };
+
+const NOT_SENT: Record<string, MessageKey> = {
+  duplicate_event: "submitDuplicate",
+  bad_name: "submitName",
+  bad_dates: "problemDates",
+  bad_url: "problemUrl",
+  pii_rejected: "problemPii",
+  rate_limited: "prefillBusy",
+};
+
+/** The reason for a submission that was not stored, when the visitor can do something about it. */
+export function refusalMessage(error: unknown): MessageKey {
+  return (error instanceof ApiProblem ? NOT_SENT[error.code] : undefined) ?? "submitError";
+}
 
 /** The message for a refused pre-fill. An unknown code reads as a page that could not be opened. */
 export function prefillMessage(code: string): MessageKey {

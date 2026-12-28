@@ -32,7 +32,8 @@ def test_public_and_private_answers_carry_the_headers(session: Session, settings
 def test_the_docs_keep_their_scripts(session: Session, settings: Settings) -> None:
     """A strict policy would blank the interactive docs. They keep the other headers."""
     _ = session
-    docs = call(_client(settings), "GET", "/api/v1/docs")
+    here = settings.model_copy(update={"environment": "development"})
+    docs = call(_client(here), "GET", "/api/v1/docs")
     assert docs.status_code == 200
     assert "content-security-policy" not in docs.headers
     assert docs.headers["x-content-type-options"] == "nosniff"

@@ -210,22 +210,25 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
     events: async () => page(events),
     event: async () => detail,
-    enrollments: async () => [
-      {
-        id: "w",
-        event_id: event.id,
-        name: event.name,
-        event_type: event.event_type,
-        slug: event.slug,
-        start_date: event.start_date,
-        municipality: event.municipality,
-        distance_name: "18 km",
-        phase_name: "Regular",
-        opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-        closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-        price_eur: "25.00",
-      },
-    ],
+    enrollments: async () => ({
+      isCut: false,
+      rows: [
+        {
+          id: "w",
+          event_id: event.id,
+          name: event.name,
+          event_type: event.event_type,
+          slug: event.slug,
+          start_date: event.start_date,
+          municipality: event.municipality,
+          distance_name: "18 km",
+          phase_name: "Regular",
+          opens_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+          closes_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+          price_eur: "25.00",
+        },
+      ],
+    }),
     elevation: async () => [],
     municipalities: async () => [],
     facets: async () => ({

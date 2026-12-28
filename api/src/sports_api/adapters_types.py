@@ -84,6 +84,8 @@ class DistanceDraft:
     closes_at: datetime | None = None
     phase_name: str = "Regular"
     windows: list[WindowDraft] = field(default_factory=list)
+    # Facts that this source said before, or says beside another one. They only fill blanks.
+    repeated: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -118,6 +120,7 @@ class EventDraft:
     description: str = ""
     distances: list[DistanceDraft] = field(default_factory=list)
     distances_complete: bool = False
+    repeats_price: bool = False
 
 
 class Adapter(Protocol):
@@ -148,6 +151,8 @@ class CalendarAdapter:
     enabled: bool = True
     # False when the page of an event says nothing that its calendar does not.
     has_pages: bool = True
+    # True when the page of a finished race links its results.
+    links_results: bool = False
 
     def calendar_urls(self) -> list[str]:
         """Return the pages the crawl starts from.

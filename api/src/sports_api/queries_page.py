@@ -1,6 +1,7 @@
 """Keyset pages for every supported event sort."""
 
 import base64
+import math
 import uuid
 from datetime import date
 from typing import Protocol
@@ -105,7 +106,7 @@ def _seek(sort: str, cursor: str, point: Point | None) -> ColumnElement[bool]:
         return (column > cents) | ((column == cents) & (Event.id > ident))
     if sort == "near":
         return _seek_near(key, ident, point)
-    km = float(key)
+    km = _finite(key)
     kilometres = _km()
     return (kilometres > km) | ((kilometres == km) & (Event.id > ident))
 
@@ -138,6 +139,14 @@ def _keyed(cursor: str, sort: str) -> tuple[str, uuid.UUID]:
     return key, uuid.UUID(ident)
 
 
+def _finite(text: str) -> float:
+    """Read a length of a cursor. PostgreSQL sorts NaN after every number, so it is refused."""
+    km = float(text)
+    if not math.isfinite(km):
+        raise ValueError(text)
+    return km
+
+
 def _distance_key(session: Session, event: Event) -> str:
     """Distance key."""
     least = session.scalar(
@@ -159,7 +168,7 @@ def _away(point: Point | None) -> ColumnElement[float]:
 def _seek_near(key: str, ident: uuid.UUID, point: Point | None) -> ColumnElement[bool]:
     """Continue after a race at a distance, on a day. The cursor holds both."""
     km_text, day_text = key.split("|", 1)
-    km, day = float(km_text), date.fromisoformat(day_text)
+    km, day = _finite(km_text), date.fromisoformat(day_text)
     away = _away(point)
     after_day = (Event.start_date > day) | ((Event.start_date == day) & (Event.id > ident))
     return (away > km) | ((away == km) & after_day)

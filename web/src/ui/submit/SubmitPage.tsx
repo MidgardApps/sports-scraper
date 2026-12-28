@@ -10,7 +10,7 @@ import { PlacePicker } from "../explorer/PlacePicker.tsx";
 import { PageTitle } from "../States.tsx";
 import { FIELD, FIELD_LABEL, MAIN_BUTTON } from "../styles.ts";
 import { PrefillBox } from "./PrefillBox.tsx";
-import { withPrefill } from "./prefill.ts";
+import { refusalMessage, withPrefill } from "./prefill.ts";
 
 const REGIONS = ["mainland", "madeira", "azores"] as const;
 const YEARS = yearsAround(0, 3);
@@ -55,19 +55,22 @@ function Label({ text, required = false }: { text: string; required?: boolean })
 
 export function SubmitPage({ api }: { api: Api }) {
   const [form, setForm] = useState<SubmissionIn>(INITIAL);
-  const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "ok">("idle");
+  const [problem, setProblem] = useState<MessageKey | null>(null);
   const update = (change: Partial<SubmissionIn>) =>
     setForm((current) => ({ ...current, ...change }));
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setStatus("sending");
+    setProblem(null);
     try {
       await api.createSubmission(form);
       setStatus("ok");
       setForm(INITIAL);
-    } catch {
-      setStatus("error");
+    } catch (error) {
+      setStatus("idle");
+      setProblem(refusalMessage(error));
     }
   }
 
@@ -196,9 +199,9 @@ export function SubmitPage({ api }: { api: Api }) {
             {t("submitOk")}
           </p>
         ) : null}
-        {status === "error" ? (
+        {problem ? (
           <p data-testid="sub-error" role="alert" className="text-sm font-medium text-danger-ink">
-            {t("submitError")}
+            {t(problem)}
           </p>
         ) : null}
       </form>

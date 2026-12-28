@@ -4,6 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as DeadlineError
 from datetime import date
+from queue import Full, Queue
 
 import httpx
 from sqlalchemy import Connection, Engine
@@ -25,6 +26,8 @@ from sports_api.urls import require_http_url
 DEADLINE_SECONDS = 25.0
 # The reading runs in these threads, so a slow site holds one of them, not the request.
 _READERS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="prefill")
+# Every request that waits also holds a thread of the server, which has 40 for all routes.
+_WAITING: Queue[None] = Queue(maxsize=12)
 
 
 def prefill_submission(
@@ -50,12 +53,31 @@ def prefill_submission(
         The facts that the page states.
 
     Raises:
-        ApiError: The address is wrong, the page cannot be fetched, it holds no race, or the
-            reading took longer than ``DEADLINE_SECONDS``.
+        ApiError: The address is wrong, the page cannot be fetched, it holds no race, too
+            many others are waiting, or the reading took longer than ``DEADLINE_SECONDS``.
     """
     address = require_http_url(url, "url", ApiError)
     if not address:
         raise ApiError(400, "bad_url", "url must be a valid http/https URL")
+    try:
+        _WAITING.put_nowait(None)
+    except Full as exc:
+        raise ApiError(429, "rate_limited", "too many pages are being read") from exc
+    try:
+        return _read_in_time(session, address, settings, today, client, transport)
+    finally:
+        _WAITING.get_nowait()
+
+
+def _read_in_time(
+    session: Session,
+    address: str,
+    settings: Settings,
+    today: date,
+    client: CachingClient | None,
+    transport: httpx.BaseTransport | None,
+) -> SubmissionPrefillOut:
+    """Wait for the reading of a page, up to the deadline."""
     # This request waits for the reading, and holds no connection meanwhile.
     session.commit()
     give_up_at = time.monotonic() + DEADLINE_SECONDS

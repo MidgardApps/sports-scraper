@@ -258,7 +258,10 @@ test("sparse distance fields still render", async () => {
 });
 
 test("an empty deadline list renders", async () => {
-  const calendar = await render("/calendar", { ...fakeApi(), enrollments: async () => [] });
+  const calendar = await render("/calendar", {
+    ...fakeApi(),
+    enrollments: async () => ({ rows: [], isCut: false }),
+  });
   assert.equal(calendar.host.querySelectorAll("[data-testid=opening-soon] li").length, 0);
   calendar.unmount();
 });

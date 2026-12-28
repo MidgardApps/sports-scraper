@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 
 from sports_api.models import EnrollmentWindow, Event, RaceDistance
+from sports_api.textutil import field_of
 
 _EVENT_BLANKS = (
     "official_url",
@@ -56,23 +57,17 @@ _DISTANCE_BLANKS = (
 )
 
 
-def _read(row: object, name: str) -> object:
-    """Return a column."""
-    value: object = getattr(row, name)
-    return value
-
-
 def _fill(kept: object, gone: object, fields: Iterable[str]) -> None:
     """Copy each field that the kept row leaves empty. Zero and False are answers."""
     for name in fields:
-        if _read(kept, name) in (None, ""):
-            setattr(kept, name, _read(gone, name))
+        if field_of(kept, name) in (None, ""):
+            setattr(kept, name, field_of(gone, name))
 
 
 def _either(kept: object, gone: object, flags: Iterable[str]) -> None:
     """Set each flag that one of the rows has."""
     for name in flags:
-        if _read(gone, name) is True:
+        if field_of(gone, name) is True:
             setattr(kept, name, True)
 
 
@@ -93,16 +88,15 @@ def fill_event(keep: Event, gone: Event) -> None:
     if not keep.municipality and gone.municipality:
         # The parts of a place belong together.
         for name in _PLACE:
-            setattr(keep, name, _read(gone, name))
+            setattr(keep, name, field_of(gone, name))
     keep.competitions = sorted({*keep.competitions, *gone.competitions})
     keep.circuits_and_certifications = sorted(
         {*keep.circuits_and_certifications, *gone.circuits_and_certifications}
     )
     keep.circuits = sorted({*keep.circuits, *gone.circuits})
     keep.organizer_social_urls = sorted({*keep.organizer_social_urls, *gone.organizer_social_urls})
-    keep.search_text = " ".join(
-        dict.fromkeys([*keep.search_text.split(), *gone.search_text.split()])
-    )
+    words: list[str] = [*keep.search_text.split(), *gone.search_text.split()]
+    keep.search_text = " ".join(dict.fromkeys(words))
     keep.price_min_cents = min(_known(keep.price_min_cents, gone.price_min_cents), default=None)
     keep.price_max_cents = max(_known(keep.price_max_cents, gone.price_max_cents), default=None)
     keep.last_seen_at = max(_known(keep.last_seen_at, gone.last_seen_at), default=None)
