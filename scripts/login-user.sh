@@ -40,7 +40,9 @@ add)
 		echo "$name exists" >&2
 		exit 1
 	fi
-	digest="$(docker run --rm --network none "$IMAGE" authelia crypto hash generate argon2 --random --random.length 64 |
+	# The cost is the one of deploy/authelia.yml.
+	digest="$(docker run --rm --network none "$IMAGE" authelia crypto hash generate argon2 \
+		--variant argon2id --memory 19456 --iterations 2 --parallelism 1 --random --random.length 64 |
 		sed -n 's/^Digest: //p')"
 	test -n "$digest"
 	jq --arg name "$name" --arg email "$email" --arg group "sports-${role}s" --arg full "${5:-$name}" --arg digest "$digest" \

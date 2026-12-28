@@ -25,8 +25,15 @@ authentication_backend:
     path: /auth/users.json
     # A person who is added or disabled counts at once.
     watch: true
+    # The argon2id setting that OWASP recommends. The default takes 64 MiB for each sign-in, so a few at
+    # once would use up the memory of the container. scripts/login-user.sh has the same numbers.
     password:
       algorithm: argon2
+      argon2:
+        variant: argon2id
+        memory: 19456
+        iterations: 2
+        parallelism: 1
 
 password_policy:
   zxcvbn:

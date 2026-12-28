@@ -216,6 +216,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       MAIL_FROM: ${MAIL_FROM:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Go frees the memory of old hashes only when it comes near this limit.
+      GOMEMLIMIT: 300MiB
     configs:
       - source: authelia
         target: /config/configuration.yml
@@ -231,8 +233,9 @@ services:
     volumes:
       - ${AUTH_DIR:-./auth}:/auth
     tmpfs: [/tmp]
-    # A password hash takes 64 MiB.
-    mem_limit: 256m
+    # A sign-in takes 19 MiB for the password hash, so this is enough for twelve at once, which
+    # scripts/check-login.py does. A rule at Cloudflare stops a flood (README).
+    mem_limit: 384m
 
   # The only way in from the internet. It opens connections to Cloudflare, so the firewall needs no
   # open port. Two host names are set in the Cloudflare dashboard: the app goes to http://web:8080

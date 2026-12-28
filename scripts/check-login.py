@@ -7,6 +7,7 @@ public host names in headers, and it sends each request to the container that th
 import http.client
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
@@ -80,6 +81,20 @@ print("ok   an operator needs a second factor")
 _, back = sign_in("stranger")
 assert "error=access_denied" in back and "code=" not in back, back
 print("ok   a person without a group gets no access")
+
+
+
+def first_factor(name: str) -> int:
+    """Send only the password, which is the part that needs memory."""
+    who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
+    return Browser().ask("POST", f"https://{LOGIN}/api/firstfactor", who)[0]
+
+
+# A container that runs out of memory drops the connection, and `ask` raises.
+with ThreadPoolExecutor(12) as people:
+    answers = list(people.map(first_factor, ["reader"] * 72))
+assert HTTPStatus.OK in answers and max(answers) < HTTPStatus.INTERNAL_SERVER_ERROR, answers
+print("ok   many sign-ins at once do not stop the login server")
 
 status, _, _ = Browser().ask("GET", f"https://{APP}/api/v1/events")
 assert status == HTTPStatus.UNAUTHORIZED

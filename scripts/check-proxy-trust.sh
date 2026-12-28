@@ -74,7 +74,8 @@ sh scripts/login-user.sh remove gone
 # The test knows the passwords, which the scripts never show.
 password="$(openssl rand -hex 16)"
 digest="$(docker run --rm --network none "$(stack config --images | grep authelia/)" \
-	authelia crypto hash generate argon2 --password "$password" | sed -n 's/^Digest: //p')"
+	authelia crypto hash generate argon2 --variant argon2id --memory 19456 --iterations 2 --parallelism 1 \
+	--password "$password" | sed -n 's/^Digest: //p')"
 users="$(jq --arg digest "$digest" '.users[].password = $digest | .users.stranger.groups = []' "$AUTH_DIR/users.json")"
 printf '%s\n' "$users" >"$AUTH_DIR/users.json"
 
