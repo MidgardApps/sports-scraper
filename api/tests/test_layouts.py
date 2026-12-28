@@ -70,6 +70,7 @@ def test_a_list_with_known_columns_asks_no_model(session: Session) -> None:
     model = FakeService(chat(ROLES))
     first = layout_of(session, TABLE, _settings(), transport=model.transport)
     assert (first.known, first.columns.name, first.columns.time) == (False, [1], 3)
+    assert first.columns.two_part_time == "minutes_seconds"
     later = TABLE.model_copy(deep=True)
     later.columns[1].shapes = ["Aaaaaa Aaa", "Aa Aaaaa Aaaa"]
     second = layout_of(session, later, _settings(), transport=model.transport)
