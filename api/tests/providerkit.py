@@ -10,15 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
+from jwt.algorithms import ECAlgorithm
 
 ISSUER = "https://auth.example.org"
 CLIENT = "sports-scraper"
 PROOF = "word-of-the-client"
-
-
-def make_key() -> ec.EllipticCurvePrivateKey:
-    """Make a signing key."""
-    return ec.generate_private_key(ec.SECP256R1())
 
 
 @dataclass
@@ -31,7 +27,9 @@ class Provider:
     issuer: str = ISSUER
     works: bool = True
     signs_with: ec.EllipticCurvePrivateKey | None = None
-    key: ec.EllipticCurvePrivateKey = field(default_factory=make_key)
+    key: ec.EllipticCurvePrivateKey = field(
+        default_factory=lambda: ec.generate_private_key(ec.SECP256R1())
+    )
     asked: dict[str, str] = field(default_factory=dict)
 
     def client(self) -> httpx.Client:
@@ -58,26 +56,14 @@ class Provider:
 
     def _discovery(self) -> httpx.Response:
         """Return the addresses."""
-        return httpx.Response(
-            200,
-            json={
-                "issuer": self.issuer,
-                "authorization_endpoint": f"{ISSUER}/authorize",
-                "token_endpoint": f"{ISSUER}/token",
-                "userinfo_endpoint": f"{ISSUER}/userinfo",
-                "jwks_uri": f"{ISSUER}/jwks",
-            },
-        )
+        routes = {f"{name}_endpoint": f"{ISSUER}/{name}" for name in ("token", "userinfo")}
+        routes |= {"authorization_endpoint": f"{ISSUER}/authorize", "jwks_uri": f"{ISSUER}/jwks"}
+        return httpx.Response(200, json={"issuer": self.issuer, **routes})
 
     def _keys(self) -> httpx.Response:
         """Return the public key."""
-        numbers = self.key.public_key().public_numbers()
-        x, y = (
-            base64.urlsafe_b64encode(part.to_bytes(32)).rstrip(b"=").decode()
-            for part in (numbers.x, numbers.y)
-        )
-        key = {"kty": "EC", "crv": "P-256", "x": x, "y": y, "kid": "1", "alg": "ES256"}
-        return httpx.Response(200, json={"keys": [key]})
+        key = ECAlgorithm.to_jwk(self.key.public_key(), as_dict=True)
+        return httpx.Response(200, json={"keys": [{**key, "kid": "1", "alg": "ES256"}]})
 
     def _tokens(self, request: httpx.Request) -> httpx.Response:
         """Check the client, the code, and the verifier, then sign the ID token."""

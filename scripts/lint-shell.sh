@@ -12,11 +12,13 @@ in_image() {
 
 # These are checked at every severity.
 set -- scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh \
-	scripts/restore-check.sh scripts/check-proxy-trust.sh scripts/lint-shell.sh
+	scripts/restore-check.sh scripts/check-proxy-trust.sh scripts/check-forwarded.sh \
+	scripts/backup-offsite.sh scripts/login-setup.sh scripts/login-user.sh scripts/openapi-major.sh \
+	scripts/lint-shell.sh
 in_image "$SHELLCHECK_IMAGE" -x -P SCRIPTDIR -s sh "$@"
 in_image "$SHFMT_IMAGE" -d "$@"
 
 # The older scripts keep the error threshold of the org profile.
 in_image "$SHELLCHECK_IMAGE" -S error -x -P SCRIPTDIR scripts/check-pins.sh scripts/check-threshold-drift.sh \
-	scripts/check-workflow-callers.sh scripts/check-forwarded.sh scripts/e2e-env.sh scripts/run-ops-local.sh
+	scripts/check-workflow-callers.sh scripts/e2e-env.sh scripts/run-ops-local.sh
 echo "lint-shell ok"

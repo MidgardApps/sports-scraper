@@ -2,11 +2,14 @@
 
 from datetime import UTC, datetime, timedelta
 
+from callapi import call
 from sqlalchemy.orm import Session
+from starlette.testclient import TestClient
 
 from sports_api.access import _hash
 from sports_api.guard import PLAIN_COOKIE
 from sports_api.models import AccessToken, LoginSession
+from sports_api.schema_access import NewTokenOut
 
 OPERATOR = {"Authorization": "Bearer operator-of-the-tests"}
 READER = {"Authorization": "Bearer reader-of-the-tests"}
@@ -42,3 +45,9 @@ def cookies_of(session: Session, name: str, *, is_operator: bool = False) -> dic
     )
     session.commit()
     return {PLAIN_COOKIE: f"session of {name}"}
+
+
+def made_token(client: TestClient, path: str, name: str) -> NewTokenOut:
+    """Make a token or a link as the signed-in person."""
+    reply = call(client, "POST", path, headers=ORIGIN, body={"name": name})
+    return NewTokenOut.model_validate_json(reply.content)

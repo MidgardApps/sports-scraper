@@ -11,7 +11,7 @@ cd "$ROOT"
 
 export COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROJECT_NAME=sports-gate-vm
 export POSTGRES_USER=sports POSTGRES_PASSWORD=sports-gate-only POSTGRES_DB=sports
-export SCHEDULE_ENABLED=false LLM_DEFAULT_API_KEY= COMPOSE_PROFILES=internet SMTP_ADDRESS=
+export SCHEDULE_ENABLED=false LLM_DEFAULT_API_KEY='' COMPOSE_PROFILES=internet SMTP_ADDRESS=''
 export AUTH_HOST=auth.example.org PUBLIC_URL=https://races.example.org
 # Its own port and subnet, so it runs beside a local stack.
 export WEB_PORT=15174 PROXY_SUBNET=10.213.77.64/28 WEB_ADDRESS=10.213.77.74 CATALOG_NETWORK=sports-gate-vm-catalog

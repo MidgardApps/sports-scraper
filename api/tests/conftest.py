@@ -14,6 +14,7 @@ from sqlalchemy import make_url, text
 from sqlalchemy.orm import Session
 
 from accesskit import add_callers
+from providerkit import Provider
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.ratelimit import reset_limits
@@ -68,6 +69,14 @@ def _database_of_this_process() -> Iterator[None]:
         finally:
             os.environ["DATABASE_URL"] = shared
             link.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(name))
+
+
+@pytest.fixture(name="provider")
+def _provider(monkeypatch: pytest.MonkeyPatch) -> Provider:
+    """The provider that the routes reach."""
+    found = Provider()
+    monkeypatch.setattr("sports_api.routes_access.connect", found.client)
+    return found
 
 
 @pytest.fixture(scope="session")
