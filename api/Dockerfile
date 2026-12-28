@@ -21,10 +21,9 @@ RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/lib/python3.13/site-packages/pip* \
         /usr/local/lib/python3.13/sqlite3 /usr/local/lib/python3.13/lib-dynload/_sqlite3.*.so \
     && adduser -D -u 10001 app \
-    && mkdir -p /opt/sports/.cache /empty-tmp \
-    && touch /empty-tmp/.keep \
-    && chown -R 10001:10001 /opt/sports/.cache /empty-tmp \
-    && chmod 1777 /empty-tmp
+    && mkdir -p /opt/sports/.cache /empty/tmp \
+    && chown -R 10001:10001 /opt/sports/.cache \
+    && chmod 1777 /empty/tmp
 COPY --from=build --chown=10001:10001 /src/.venv /opt/sports/.venv
 COPY --from=build --chown=10001:10001 /src/src /opt/sports/src
 COPY --from=build --chown=10001:10001 /src/alembic /opt/sports/alembic
@@ -42,7 +41,8 @@ COPY --from=runtime /etc/ssl /etc/ssl
 COPY --from=runtime /etc/passwd /etc/passwd
 COPY --from=runtime /etc/group /etc/group
 COPY --from=runtime --chown=10001:10001 /opt/sports /opt/sports
-COPY --from=runtime --chown=10001:10001 --chmod=1777 /empty-tmp /tmp
+# The folder above /tmp is copied, because older builders ignore --chmod for the target itself.
+COPY --from=runtime /empty/ /
 ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/sports/src \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -50,4 +50,4 @@ ENV PATH=/opt/sports/.venv/bin:/usr/local/bin:/usr/bin:/bin \
 WORKDIR /opt/sports
 USER 10001:10001
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "sports_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "sports_api.main:app", "--no-access-log", "--host", "0.0.0.0", "--port", "8000"]
