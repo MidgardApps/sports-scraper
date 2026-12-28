@@ -12,7 +12,7 @@ from sports_api.modalities import is_youth_name
 from sports_api.models import Event, RaceDistance
 from sports_api.pipeline_said import METRICS
 from sports_api.pipeline_windows import sync_windows
-from sports_api.textutil import distance_bucket, normalize_name
+from sports_api.textutil import distance_bucket, field_of, normalize_name
 from sports_api.urls import safe_http_url
 
 _WALK = "walk"
@@ -223,16 +223,16 @@ def _is_youth(event_name: str, item: DistanceDraft) -> bool:
 def _apply_stated(distance: RaceDistance, item: DistanceDraft) -> None:
     """Take the values the draft states. A blank is silence, and zero is a value."""
     for name in (*METRICS, "start_datetime", "utmb_index_category"):
-        _take(distance, item, name, getattr(item, name))
-    for name in ("gpx_url", "course_map_url"):
-        _take(distance, item, name, safe_http_url(getattr(item, name)))
+        _take(distance, item, name, field_of(item, name))
+    _take(distance, item, "gpx_url", safe_http_url(item.gpx_url))
+    _take(distance, item, "course_map_url", safe_http_url(item.course_map_url))
     distance.results_url = safe_http_url(item.results_url) or distance.results_url
     distance.results_published_at = item.results_published_at or distance.results_published_at
 
 
 def _take(distance: RaceDistance, item: DistanceDraft, name: str, value: object) -> None:
     """Store one stated value. What a source only repeats does not replace another answer."""
-    held = getattr(distance, name) not in (None, "")
+    held = field_of(distance, name) not in (None, "")
     if value not in (None, "") and not (held and name in item.repeated):
         setattr(distance, name, value)
 

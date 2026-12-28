@@ -39,7 +39,8 @@ class BodyLimit:
             receive: ASGI receive channel.
             send: ASGI send channel.
         """
-        if scope["type"] != "http":
+        kind: str = scope["type"]
+        if kind != "http":
             await self.app(scope, receive, send)
             return
         is_upload = _UPLOAD.match(str(scope.get("path", ""))) is not None
@@ -97,12 +98,14 @@ class Unhandled:
         async def watch(message: Message) -> None:
             """Remember that the answer has begun."""
             nonlocal started
-            started = started or message["type"] == "http.response.start"
+            step: str = message["type"]
+            started = started or step == "http.response.start"
             await send(message)
 
         try:
             await self.app(scope, receive, watch)
         except Exception as error:
+            kind: str = scope["type"]
             get_logger().error("unhandled_error", kind=type(error).__name__)
-            if scope["type"] == "http" and not started:
+            if kind == "http" and not started:
                 await _problem(500, "internal_error", "something went wrong")(scope, receive, send)
