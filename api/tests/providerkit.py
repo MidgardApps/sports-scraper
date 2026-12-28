@@ -4,16 +4,14 @@ import base64
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
-import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 from jwt.algorithms import ECAlgorithm
 
-ISSUER = "https://auth.example.org"
-CLIENT = "sports-scraper"
+from signkit import CLIENT, ISSUER, id_token
+
 PROOF = "word-of-the-client"
 
 
@@ -79,19 +77,7 @@ class Provider:
         )
         if not is_known:
             return httpx.Response(400, json={"error": "invalid_grant"})
-        now = int(datetime.now(UTC).timestamp())
-        claims = {
-            "iss": ISSUER,
-            "aud": CLIENT,
-            "sub": "person-1",
-            "iat": now,
-            "exp": now + 60,
-            "nonce": self.asked["nonce"],
-            **self.claims,
-        }
-        signed = jwt.encode(
-            claims, self.signs_with or self.key, algorithm="ES256", headers={"kid": "1"}
-        )
+        signed = id_token(self.signs_with or self.key, self.asked["nonce"], self.claims)
         return httpx.Response(200, json={"access_token": "opaque", "id_token": signed})
 
     def _userinfo(self, request: httpx.Request) -> httpx.Response:

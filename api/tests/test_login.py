@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from loginkit import COOKIE, HOME, browser_of, log_in, status_of
-from providerkit import ISSUER, Provider
+from providerkit import Provider
+from signkit import ISSUER
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.oidc import Login, LoginFailed
