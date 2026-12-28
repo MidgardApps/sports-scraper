@@ -1,9 +1,10 @@
-"""Manage the tokens of programs from the command line, before anybody can sign in.
+"""Manage the access of programs and people from the command line, without a login.
 
 python -m sports_api.tokens add skadi
 python -m sports_api.tokens add backup-check --operator
 python -m sports_api.tokens list
 python -m sports_api.tokens delete <id>
+python -m sports_api.tokens sign-out
 """
 
 import argparse
@@ -13,7 +14,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from sports_api.access import issue_token, list_tokens, revoke_token
+from sports_api.access import close_all_logins, issue_token, list_tokens, revoke_token
 from sports_api.config import load_settings
 from sports_api.db import make_engine, make_session_factory
 
@@ -38,6 +39,7 @@ def run(session: Session, arguments: list[str]) -> str:
     add.add_argument("--operator", action="store_true", help="it may change the catalog")
     commands.add_parser("list", help="list tokens and calendar links")
     commands.add_parser("delete", help="stop a token").add_argument("id", type=uuid.UUID)
+    commands.add_parser("sign-out", help="end the login of everybody")
     chosen = parser.parse_args(arguments)
     if chosen.command == "add":
         made = datetime.now(UTC)
@@ -48,6 +50,8 @@ def run(session: Session, arguments: list[str]) -> str:
         if not revoke_token(session, chosen.id):
             raise SystemExit("no token has this id")
         return "deleted"
+    if chosen.command == "sign-out":
+        return f"{close_all_logins(session)} logins ended"
     return "\n".join(
         f"{row.id}  {row.kind}  {row.role}  {row.name}  last used: {row.last_used_on or 'never'}"
         for row in list_tokens(session)

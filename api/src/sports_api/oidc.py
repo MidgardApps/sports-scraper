@@ -10,7 +10,7 @@ import hmac
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import httpx
 import jwt
@@ -186,13 +186,21 @@ class Login:
     def _provider(self) -> _Provider:
         """Read the discovery document. Its issuer has to be the configured one."""
         issuer = self.settings.oidc_issuer
-        address = self.settings.oidc_discovery_url or (
-            f"{issuer.rstrip('/')}/.well-known/openid-configuration"
-        )
+        address = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
         found = _read(_Provider, self._send("GET", address))
         if found.issuer != issuer:
             raise LoginFailed("issuer")
         return found
+
+    def _route(self, address: str) -> tuple[str, dict[str, str]]:
+        """Send a call over the internal address, and name the public one as a proxy does."""
+        internal = self.settings.oidc_internal_url
+        if not internal:
+            return address, {}
+        public = urlsplit(address)
+        path = f"{public.path}?{public.query}" if public.query else public.path
+        headers = {"X-Forwarded-Proto": public.scheme, "X-Forwarded-Host": public.netloc}
+        return f"{internal.rstrip('/')}{path}", headers
 
     def _claims(self, provider: _Provider, id_token: str) -> _Claims:
         """Check the signature, the issuer, the audience, and the times of an ID token."""
@@ -223,8 +231,11 @@ class Login:
         auth: tuple[str, str] | None = None,
     ) -> bytes:
         """Call the provider. A redirect or any other status than 200 is a failure."""
+        address, outside = self._route(address)
         try:
-            reply = self.http.request(method, address, data=data, headers=headers, auth=auth)
+            reply = self.http.request(
+                method, address, data=data, headers={**outside, **(headers or {})}, auth=auth
+            )
         except httpx.HTTPError as exc:
             raise LoginFailed(type(exc).__name__) from exc
         if reply.status_code != 200:

@@ -166,7 +166,7 @@ also_copy = ["alembic", "alembic.ini", "src", "scripts"]
 pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cacheprovider"]
 
 [tool.deptry]
-known_first_party = ["sports_api", "tests", "scripts"]
+known_first_party = ["sports_api", "tests", "scripts", "dev"]
 extend_exclude = ["alembic/versions"]
 
 # psycopg is the SQLAlchemy driver named in DATABASE_URL (postgresql+psycopg://), never imported.
@@ -176,7 +176,7 @@ DEP002 = ["psycopg"]
 # Dead code (PY-QUAL-003). vulture reads the exclude of pydevops 4.1.0, where a path with `build` or
 # `dist` in it is skipped, so no module is named that way.
 [tool.vulture]
-paths = ["src", "tests", "alembic", "scripts"]
+paths = ["src", "tests", "alembic", "scripts", "dev"]
 # FastAPI reaches the route functions through their decorators, Pydantic calls the model
 # validators, and pytest calls the fixtures.
 ignore_decorators = ["@*router.*", "@model_validator", "@pytest.fixture"]

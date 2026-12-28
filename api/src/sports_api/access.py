@@ -70,6 +70,20 @@ def close_login(session: Session, token: str) -> None:
     session.commit()
 
 
+def close_all_logins(session: Session) -> int:
+    """Sign everybody out. Tokens and calendar links stay.
+
+    Args:
+        session: Database session.
+
+    Returns:
+        How many logins ended.
+    """
+    ended = len(session.scalars(delete(LoginSession).returning(LoginSession.token_hash)).all())
+    session.commit()
+    return ended
+
+
 def person_of(session: Session, token: str, now: datetime) -> Identity | None:
     """Find who a cookie belongs to.
 

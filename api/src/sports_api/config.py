@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     public_url: str = "http://127.0.0.1:5173"
     # The OpenID Connect provider. Without an issuer nobody can sign in, and only tokens work.
     oidc_issuer: str = ""
-    # Only when this service reaches the provider under another address than a browser.
-    oidc_discovery_url: str = ""
+    # Where this service calls the provider, when a browser uses another address for it.
+    oidc_internal_url: str = ""
     oidc_client_id: str = "sports-scraper"
     oidc_client_secret: SecretStr = SecretStr("")
     oidc_reader_group: str = "sports-readers"

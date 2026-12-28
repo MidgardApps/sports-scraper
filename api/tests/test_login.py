@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import httpx2
 import pytest
 from callapi import call, code_of
@@ -14,6 +15,7 @@ from providerkit import CLIENT, ISSUER, PROOF, Provider
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
+from sports_api.oidc import Login, LoginFailed
 
 _HOME = "https://races.example.org"
 _COOKIE = "__Host-sports"
@@ -178,3 +180,25 @@ def test_without_a_provider_there_is_no_login(settings: Settings, session: Sessi
     _ = session
     plain = TestClient(create_app(settings), follow_redirects=False)
     assert code_of(call(plain, "GET", "/api/v1/auth/login")) == "login_unavailable"
+
+
+def test_calls_to_the_provider_can_stay_inside_the_network(settings: Settings) -> None:
+    """The internal address gets the calls, and the headers of a proxy name the public one."""
+    seen: list[tuple[str, str, str]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        """Note the call, and give no document."""
+        named = request.headers["x-forwarded-host"]
+        seen.append((str(request.url), request.headers["x-forwarded-proto"], named))
+        return httpx.Response(500)
+
+    inside = settings.model_copy(
+        update={"oidc_issuer": ISSUER, "oidc_internal_url": "http://provider:9091/"}
+    )
+    with (
+        httpx.Client(transport=httpx.MockTransport(answer)) as http,
+        pytest.raises(LoginFailed, match="status 500"),
+    ):
+        Login(inside, http).start("/")
+    address = "http://provider:9091/.well-known/openid-configuration"
+    assert seen == [(address, "https", "auth.example.org")]

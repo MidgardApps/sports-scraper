@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from accesskit import OPERATOR, ORIGIN, READER, cookies_of
+from sports_api.access import Identity, open_login, person_of
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.schema_access import NewTokenOut
@@ -166,3 +168,14 @@ def test_the_command_line_makes_the_first_token(
     with pytest.raises(SystemExit):
         run(session, ["delete", "nothing"])
     assert "invalid UUID" in capsys.readouterr().err
+
+
+def test_the_command_line_signs_everybody_out(client: TestClient, session: Session) -> None:
+    """Every cookie stops working, and a token goes on."""
+    now = datetime.now(UTC)
+    cookies = [open_login(session, Identity(name, False, name), now) for name in ("ana", "rui")]
+    secret = run(session, ["add", "skadi"])
+    assert run(session, ["sign-out"]) == "2 logins ended"
+    assert [person_of(session, cookie, now) for cookie in cookies] == [None, None]
+    bearer = {"Authorization": f"Bearer {secret}"}
+    assert call(client, "GET", "/api/v1/events", headers=bearer).status_code == 200
