@@ -1,0 +1,11 @@
+[Unit]
+Description=Sunday at 04:00 UTC: restart when an update needs it
+
+[Timer]
+# One hour after the nightly backup. A missed Sunday is not made up in the middle of the week.
+OnCalendar=Sun *-*-* 04:00:00 UTC
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

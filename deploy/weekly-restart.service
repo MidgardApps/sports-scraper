@@ -1,0 +1,11 @@
+# A system unit. As root:
+#   install -m 644 deploy/weekly-restart.service deploy/weekly-restart.timer /etc/systemd/system/
+#   systemctl enable --now weekly-restart.timer
+[Unit]
+Description=Restart this machine when an installed update needs it
+# The package manager creates this file. Without it, the service does nothing.
+ConditionPathExists=/run/reboot-required
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --no-block reboot

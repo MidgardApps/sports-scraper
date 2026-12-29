@@ -1,3 +1,5 @@
+import { connect, type Socket } from "node:net";
+
 import type { APIResponse } from "@playwright/test";
 
 import { expect, test } from "./fixtures.ts";
@@ -76,4 +78,29 @@ test("an error of nginx on an API path carries the one strict set", async ({ req
   const unknown = await request.get("/api/v1/no-such-path");
   expect(unknown.status()).toBe(404);
   expectHardened(unknown, "a 404 of the API", API_HEADERS);
+});
+
+test("400 clients that never finish their request keep nobody else out", async ({
+  request,
+  baseURL,
+}) => {
+  const { hostname, port } = new URL(baseURL ?? "");
+  const slow = await Promise.all(
+    Array.from(
+      { length: 400 },
+      () =>
+        new Promise<Socket>((resolve, reject) => {
+          const socket = connect(Number(port), hostname, () => {
+            socket.write("GET / HTTP/1.1\r\nHost: x\r\nX-Slow: ");
+            resolve(socket);
+          });
+          socket.on("error", reject);
+        }),
+    ),
+  );
+  try {
+    expect((await request.get("/api/v1/health")).status()).toBe(200);
+  } finally {
+    slow.forEach((socket) => socket.destroy());
+  }
 });

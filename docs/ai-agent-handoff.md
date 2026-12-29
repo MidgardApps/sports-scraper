@@ -32,6 +32,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
 | Move to the organisation `MidgardApps` (`RACE-065`) | Done: `v2.2.1`. The images are private packages of the organisation, and the test VM runs them |
 | Limits per IPv6 network, refusal log, container firewall (`RACE-066`) | Done: `v2.3.0` |
+| Attack test and weekly restart (`RACE-067`) | Done: `v2.4.0`. A scanner, generated requests, 93 hand-written cases, and an overload ran against a local copy. One finding, the 128 connections of the web server, is fixed |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -190,6 +191,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
+- `feature-weekly-restart` (`RACE-067`): `deploy/weekly-restart.timer`, more connections in `web/nginx.conf`, and `v2.4.0`.
 - `feature-harden-public-endpoints` (`RACE-066`): one count per /64 network, refusal lines in the log, `scripts/watch-refusals.sh`, `deploy/container-firewall.sh`, and `v2.3.0`.
 - `feature-move-to-midgardapps` (`RACE-065`): links, image names, access to the CI images, and `v2.2.1`.
 - `feature-agpl-and-code-list` (`RACE-063`, `RACE-064`): AGPL-3.0-only, the source link, the fixed list of codes, no redirect to http, and `v2.2.0`.
@@ -219,4 +221,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 — limits, refusal log, and container firewall before the addresses open (RACE-066, v2.3.0). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-29 — attack test of a local copy and a weekly restart (RACE-067, v2.4.0). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
