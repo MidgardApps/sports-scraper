@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An operator no longer sees the models and the tokens. Name an admin after the upgrade: `sh scripts/login-user.sh role NAME admin`.
 - A changed role, a removal, or a locked password ends the open sessions at once.
-- The upgrade ends every session, so everybody signs in again once.
+- End every session once after the upgrade (README, "Upgrade"), because a removal cannot end one from before it.
 
 ## [2.6.0] - 2026-12-29
 

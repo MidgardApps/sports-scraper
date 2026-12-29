@@ -127,6 +127,18 @@ def load_settings() -> Settings:
     return Settings()
 
 
+def _need_client_secret(settings: Settings) -> None:
+    """Refuse a login, or a service for people, without the secret that proves who asks."""
+    if settings.oidc_client_secret.get_secret_value():
+        return
+    for name, address in (
+        ("OIDC_ISSUER", settings.oidc_issuer),
+        ("PEOPLE_URL", settings.people_url),
+    ):
+        if address:
+            raise SystemExit(f"{name} needs OIDC_CLIENT_SECRET")
+
+
 def validate_settings(settings: Settings) -> None:
     """Refuse a login without a secret, an address without HTTPS, and an undocumented public bind.
 
@@ -139,10 +151,7 @@ def validate_settings(settings: Settings) -> None:
     address = urlsplit(settings.public_url)
     if address.scheme != "https" and address.hostname not in _LOOPBACK:
         raise SystemExit("PUBLIC_URL must use https unless it is on this machine")
-    if settings.oidc_issuer and not settings.oidc_client_secret.get_secret_value():
-        raise SystemExit("OIDC_ISSUER needs OIDC_CLIENT_SECRET")
-    if settings.people_url and not settings.oidc_client_secret.get_secret_value():
-        raise SystemExit("PEOPLE_URL needs OIDC_CLIENT_SECRET")
+    _need_client_secret(settings)
     if settings.bind_host != "127.0.0.1" and not settings.local_publish:
         raise SystemExit("BIND_HOST other than loopback requires LOCAL_PUBLISH=1")
     try:

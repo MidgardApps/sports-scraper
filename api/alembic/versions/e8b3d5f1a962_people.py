@@ -1,7 +1,7 @@
 """Add the links to an account, and who has signed in.
 
-Every session ends once: a session from before cannot be found by the short name of its person, so it
-would outlive a removal.
+A session from before cannot be found by the short name of its person, so it would outlive a removal
+for up to a day. The upgrade notes in the README therefore end every session once.
 
 Revision ID: e8b3d5f1a962
 Revises: d1f6b3c8a240
@@ -23,7 +23,7 @@ def _ops() -> Operations:
 
 
 def upgrade() -> None:
-    """Add both tables, and sign everybody out."""
+    """Add both tables."""
     ops = _ops()
     ops.execute("SET LOCAL lock_timeout = '5s'")
     ops.create_table(
@@ -55,7 +55,6 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("used_at IS NULL"),
     )
-    ops.execute("DELETE FROM login_sessions")
 
 
 def downgrade() -> None:

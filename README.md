@@ -138,7 +138,7 @@ What is stored about people:
 3. Run `docker compose -f docker-compose.prod.yml pull` and `docker compose -f docker-compose.prod.yml up -d --wait`.
 4. Run `docker compose -f docker-compose.prod.yml restart authelia` when `deploy/authelia.yml` or `deploy/login-mail/` changed. The login server reads them only at its start.
 
-**To 2.7.0:** everybody signs in again once. An operator no longer sees the models, the tokens, and the people, so name an admin: `sh scripts/login-user.sh role ana admin`. "Nunca entrou" means not since this version. To go back to 2.6.0, set that person to `operator` first, because the old version does not know the group `sports-admins`, and restore the backup.
+**To 2.7.0:** an operator no longer sees the models, the tokens, and the people, so name an admin: `sh scripts/login-user.sh role ana admin`. Then end every session once with `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`. The page cannot end a session from before the upgrade when a person is removed. "Nunca entrou" means not since this version. To go back to 2.6.0, set that person to `operator` first, because the old version does not know the group `sports-admins`, and restore the backup.
 
 ### On a machine in a separate network (DMZ)
 

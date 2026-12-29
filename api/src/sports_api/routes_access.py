@@ -18,7 +18,7 @@ from sports_api.access import (
     revoke_token,
 )
 from sports_api.guard import ADMINS, Person, SessionDep, SignedIn, cookie_name, limit_rate
-from sports_api.logging import get_logger
+from sports_api.logging import warn
 from sports_api.models_access import AccessToken
 from sports_api.oidc import Attempt, Login, LoginFailed, NoAccess, connect
 from sports_api.present import ApiError
@@ -99,7 +99,7 @@ def login(request: Request, target: _TEXT = "/") -> RedirectResponse:
         with connect() as http:
             address, attempt = Login(settings, http).start(_own_path(target))
     except LoginFailed as exc:
-        get_logger().warning("login_unavailable", reason=str(exc))
+        warn("login_unavailable", reason=str(exc))
         raise ApiError(503, "login_unavailable", "the identity provider does not answer") from exc
     response = RedirectResponse(address, status_code=302)
     kept = base64.urlsafe_b64encode(attempt.model_dump_json().encode()).decode()
@@ -151,7 +151,7 @@ def callback(
             someone = Login(current_settings(), http).finish(attempt, state, code)
     except (LoginFailed, ValueError) as exc:
         # A cookie that is missing or damaged is a ValueError too.
-        get_logger().warning("login_failed", reason=type(exc).__name__)
+        warn("login_failed", reason=type(exc).__name__)
         return _back("/?login=failed")
     except NoAccess:
         return _back("/?login=no-access")

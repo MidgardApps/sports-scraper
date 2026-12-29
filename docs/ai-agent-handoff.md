@@ -234,4 +234,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 (roles, people, and invitations, v2.7.0)*
+*Last updated: 2026-12-29 (roles, people, and invitations, v2.7.0).*

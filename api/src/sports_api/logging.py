@@ -66,3 +66,13 @@ def get_logger() -> structlog.stdlib.BoundLogger:
         A bound structlog logger.
     """
     return structlog.stdlib.get_logger()
+
+
+def warn(event: str, **facts: str) -> None:
+    """Log a warning. The methods of a logger have no type for their result, and this has one.
+
+    Args:
+        event: Name of the event.
+        **facts: What to keep with it. Never a value that somebody could misuse.
+    """
+    get_logger().warning(event, **facts)

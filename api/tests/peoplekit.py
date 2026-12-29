@@ -6,27 +6,29 @@ import smtplib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
 import httpx
 import httpx2
 import pytest
-from callapi import call
-from pydantic import SecretStr
+from callapi import call, code_of
+from pydantic import SecretStr, TypeAdapter
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from accesskit import ORIGIN, cookies_of
 from sports_api.app import create_app
 from sports_api.config import Settings
-from sports_api.models import KnownPerson
+from sports_api.models import AccountLink, KnownPerson
 from sports_api.people_mail import MailServer
 from sports_api.people_service import PeopleSettings, make_app, service_key
 from sports_api.schema_people import InvitationOut, InvitationsOut, PeopleListOut, PersonOut
 
 SECRET = SecretStr("shared-with-the-login")
+USERS = TypeAdapter(dict[str, dict[str, dict[str, object]]])
 # What the list holds as the password of Rui.
 OLD = "h2"
 GOOD = "cavalo bateria agrafo correto"
@@ -63,12 +65,22 @@ class Club:
 
     def users(self) -> dict[str, dict[str, object]]:
         """Read the file as the login server does."""
-        found: dict[str, dict[str, dict[str, object]]] = json.loads(self.file.read_text())
-        return found["users"]
+        return USERS.validate_json(self.file.read_bytes())["users"]
 
     def ask(self, method: str, path: str, **body: str | bool) -> httpx2.Response:
         """Call a route as the admin."""
         return call(self.admin, method, f"/api/v1/admin{path}", headers=ORIGIN, body=body or None)
+
+    def refusal(self, method: str, path: str, **body: str | bool) -> tuple[int, str]:
+        """Return why a call was refused."""
+        reply = self.ask(method, path, **body)
+        return reply.status_code, code_of(reply)
+
+    def age(self, days: int) -> None:
+        """Make every link older."""
+        for row in self.session.scalars(select(AccountLink)):
+            row.expires_at -= timedelta(days=days)
+        self.session.commit()
 
     def open_link(self, action: str, **body: str) -> httpx2.Response:
         """Call a route of a link without a login."""

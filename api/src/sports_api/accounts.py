@@ -110,11 +110,7 @@ class Accounts:
         Raises:
             ApiError: The person has an account or an open invitation (409).
         """
-        for one in self.people.everybody():
-            if one.username == new.username:
-                raise ApiError(409, "person_exists", "somebody already has this short name")
-            if one.email.casefold() == new.email.casefold():
-                raise ApiError(409, "address_in_use", "somebody already has this address")
+        self._refuse_known(new)
         for row in self.invitations():
             is_same = row.username == new.username or row.email.casefold() == new.email.casefold()
             if row.used_at is not None or not is_same:
@@ -277,6 +273,14 @@ class Accounts:
         self.session.delete(row)
         self.session.commit()
         self._tell_change(person)
+
+    def _refuse_known(self, new: Invitation) -> None:
+        """Refuse a short name or an address that somebody has."""
+        for one in self.people.everybody():
+            if one.username == new.username:
+                raise ApiError(409, "person_exists", "somebody already has this short name")
+            if one.email.casefold() == new.email.casefold():
+                raise ApiError(409, "address_in_use", "somebody already has this address")
 
     def _open_invitation(self, link_id: uuid.UUID) -> AccountLink:
         """Find an invitation that nobody accepted."""

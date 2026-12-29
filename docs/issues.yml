@@ -3473,7 +3473,7 @@ milestones:
           In the context of a login server that keeps its people in a file next to its keys, facing an API that the
           internet reaches, we decided to let one small service without a public port write that file and send the
           mails, to achieve a page for people while the hashes and the mail password stay away from the API,
-          accepting one more container and a sign-in of everybody after the upgrade.
+          accepting one more container.
         acceptance_criteria:
           - An invitation shows whether the mail left, failed, expired, or was accepted, and can be sent again or cancelled
           - A link works once, for its time, and for its purpose, and the database holds only its hash

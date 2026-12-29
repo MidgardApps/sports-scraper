@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, params
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from sports_api.logging import configure_logging, get_logger
+from sports_api.logging import configure_logging, get_logger, warn
 from sports_api.people_file import NewPerson, PeopleFile, Person, Refusal, Refused
 from sports_api.people_mail import Mail, MailServer, Writer
 from sports_api.roles import Role
@@ -39,7 +39,7 @@ class PeopleSettings(BaseSettings):
     users_file: Path = Path("/auth/users.json")
     public_url: str
     auth_host: str
-    oidc_client_secret: SecretStr = Field(min_length=1)
+    oidc_client_secret: Annotated[SecretStr, Field(min_length=1)]
     smtp_address: str = ""
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
@@ -80,6 +80,7 @@ def service_key(client_secret: SecretStr) -> str:
 
 
 _bearer = HTTPBearer(auto_error=False)
+_Sent = Annotated[HTTPAuthorizationCredentials | None, params.Depends(_bearer)]
 
 
 @dataclass(frozen=True)
@@ -91,7 +92,9 @@ class PeopleService:
     writer: Writer
     key: str
 
-    def check(self, sent: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> None:
+    def check(
+        self, sent: Annotated[HTTPAuthorizationCredentials | None, params.Depends(_bearer)]
+    ) -> None:
         """Refuse a caller without the key.
 
         Args:
@@ -176,9 +179,15 @@ class _NoKey(Exception):
     """The caller is not the API."""
 
 
+def _say(code: str, status: int) -> JSONResponse:
+    """Answer with a code that the API knows."""
+    body: dict[str, str] = {"code": code}
+    return JSONResponse(body, status_code=status)
+
+
 def _no_key(_request: Request, _error: Exception) -> JSONResponse:
     """Answer a caller without the key."""
-    return JSONResponse({"code": "unauthorized"}, status_code=401)
+    return _say("unauthorized", 401)
 
 
 def _refused(_request: Request, error: Exception) -> JSONResponse:
@@ -186,13 +195,13 @@ def _refused(_request: Request, error: Exception) -> JSONResponse:
     code: Refusal = error.code if isinstance(error, Refused) else "unreadable"
     if code == "unreadable":
         get_logger().error("people_unreadable")
-    return JSONResponse({"code": code}, status_code=_STATUS[code])
+    return _say(code, _STATUS[code])
 
 
 def _mail_failed(_request: Request, error: Exception) -> JSONResponse:
     """Say that no mail left. The text of the error can hold an address, so its kind is enough."""
-    get_logger().warning("mail_failed", reason=type(error).__name__)
-    return JSONResponse({"code": "mail_failed"}, status_code=502)
+    warn("mail_failed", reason=type(error).__name__)
+    return _say("mail_failed", 502)
 
 
 def make_app(settings: PeopleSettings) -> FastAPI:
@@ -216,7 +225,7 @@ def make_app(settings: PeopleSettings) -> FastAPI:
         Writer(settings.public_url, settings.auth_host, settings.mail_from),
         service_key(settings.oidc_client_secret),
     )
-    router = APIRouter(dependencies=[Depends(service.check)])
+    router = APIRouter(dependencies=[params.Depends(service.check)])
     router.get("/people")(service.everybody)
     router.post("/people", status_code=204)(service.add)
     router.put("/people/{username}/role", status_code=204)(service.set_role)

@@ -1,8 +1,10 @@
 """Database fixtures backed by the Compose Postgres service."""
 
+import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -14,6 +16,7 @@ from sqlalchemy import make_url, text
 from sqlalchemy.orm import Session
 
 from accesskit import add_callers
+from peoplekit import START, Club, club_of
 from providerkit import Provider
 from sports_api import people_file
 from sports_api.config import Settings
@@ -128,3 +131,20 @@ def session(settings: Settings) -> Iterator[Session]:  # pylint: disable=redefin
     finally:
         db.close()
         engine.dispose()
+
+
+@pytest.fixture(name="club")
+def _club(
+    settings: Settings, session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Club]:
+    """An admin called Ana and an operator called Rui."""
+    with club_of(settings, session, tmp_path, monkeypatch) as club:
+        yield club
+
+
+@pytest.fixture(name="people_list")
+def _people_list(tmp_path: Path) -> Path:
+    """A list with two people."""
+    file = tmp_path / "users.json"
+    file.write_text(json.dumps(START), encoding="utf-8")
+    return file
