@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-29
+
+### Added
+
+- The login page has the button "Voltar ao calendário" for a person who has signed in.
+- `GET /api/v1/auth/start` sends a browser to the login at the public address of the app.
+
+### Fixed
+
+- A person who signed in on the login page itself, for example after "Logout" or a mail for a new password, stayed on that page. Now the calendar opens.
+- On wide screens, the name of a second factor covered its buttons in "Manage devices".
+- The fields for the code were almost invisible in the dark theme.
+
 ## [2.5.0] - 2026-12-29
 
 ### Added

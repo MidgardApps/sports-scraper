@@ -64,6 +64,16 @@ def test_the_groups_decide_the_role(
     assert call(stranger, "GET", "/api/v1/events").status_code == 401
 
 
+def test_the_login_page_finds_the_way_to_the_app(settings: Settings, session: Session) -> None:
+    """The address comes from the settings, and never from the request."""
+    _ = session
+    browser = browser_of(settings)
+    asked = {"Host": "auth.example.org", "X-Forwarded-Host": "evil.example.org"}
+    reply = call(browser, "GET", "/api/v1/auth/start?target=//evil.example.org", headers=asked)
+    assert (reply.status_code, reply.headers["location"]) == (302, f"{HOME}/api/v1/auth/login")
+    assert "set-cookie" not in reply.headers
+
+
 def test_a_session_ends_after_a_day(
     settings: Settings, session: Session, provider: Provider
 ) -> None:

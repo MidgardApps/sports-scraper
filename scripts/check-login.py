@@ -25,7 +25,9 @@ class Browser:
         self.cookies: dict[str, dict[str, str]] = {APP: {}, LOGIN: {}}
         self.forwarded = f"{invented}, {VISITOR}"
 
-    def ask(self, method: str, address: str, body: dict | None = None) -> tuple[int, str, str]:
+    def ask(
+        self, method: str, address: str, body: dict | None = None, referer: str = ""
+    ) -> tuple[int, str, str]:
         """Send a request, and return the status, the place of a redirect, and the text."""
         parts = urlsplit(address)
         cookies = self.cookies[parts.netloc]
@@ -38,6 +40,8 @@ class Browser:
         }
         if body is not None:
             headers["Content-Type"] = "application/json"
+        if referer:
+            headers["Referer"] = referer
         path = f"{parts.path}?{parts.query}" if parts.query else parts.path
         connection = http.client.HTTPConnection(*INSIDE[parts.netloc], timeout=20)
         connection.request(method, path, json.dumps(body) if body is not None else None, headers)
@@ -57,7 +61,9 @@ def sign_in(name: str) -> tuple[Browser, str]:
     status, address, _ = browser.ask("GET", f"https://{APP}/api/v1/auth/login?target=/prazos")
     assert status == HTTPStatus.FOUND and urlsplit(address).netloc == LOGIN, (status, address)
     # The tunnel speaks http to the web app, and the login still has to come back over HTTPS.
-    assert parse_qs(urlsplit(address).query)["redirect_uri"][0].startswith(f"https://{APP}/"), address
+    assert parse_qs(urlsplit(address).query)["redirect_uri"][0].startswith(f"https://{APP}/"), (
+        address
+    )
     who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
     status, _, text = browser.ask("POST", f"https://{LOGIN}/api/firstfactor", who)
     assert status == HTTPStatus.OK, (status, text)
@@ -89,7 +95,6 @@ assert "error=access_denied" in back and "code=" not in back, back
 print("ok   a person without a group gets no access")
 
 
-
 def first_factor(name: str) -> int:
     """Send only the password, which is the part that needs memory."""
     who = {"username": name, "password": PASSWORD, "keepMeLoggedIn": False}
@@ -117,7 +122,12 @@ else:
 
 status, _, text = Browser().ask("GET", f"https://{LOGIN}/")
 assert status == HTTPStatus.OK, status
-for part in ("/login-theme/theme.css", "/login-theme/manifest.json", "/icon.svg", "<p>Calendário de corridas</p>"):
+for part in (
+    "/login-theme/theme.css",
+    "/login-theme/manifest.json",
+    "/icon.svg",
+    "<p>Calendário de corridas</p>",
+):
     assert part in text, part
 assert f"<p>{LOGIN.partition('.')[2]}</p>" in text, text
 for path in ("/login-theme/theme.css", "/login-theme/manifest.json", "/icon.svg", "/icon-192.png"):
@@ -130,10 +140,29 @@ for language in ("en", "pt", "pt-PT"):
     assert not [text for text in texts.values() if "{{authelia}}" in text], language
 print("ok   the login page has the name and the look of the app")
 
+assert '<a href="/app">' in text, text
+status, place, _ = Browser().ask("GET", f"https://{LOGIN}/app?target=//evil.example.org")
+assert (status, place) == (HTTPStatus.FOUND, f"https://{APP}/api/v1/auth/login"), (status, place)
+password = {"username": "reader", "password": PASSWORD, "keepMeLoggedIn": False}
+back_to_app = {"status": "OK", "data": {"redirect": "/app"}}
+for came_from, expected in (
+    ("", back_to_app),
+    ("/", back_to_app),
+    ("/reset-password/step2", back_to_app),
+    ("/?flow=openid_connect&flow_id=1", {"status": "OK"}),
+    ("/settings/two-factor-authentication", {"status": "OK"}),
+):
+    place = f"https://{LOGIN}{came_from}" if came_from else ""
+    status, _, text = Browser().ask("POST", f"https://{LOGIN}/api/firstfactor", password, place)
+    assert (status, json.loads(text)) == (HTTPStatus.OK, expected), (came_from, status, text)
+print("ok   a sign-in on the login page itself leads to the app")
+
 # The login server allows 5 requests in 10 minutes for one address, and here each invents another.
 forgotten = {"username": "reader"}
 answers = [
-    Browser(f"198.51.100.{number}").ask("POST", f"https://{LOGIN}/api/reset-password/identity/start", forgotten)[0]
+    Browser(f"198.51.100.{number}").ask(
+        "POST", f"https://{LOGIN}/api/reset-password/identity/start", forgotten
+    )[0]
     for number in range(2, 10)
 ]
 assert HTTPStatus.TOO_MANY_REQUESTS in answers, answers

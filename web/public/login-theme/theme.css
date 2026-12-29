@@ -82,6 +82,27 @@ body {
   font-weight: 700;
 }
 
+/* The way back to the app, for a person who has signed in. While the page waits for a code, the code is
+   the way. */
+.app-name a {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.5rem;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.app-name a:hover {
+  background-color: var(--primary-hover);
+}
+body:has(#root nav, #authenticated-view, #second-factor-stage) .app-name a {
+  display: inline-block;
+}
+body:has(#root .state-method) .app-name a {
+  display: none;
+}
+
 /* The menu for the language and the account stays in the corner. */
 #root header {
   position: absolute;
@@ -137,6 +158,20 @@ body button {
   color: var(--primary);
 }
 
+/* The fields and the clock of the code are black, which nobody sees on the dark panel. */
+#root #otp-input input {
+  border-color: var(--input);
+}
+#root circle[stroke="#000"] {
+  stroke: var(--muted);
+}
+#root circle[fill="#000"] {
+  fill: var(--muted);
+}
+#root circle[stroke="#FFFFFF"] {
+  stroke: var(--primary);
+}
+
 /* The settings have a bar across the page, so the name starts below it. */
 body:has(#root nav) .app-name {
   padding-top: 6rem;
@@ -145,4 +180,12 @@ body:has(#root nav) #root main {
   max-width: 48rem;
   margin: 0 auto;
   padding-top: 0;
+}
+/* A device gets a quarter of a wide window there, which is too little for its name in this column. */
+body:has(#root nav) #root main [class*="xl:col-span-3"] {
+  grid-column: 1 / -1;
+}
+body:has(#root nav) #root main [id$="-description"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
