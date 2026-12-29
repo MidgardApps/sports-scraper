@@ -38,6 +38,8 @@ cat >.cache/prod-local-images.yml <<'YML'
 services:
   migrate:
     image: ghcr.io/midgardapps/sports-scraper-api:gate
+  people:
+    image: ghcr.io/midgardapps/sports-scraper-api:gate
   api:
     image: ghcr.io/midgardapps/sports-scraper-api:gate
   worker:
@@ -93,7 +95,14 @@ echo
 sh scripts/check-forwarded.sh "$(stack ps -q api)" "$(stack ps -q worker)" "$(stack ps -q cloudflared)"
 
 echo "==> sign in"
-stack exec -T cloudflared python - races.example.org auth.example.org "$password" <scripts/check-login.py
+# visit SCRIPT WORDS: run a check in the place of the tunnel, with the browser of login_browser.py.
+visit() {
+	check="$1"
+	shift
+	sed '/^from login_browser import/d' "$check" | cat scripts/login_browser.py - |
+		stack exec -T cloudflared python - races.example.org auth.example.org "$password" "$@"
+}
+visit scripts/check-login.py
 
 # check-login.py writes both addresses into each request, and only the last one is true.
 stack logs --no-log-prefix authelia >"$work/login.log" 2>&1
@@ -120,6 +129,55 @@ fi
 # A mail program makes a link of a bare address and paints it blue, also on the green head.
 if grep -n 'trimPrefix' deploy/login-mail/*.html | grep -v '<a [^>]*href="{{ env "PUBLIC_URL" }}"'; then
 	echo "a mail names the address of the app without a link" >&2
+	exit 1
+fi
+
+echo "==> an admin invites and removes a person"
+# An admin signs in with a second factor, so the session comes from the API itself.
+session="$(
+	stack exec -T api python - <<'PY'
+from datetime import UTC, datetime
+
+from sports_api.access import Identity, open_login
+from sports_api.config import load_settings
+from sports_api.db import make_engine, make_session_factory
+
+with make_session_factory(make_engine(load_settings()))() as session:
+    print(open_login(session, Identity("Ana", "admin", "gate", "admin"), datetime.now(UTC)))
+PY
+)"
+# Without a mail server the last mail is in a file of the service that sends it.
+last_token() {
+	stack exec -T people python -c "print(open('/tmp/mail.txt', encoding='utf-8').read())" |
+		sed -n 's|^https://races\.example\.org/[a-z-]*#||p'
+}
+visit scripts/check-people.py "$session" invite
+visit scripts/check-people.py "$session" walk "$(last_token)"
+[ "$(sh scripts/login-user.sh list | sed -n 's/^eva\t//p')" = "$(printf 'sports-readers\teva@example.org')" ]
+visit scripts/check-people.py "$session" leave "$(last_token)"
+if sh scripts/login-user.sh list | grep '^eva'; then
+	echo "the list of the host is not the one of the service" >&2
+	exit 1
+fi
+# The service sees the list, and none of the keys of the login server. Only the API reaches it.
+[ "$(stack exec -T people python -c "import os; print(os.listdir('/auth'))")" = "['users.json']" ]
+for other in worker cloudflared; do
+	if stack exec -T "$other" python -c "import socket; socket.getaddrinfo('people', 8001)" 2>/dev/null; then
+		echo "$other reaches the service that changes the people" >&2
+		exit 1
+	fi
+done
+if stack logs people api | grep -i 'eva@\|argon2\|convite#\|palavra-passe#'; then
+	echo "a log names a person or a link" >&2
+	exit 1
+fi
+
+echo "==> a person who lost the phone"
+stack exec -T authelia authelia storage user totp generate admin --config /config/configuration.yml >/dev/null
+COMPOSE="docker compose -f docker-compose.prod.yml -f .cache/prod-local-images.yml" \
+	sh scripts/login-user.sh reset-factor admin
+if stack exec -T authelia authelia storage user totp delete admin --config /config/configuration.yml 2>/dev/null; then
+	echo "the second factor is still there" >&2
 	exit 1
 fi
 

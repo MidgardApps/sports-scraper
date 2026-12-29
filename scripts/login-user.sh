@@ -2,10 +2,14 @@
 # Who can sign in. The login server reads the file again at once, without a restart.
 #   sh scripts/login-user.sh add NAME EMAIL reader|operator|admin [FULL NAME]
 #   sh scripts/login-user.sh role NAME reader|operator|admin
+#   sh scripts/login-user.sh reset-factor NAME
 #   sh scripts/login-user.sh remove NAME
 #   sh scripts/login-user.sh list
+# The page /ops/pessoas invites people by mail. This script makes the first admin.
 # A new person has a random password that nobody knows, and chooses one with "Reset password?" on the
 # login page. An operator and an admin also need a second factor, which the page asks for.
+# reset-factor is for a person who lost the phone. Speak to the person first, because whoever knows the
+# password can then set up a new factor.
 set -eu
 
 cd "$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -32,6 +36,8 @@ store() {
 	new="$(cat)"
 	test -n "$new"
 	printf '%s\n' "$new" >"$USERS"
+	# After it has read the file, the login server ignores changes for half a second.
+	sleep 1
 }
 
 people="$(load)" || {
@@ -78,6 +84,25 @@ role)
 		'if .users | has($name) then .users[$name].groups = [$group] else error("no such person") end' | store
 	echo "$2 is $3 from the next sign-in on. Within 24 hours an open session ends by itself."
 	;;
+reset-factor)
+	name="${2:?name}"
+	printf '%s\n' "$people" | jq -e --arg name "$name" '.users | has($name)' >/dev/null || {
+		echo "no such person" >&2
+		exit 1
+	}
+	login() {
+		${COMPOSE:-docker compose -f docker-compose.prod.yml} exec -T authelia \
+			authelia storage user "$@" --config /config/configuration.yml
+	}
+	gone=""
+	if login totp delete "$name"; then gone=yes; fi
+	if login webauthn delete "$name" --all; then gone=yes; fi
+	test -n "$gone" || {
+		echo "$name has no second factor" >&2
+		exit 1
+	}
+	echo "the next sign-in of $name sets up a new second factor"
+	;;
 remove)
 	printf '%s\n' "$people" | jq -e --arg name "${2:?name}" \
 		'if .users | has($name) then del(.users[$name]) else error("no such person") end' | store
@@ -86,7 +111,7 @@ remove)
 	;;
 list) printf '%s\n' "$people" | jq -r '.users | to_entries[] | [.key, .value.groups[0], .value.email] | @tsv' ;;
 *)
-	sed -n '2,6p' "$0" >&2
+	sed -n '2,7p' "$0" >&2
 	exit 64
 	;;
 esac

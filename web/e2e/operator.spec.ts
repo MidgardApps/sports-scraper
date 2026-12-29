@@ -10,7 +10,7 @@ const TABS = [
   ["/recolha", "ops-trigger-sync"],
   ["/modelos", "ops-models"],
   ["/pessoas", "people"],
-  ["/acessos", "ops-tokens"],
+  ["/acessos", "ops-access"],
 ] as const;
 
 test.use({ storageState: SESSIONS.operator });
@@ -40,6 +40,7 @@ test.describe("an admin", () => {
     for (const [path, testId] of TABS) {
       await page.goto(`/ops${path}`);
       await expect(page.getByTestId(testId)).toBeVisible();
+      await expect(page.locator('[data-testid$="-loading"]')).toHaveCount(0);
       await expect(page).toHaveURL(new RegExp(`/ops${path}$`));
       await expectAccessible(page, `/ops${path}`);
       await expectFits(page, `/ops${path}`);
