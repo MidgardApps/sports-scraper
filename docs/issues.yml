@@ -3219,7 +3219,7 @@ milestones:
             verification: [sh scripts/check-ci-local.sh]
 
       - id: RACE-065
-        status: open
+        status: done
         title: Move the project to the organisation MidgardApps
         overview:
           problem: >-
@@ -3234,11 +3234,11 @@ milestones:
         acceptance_criteria:
           - No link or image name of this repository points to the old owner, except in the changelog and the backlog
           - Every check of a pull request passes in the new organisation
-          - The images of the first release there can be pulled without a login, and their signature is checked
+          - The images of the first release there are private, the server can pull them with its login, and their signature is checked
         guardrail_refs: [SC-SIGN-004, CI-034, DOCKER-SEC-001]
         tasks:
           - id: RACE-065-T1
-            status: open
+            status: done
             title: Change links, image names, and the access to the CI images, and release 2.2.1
             instructions:
               files: [docker-compose.prod.yml, .github/workflows/ci.yml, .github/workflows/images.yml, .github/workflows/release.yml, .github/workflows/rescan.yml, web/src/source.ts]

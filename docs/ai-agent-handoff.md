@@ -30,7 +30,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
 | Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
 | AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
-| Move to the organisation `MidgardApps` (`RACE-065`) | `v2.2.1`, after the transfer of the repository |
+| Move to the organisation `MidgardApps` (`RACE-065`) | Done: `v2.2.1`. The images are private packages of the organisation, and the test VM runs them |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -176,7 +176,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Finish the move to `MidgardApps` (`RACE-065`): release `v2.2.1`, upgrade the test VM, and open it to people when the maintainer says so (`RACE-037-T1`).
+- Open the test VM to people when the maintainer says so (`RACE-037-T1`). It runs `v2.2.1` with the tunnel off.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -215,4 +215,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-28 — RACE-065 moves the project to MidgardApps with v2.2.1. Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-28 — the move to MidgardApps is finished (RACE-065, v2.2.1). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
