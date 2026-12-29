@@ -3,12 +3,12 @@
 from ipaddress import IPv6Address, IPv6Network, ip_address
 from typing import Annotated
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Query, Request, params
 from fastapi.security import APIKeyCookie, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from sports_api.access import Identity, TokenKind, person_of, token_identity
-from sports_api.logging import get_logger
+from sports_api.logging import warn
 from sports_api.present import ApiError
 from sports_api.ratelimit import allow_request, is_limited
 from sports_api.runtime import current_settings, current_time, open_session
@@ -103,6 +103,23 @@ def operator(found: SignedIn) -> Identity:
     return found
 
 
+def admin(found: SignedIn) -> Identity:
+    """Let only an admin through.
+
+    Args:
+        found: The caller.
+
+    Returns:
+        The caller.
+
+    Raises:
+        ApiError: The caller has another role (403).
+    """
+    if not found.is_admin:
+        raise ApiError(403, "forbidden", "only an admin may do this")
+    return found
+
+
 def person(found: SignedIn) -> Identity:
     """Let only a person through, so a token cannot make another one that outlives it.
 
@@ -160,9 +177,10 @@ def calendar_reader(
     return signed_in(_token(request, session, "calendar", key) if key else found)
 
 
-READERS = [Depends(signed_in)]
-CALENDARS = [Depends(calendar_reader)]
-GUARDED = [Depends(operator)]
+READERS = [params.Depends(signed_in)]
+CALENDARS = [params.Depends(calendar_reader)]
+GUARDED = [params.Depends(operator)]
+ADMINS = [params.Depends(admin)]
 
 
 def _token(request: Request, session: Session, kind: TokenKind, token: str) -> Identity:
@@ -176,7 +194,7 @@ def _token(request: Request, session: Session, kind: TokenKind, token: str) -> I
     found = token_identity(session, kind, token, current_time())
     if found is None:
         allow_request("token_refused", host, REFUSED_PER_MINUTE)
-        get_logger().warning("token_refused", kind=kind)
+        warn("token_refused", kind=kind)
         raise ApiError(401, "unauthorized", "the token was rejected")
     return found
 
@@ -223,7 +241,7 @@ def _too_many(bucket: str, host: str) -> ApiError:
     The line never holds the address. scripts/watch-refusals.sh counts these lines.
     """
     if allow_request(f"logged:{bucket}", host, 1):
-        get_logger().warning("requests_blocked", kind=bucket)
+        warn("requests_blocked", kind=bucket)
     return ApiError(429, "rate_limited", "too many requests")
 
 

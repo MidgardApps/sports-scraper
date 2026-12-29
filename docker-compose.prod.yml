@@ -111,6 +111,8 @@ services:
       OIDC_ISSUER: "${AUTH_HOST:+https://${AUTH_HOST}}"
       OIDC_INTERNAL_URL: http://authelia:9091
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      # Without a login server nobody can be invited in /ops.
+      PEOPLE_URL: "${AUTH_HOST:+http://people:8001}"
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       # The browser reaches the API through the web container, so no other origin is needed.
@@ -127,6 +129,7 @@ services:
       outside:
       proxy:
       login:
+      people:
       catalog:
         aliases: [sports-api]
     depends_on:
@@ -252,6 +255,45 @@ services:
     # scripts/check-login.py does. A rule at Cloudflare stops a flood (README).
     mem_limit: 384m
 
+  # Changes the list of people of the login server for the page /ops/pessoas, and sends the mails about
+  # it. The internet reaches the API, so the hashes and the password of the mail server are here.
+  people:
+    <<: *hardened
+    image: ghcr.io/midgardapps/sports-scraper-api:${SPORTS_VERSION:?}@${SPORTS_API_DIGEST:?}
+    profiles: [internet]
+    # The owner of the folder auth/ on the host.
+    user: "${AUTH_UID:-1000}:${AUTH_GID:-1000}"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      AUTH_HOST: ${AUTH_HOST:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+      SMTP_USER: ${SMTP_USER:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Without a mail server the last mail is here.
+      MAIL_FILE: /tmp/mail.txt
+    # Only the API reaches it.
+    networks: [people, mail]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    command: ["python", "-m", "uvicorn", "sports_api.people_service:app", "--no-access-log", "--host", "0.0.0.0", "--port", "8001"]
+    volumes:
+      # The one file, and not the folder, which also holds the keys of the login server. The login
+      # server writes this file in place too, so both always have the same one.
+      - type: bind
+        source: ${AUTH_DIR:-./auth}/users.json
+        target: /auth/users.json
+        bind:
+          create_host_path: false
+    tmpfs: [/tmp]
+    mem_limit: 160m
+
   # The only way in from the internet. It opens connections to Cloudflare, so the firewall needs no
   # open port. Two host names are set in the Cloudflare dashboard: the app goes to http://web:8080
   # and the login to http://authelia:9091, which is the web container too.
@@ -314,8 +356,12 @@ networks:
   login:
     internal: true
 
-  # The login server sends its mails through it. No other service is in it.
+  # The login server and the service of the people send their mails through it.
   mail:
+
+  # The API and the service that changes the list of people.
+  people:
+    internal: true
 
   # Has a fixed name, so another stack can join it and call http://sports-api:8000. It leads nowhere
   # else, and a forwarded address from it does not count.

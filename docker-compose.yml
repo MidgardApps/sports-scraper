@@ -101,6 +101,7 @@ services:
       PUBLIC_URL: http://127.0.0.1:${WEB_PORT:-5173}
       OIDC_ISSUER: http://127.0.0.1:${IDP_PORT:-9100}
       OIDC_INTERNAL_URL: http://idp:9100
+      PEOPLE_URL: http://people:8001
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       CORS_ORIGINS: http://127.0.0.1:${WEB_PORT:-5173}
@@ -189,7 +190,34 @@ services:
     tmpfs: ["/tmp:uid=10001,gid=10001,mode=1777"]
     mem_limit: 128m
 
-  # Signs in a reader or an operator with one click. The code is in this repository and in no image.
+  # The people that an admin sees in /ops. The list is in memory, and starts with the three of idp.
+  people:
+    <<: *hardened
+    build: ./api
+    environment:
+      <<: *login
+      PEOPLE_BIND: 0.0.0.0
+      USERS_FILE: /tmp/users.json
+      PUBLIC_URL: http://127.0.0.1:${WEB_PORT:-5173}
+      AUTH_HOST: 127.0.0.1:${IDP_PORT:-9100}
+      SMTP_ADDRESS: smtp+plain://idp:2525
+    configs:
+      - source: people
+        target: /opt/dev/people.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    working_dir: /opt
+    command: ["python", "-m", "dev.people"]
+    tmpfs: [/tmp]
+    mem_limit: 128m
+
+  # Signs in a reader, an operator, or an admin with one click, and keeps the mails. The code is in this
+  # repository and in no image.
   idp:
     <<: *hardened
     build: ./api
@@ -202,7 +230,9 @@ services:
       - "127.0.0.1:${IDP_PORT:-9100}:9100"
     configs:
       - source: idp
-        target: /opt/idp.py
+        target: /opt/dev/idp.py
+      - source: mailbox
+        target: /opt/dev/mailbox.py
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/jwks')"]
       interval: 30s
@@ -210,13 +240,18 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 2s
-    command: ["python", "/opt/idp.py"]
+    working_dir: /opt
+    command: ["python", "-m", "dev.idp"]
     tmpfs: [/tmp]
     mem_limit: 128m
 
 configs:
   idp:
     file: ./api/dev/idp.py
+  mailbox:
+    file: ./api/dev/mailbox.py
+  people:
+    file: ./api/dev/people.py
 
 networks:
   # Joined by web and api only. The subnet is known, so the address of the web container is fixed.

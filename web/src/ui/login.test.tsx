@@ -64,7 +64,7 @@ test("a service that does not answer is not a missing login", async () => {
       if (broken) {
         throw new ApiProblem("", 502);
       }
-      return { name: "Ana", is_operator: false };
+      return { name: "Ana", is_operator: false, is_admin: false };
     },
   });
   assert.ok(has(view, "login-error"));

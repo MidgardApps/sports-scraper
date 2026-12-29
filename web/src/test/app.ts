@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 
-import type { Api, EventDetail, EventSummary, Token } from "../api/client.ts";
+import type { Api, EventDetail, EventSummary, Invitation, Member, Token } from "../api/client.ts";
 import type { EditableEvent } from "../edit.ts";
 import { App } from "../ui/App.tsx";
 
@@ -214,9 +214,40 @@ export const token: Token = {
   last_used_on: "2026-06-02",
 };
 
+export const member: Member = {
+  username: "rui",
+  name: "Rui",
+  email: "rui@example.org",
+  role: "operator",
+  is_locked: false,
+  is_you: false,
+  last_login_on: "2026-06-02",
+};
+
+export const invitation: Invitation = {
+  id: "i1",
+  username: "vitor",
+  name: "Vitor",
+  email: "vitor@example.org",
+  role: "reader",
+  state: "sent",
+  invited_by: "Administradora",
+  created_at: "2026-06-01T12:00:00Z",
+  expires_at: "2026-06-15T12:00:00Z",
+  accepted_at: null,
+};
+
 /** The same answers, for a person who can change the catalog. */
 export function asOperator(api: Api = fakeApi()): Api {
-  return { ...api, me: async () => ({ name: "Operadora", is_operator: true }) };
+  return { ...api, me: async () => ({ name: "Operadora", is_operator: true, is_admin: false }) };
+}
+
+/** The same answers, for a person who also chooses the models and who has access. */
+export function asAdmin(api: Api = fakeApi()): Api {
+  return {
+    ...api,
+    me: async () => ({ name: "Administradora", is_operator: true, is_admin: true }),
+  };
 }
 
 export function page(
@@ -229,7 +260,7 @@ export function page(
 
 export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
-    me: async () => ({ name: "Leitora", is_operator: false }),
+    me: async () => ({ name: "Leitora", is_operator: false, is_admin: false }),
     logout: async () => undefined,
     calendarLinks: async () => [],
     addCalendarLink: async (name) => ({ token: { ...token, name }, secret: "spk_fictional" }),
@@ -237,6 +268,22 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
     tokens: async () => [token],
     addToken: async (name) => ({ token: { ...token, name }, secret: "spt_fictional" }),
     deleteToken: async () => undefined,
+    people: async () => [member],
+    changeRole: async (_username, role) => ({ ...member, role }),
+    removePerson: async () => undefined,
+    sendPasswordLink: async () => ({ is_sent: true, expires_at: "2026-06-01T13:00:00Z" }),
+    invitations: async () => [invitation],
+    invite: async () => invitation,
+    sendInvitation: async () => invitation,
+    cancelInvitation: async () => undefined,
+    accountLink: async () => ({
+      kind: "invitation",
+      username: "vitor",
+      name: "Vitor",
+      needs_second_factor: false,
+      expires_at: "2026-06-15T12:00:00Z",
+    }),
+    choosePassword: async () => undefined,
     events: async () => page(events),
     event: async () => detail,
     enrollments: async () => ({

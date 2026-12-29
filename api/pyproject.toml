@@ -1,6 +1,6 @@
 [project]
 name = "sports-api"
-version = "2.6.0"
+version = "2.7.0"
 description = "Portugal running and trail-running calendar API."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -23,6 +23,8 @@ dependencies = [
   "defusedxml>=0.7.1",
   "cryptography>=46",
   "pyjwt>=2.10",
+  "pyyaml>=6.0.5",
+  "zxcvbn>=4.5.0",
 ]
 
 [project.optional-dependencies]
@@ -47,6 +49,8 @@ dev = [
   "deptry>=0.25.1",
   "httpx2>=2.18.1",
   "pillow>=13.0.0",
+  "types-pyyaml>=6.0.12.20261229",
+  "types-zxcvbn>=4.5.0.20261226",
 ]
 
 [build-system]
@@ -203,5 +207,10 @@ ignore_names = [
   "latest_start_date",
   "models",
   "providers",
+  "is_you",
+  "is_sent",
+  "accepted_at",
+  "needs_second_factor",
+  "daemon_threads",
 ]
 min_confidence = 60

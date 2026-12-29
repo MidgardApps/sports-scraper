@@ -43,11 +43,11 @@ def _choose(login: Login, address: str, role: str) -> dict[str, str]:
     return dict(parse_qsl(urlsplit(reply.headers["location"]).query))
 
 
-def test_roles_come_back_as_an_operator_a_reader_and_nobody(login: Login) -> None:
-    """The three links of the page give the three outcomes."""
-    for role, is_operator in (("operator", True), ("reader", False)):
+def test_every_role_comes_back_and_a_stranger_does_not(login: Login) -> None:
+    """Each link of the page gives its own outcome."""
+    for role in ("admin", "operator", "reader"):
         address, attempt = login.start("/")
-        assert login.finish(attempt, **_choose(login, address, role)).is_operator is is_operator
+        assert login.finish(attempt, **_choose(login, address, role)).role == role
     address, attempt = login.start("/")
     with pytest.raises(NoAccess):
         login.finish(attempt, **_choose(login, address, "stranger"))

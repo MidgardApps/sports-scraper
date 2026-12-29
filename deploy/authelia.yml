@@ -89,7 +89,10 @@ identity_providers:
       catalog:
         default_policy: deny
         rules:
-          # An operator can change the catalog and the model keys, so a password is not enough.
+          # An operator changes the catalog, and an admin the model keys and the access, so a password
+          # is not enough.
+          - policy: two_factor
+            subject: 'group:sports-admins'
           - policy: two_factor
             subject: 'group:sports-operators'
           - policy: one_factor

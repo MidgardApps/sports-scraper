@@ -9,7 +9,8 @@ const TABS = [
   ["/rever", "ops-review"],
   ["/recolha", "ops-trigger-sync"],
   ["/modelos", "ops-models"],
-  ["/acessos", "ops-tokens"],
+  ["/pessoas", "people"],
+  ["/acessos", "ops-access"],
 ] as const;
 
 test.use({ storageState: SESSIONS.operator });
@@ -21,14 +22,30 @@ async function expectFits(page: Page, where: string) {
   expect(spill, `sideways scroll on ${where}`).toBeLessThanOrEqual(0);
 }
 
-test("each tab of the console opens by its address and passes WCAG 2.2 AA", async ({ page }) => {
-  for (const [path, testId] of TABS) {
-    await page.goto(`/ops${path}`);
-    await expect(page.getByTestId(testId)).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/ops${path}$`));
-    await expectAccessible(page, `/ops${path}`);
-    await expectFits(page, `/ops${path}`);
+test("an operator does not reach the models, the people, and the access", async ({ page }) => {
+  await page.goto("/ops/acessos");
+  await expect(page.getByTestId("ops-refused")).toBeVisible();
+  await expect(page.getByTestId("ops-tab-recolha")).toBeVisible();
+  await expect(page.getByTestId("ops-tab-modelos")).toHaveCount(0);
+  await expectAccessible(page, "a tab of an admin");
+  for (const path of ["models", "tokens", "people", "invitations"]) {
+    expect((await page.request.get(`/api/v1/admin/${path}`)).status(), path).toBe(403);
   }
+});
+
+test.describe("an admin", () => {
+  test.use({ storageState: SESSIONS.admin });
+
+  test("each tab of the console opens by its address and passes WCAG 2.2 AA", async ({ page }) => {
+    for (const [path, testId] of TABS) {
+      await page.goto(`/ops${path}`);
+      await expect(page.getByTestId(testId)).toBeVisible();
+      await expect(page.locator('[data-testid$="-loading"]')).toHaveCount(0);
+      await expect(page).toHaveURL(new RegExp(`/ops${path}$`));
+      await expectAccessible(page, `/ops${path}`);
+      await expectFits(page, `/ops${path}`);
+    }
+  });
 });
 
 test("an edit leads back to the filtered list", async ({ page }) => {

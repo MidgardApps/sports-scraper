@@ -39,7 +39,7 @@ def test_a_person_signs_in_and_out(
     browser = browser_of(settings)
     log_in(browser, provider)
     me = fields_of(call(browser, "GET", "/api/v1/auth/me"))
-    assert me == {"name": "Ana", "is_operator": False}
+    assert me == {"name": "Ana", "is_operator": False, "is_admin": False}
     reads = [status_of(browser, "GET", path) for path in ("/events", "/admin/runs")]
     assert reads == [200, 403]
     kept = browser.cookies[COOKIE]
@@ -52,12 +52,19 @@ def test_a_person_signs_in_and_out(
 def test_the_groups_decide_the_role(
     settings: Settings, session: Session, provider: Provider
 ) -> None:
-    """Somebody whom the provider knows still needs one of the two groups."""
+    """The strongest group counts. Somebody whom the provider knows still needs one of the three."""
     _ = session
-    provider.groups = ["sports-operators"]
-    browser = browser_of(settings)
-    log_in(browser, provider)
-    assert call(browser, "GET", "/api/v1/admin/runs").status_code == 200
+    paths = ("/events", "/admin/runs", "/admin/models", "/admin/tokens")
+    for groups, expected in (
+        (["sports-readers", "sports-operators"], [200, 200, 403, 403]),
+        (["sports-operators", "sports-admins"], [200, 200, 200, 200]),
+    ):
+        provider.groups = groups
+        browser = browser_of(settings)
+        log_in(browser, provider)
+        assert [status_of(browser, "GET", path) for path in paths] == expected
+        me = fields_of(call(browser, "GET", "/api/v1/auth/me"))
+        assert (me["is_operator"], me["is_admin"]) == (True, "sports-admins" in groups)
     provider.groups = ["friends"]
     stranger = browser_of(settings)
     assert log_in(stranger, provider).headers["location"] == "/?login=no-access"

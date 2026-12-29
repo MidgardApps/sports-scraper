@@ -10,7 +10,8 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from sports_api.models_access import AccessToken, LoginSession
+from sports_api.models_access import AccessToken, KnownPerson, LoginSession
+from sports_api.roles import Role, stored_role
 
 type TokenKind = Literal["program", "calendar"]
 
@@ -24,12 +25,31 @@ class Identity:
     """Who calls. Only a person who signed in has a subject."""
 
     name: str
-    is_operator: bool
+    role: Role
     subject: str = ""
+    # The short name at the identity provider. Only a fresh sign-in has it.
+    username: str = ""
+
+    @property
+    def is_operator(self) -> bool:
+        """Whether the caller may change the catalog. An admin may too."""
+        return self.role != "reader"
+
+    @property
+    def is_admin(self) -> bool:
+        """Whether the caller may choose the models and manage the access."""
+        return self.role == "admin"
 
 
-def _hash(token: str) -> str:
-    """Hash a token. It has 256 random bits, so it needs no salt and no slow hash."""
+def hash_token(token: str) -> str:
+    """Hash a token. It has 256 random bits, so it needs no salt and no slow hash.
+
+    Args:
+        token: The token.
+
+    Returns:
+        The digest that is stored.
+    """
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -48,13 +68,17 @@ def open_login(session: Session, person: Identity, now: datetime) -> str:
     token = secrets.token_urlsafe(32)
     session.add(
         LoginSession(
-            token_hash=_hash(token),
+            token_hash=hash_token(token),
             subject=person.subject,
             name=person.name,
-            role="operator" if person.is_operator else "reader",
+            role=person.role,
             expires_at=now + SESSION_LIFETIME,
         )
     )
+    if person.username:
+        session.merge(
+            KnownPerson(username=person.username, subject=person.subject, last_login_on=now.date())
+        )
     session.commit()
     return token
 
@@ -66,7 +90,7 @@ def close_login(session: Session, token: str) -> None:
         session: Database session.
         token: Value of the cookie.
     """
-    session.execute(delete(LoginSession).where(LoginSession.token_hash == _hash(token)))
+    session.execute(delete(LoginSession).where(LoginSession.token_hash == hash_token(token)))
     session.commit()
 
 
@@ -95,10 +119,10 @@ def person_of(session: Session, token: str, now: datetime) -> Identity | None:
     Returns:
         The person, or None when the session ended.
     """
-    row = session.get(LoginSession, _hash(token))
+    row = session.get(LoginSession, hash_token(token))
     if row is None or row.expires_at <= now:
         return None
-    return Identity(row.name, row.role == "operator", row.subject)
+    return Identity(row.name, stored_role(row.role), row.subject)
 
 
 def token_identity(session: Session, kind: TokenKind, token: str, now: datetime) -> Identity | None:
@@ -114,11 +138,14 @@ def token_identity(session: Session, kind: TokenKind, token: str, now: datetime)
         The caller, or None when nobody has this token.
     """
     row = session.scalar(
-        select(AccessToken).where(AccessToken.token_hash == _hash(token), AccessToken.kind == kind)
+        select(AccessToken).where(
+            AccessToken.token_hash == hash_token(token), AccessToken.kind == kind
+        )
     )
     if row is None:
         return None
-    found = Identity(row.name, row.role == "operator")
+    # A program is never an admin, so a stolen token cannot make more access.
+    found = Identity(row.name, "operator" if row.role == "operator" else "reader")
     # The day is enough to find a token that nobody uses, and it costs one write per day.
     if row.last_used_on != now.date():
         row.last_used_on = now.date()
@@ -150,7 +177,7 @@ def issue_token(
     """
     token = secrets.token_urlsafe(32)
     row = AccessToken(
-        token_hash=_hash(token),
+        token_hash=hash_token(token),
         kind=kind,
         role="operator" if is_operator else "reader",
         name=name,

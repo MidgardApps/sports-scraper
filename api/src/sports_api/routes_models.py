@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from sports_api.guard import SessionDep
+from sports_api.guard import ADMINS, SessionDep
 from sports_api.llm_profiles import ModelUse
 from sports_api.model_choice import choose_model, forget_model, profiles_out, try_model
 from sports_api.runtime import current_settings, current_time
@@ -10,7 +10,8 @@ from sports_api.schema_models import ModelProfileEdit, ModelProfilesOut, ModelTe
 from sports_api.schemas import ErrorOut
 
 # Part of ``admin_router``, which adds the errors that every operator route can give.
-models_router = APIRouter()
+# A model has a key and costs money, so an operator cannot choose it.
+models_router = APIRouter(dependencies=ADMINS)
 
 
 @models_router.get("/api/v1/admin/models", response_model=ModelProfilesOut)

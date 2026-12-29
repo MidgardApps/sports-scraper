@@ -3427,3 +3427,84 @@ milestones:
             instructions:
               files: [web/src/filters.ts, web/src/quickDates.ts, web/src/ui/explorer/FilterPanel.tsx]
             verification: [npm test]
+
+      - id: RACE-071
+        status: done
+        title: Give the models and the access to an admin, and not to every operator
+        overview:
+          problem: >-
+            Every operator could change the language models, make tokens for programs, and see the calendar links
+            of everybody. An operator who only corrects races does not need any of this.
+          goal: Three roles, each with only what it needs.
+        decision: >-
+          In the context of a second person who corrects races, facing one role that can also create access, we
+          decided to add the role admin with the models, the tokens, and the people, and to give a token at most
+          the rights of an operator, to achieve that a stolen session of an operator creates no access, accepting
+          that the first admin is named on the machine.
+        acceptance_criteria:
+          - The server refuses the routes for models, tokens, and people to a reader, an operator, and a token
+          - An operator sees no tab that the server refuses
+          - An admin needs a second factor at the login
+          - A role can change without a new password
+        guardrail_refs: [APP-HTTP-004, NODE-TEST-004]
+        tasks:
+          - id: RACE-071-T1
+            status: done
+            title: Add the role admin to the API, the login, and the local provider
+            instructions:
+              files: [api/src/sports_api/roles.py, api/src/sports_api/guard.py, deploy/authelia.yml, scripts/login-user.sh]
+            verification: [uv run pytest tests/test_access.py, sh scripts/check-proxy-trust.sh]
+          - id: RACE-071-T2
+            status: done
+            title: Show each role only its tabs
+            instructions:
+              files: [web/src/ui/ops, web/src/App.tsx]
+            verification: [npm test, Playwright at four widths]
+
+      - id: RACE-072
+        status: done
+        title: Manage people, roles, and invitations on a page
+        overview:
+          problem: >-
+            People were added with a script on the machine. No mail left, nobody could see whether the person ever
+            signed in, and an open session of a removed person lasted up to 24 hours.
+          goal: An admin invites, changes, helps, and removes people in the app, and sees the state of each invitation.
+        decision: >-
+          In the context of a login server that keeps its people in a file next to its keys, facing an API that the
+          internet reaches, we decided to let one small service without a public port write that file and send the
+          mails, to achieve a page for people while the hashes and the mail password stay away from the API,
+          accepting one more container.
+        acceptance_criteria:
+          - An invitation shows whether the mail left, failed, expired, or was accepted, and can be sent again or cancelled
+          - A link works once, for its time, and for its purpose, and the database holds only its hash
+          - A change of role, a removal, and a locked password end the sessions at once
+          - Nobody can change the own account, and the last admin stays
+          - No answer and no log line holds a password, a hash, a link, or the address of an invited person
+          - The service sees no other file of the login server, and only the API reaches it
+          - An admin never sets or sees a password, and the page cannot remove a second factor
+        guardrail_refs: [APP-HTTP-004, APP-SQL-001, APP-LOG-001, DOCKER-COMPOSE-005, NODE-TEST-004]
+        tasks:
+          - id: RACE-072-T1
+            status: done
+            title: Add the service that writes the list of people and sends the mails
+            instructions:
+              files: [api/src/sports_api/people_service.py, api/src/sports_api/people_file.py, api/src/sports_api/people_mail.py, docker-compose.prod.yml]
+            verification: [uv run pytest tests/test_people_service.py, sh scripts/check-proxy-trust.sh]
+          - id: RACE-072-T2
+            status: done
+            title: Add the invitations and the links for a password
+            instructions:
+              files: [api/src/sports_api/accounts.py, api/src/sports_api/routes_people.py, api/alembic/versions/e8b3d5f1a962_people.py]
+            verification: [uv run pytest tests/test_people.py, uv run alembic check]
+          - id: RACE-072-T3
+            status: done
+            title: Add the page for people and the pages behind the links
+            instructions:
+              files: [web/src/ui/ops/PeopleTab.tsx, web/src/ui/invite/LinkPage.tsx, web/e2e/people.spec.ts]
+            verification: [npm test, Playwright at four widths]
+          - id: RACE-072-T4
+            status: done
+            title: Remove a lost second factor on the machine
+            instructions:
+              files: [scripts/login-user.sh, scripts/check-proxy-trust.sh, scripts/check-people.py]
+            verification: [sh scripts/check-proxy-trust.sh]

@@ -116,7 +116,7 @@ def _code_of(endpoint: str) -> ProviderCode | None:
 def choose_model(
     session: Session, settings: Settings, use: ModelUse, body: ModelProfileEdit, now: datetime
 ) -> None:
-    """Store the choice of an operator. The next call uses it.
+    """Store the choice of an admin. The next call uses it.
 
     Args:
         session: Open database session. It is committed.
@@ -160,7 +160,7 @@ def _environment_has_key(settings: Settings, use: ModelUse, provider: str) -> bo
 
 
 def forget_model(session: Session, use: ModelUse) -> None:
-    """Delete the choice of an operator and its key. The environment decides again.
+    """Delete the choice of an admin and its key. The environment decides again.
 
     Args:
         session: Open database session. It is committed.

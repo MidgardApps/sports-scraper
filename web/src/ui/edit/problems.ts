@@ -19,6 +19,17 @@ const TEXTS = {
   model_off: "problemOff",
   key_needed: "problemKeyNeeded",
   settings_key_missing: "problemVault",
+  person_exists: "problemPersonExists",
+  address_in_use: "problemAddressInUse",
+  invitation_open: "problemInvitationOpen",
+  own_account: "problemOwnAccount",
+  last_admin: "problemLastAdmin",
+  no_person: "problemNoPerson",
+  people_unavailable: "problemPeopleDown",
+  people_elsewhere: "problemPeopleElsewhere",
+  easy_to_guess: "problemEasyPassword",
+  link_invalid: "linkInvalid",
+  rate_limited: "problemTooMany",
 } as const;
 
 /** Say what went wrong in a way that tells the operator what to do. */

@@ -1,4 +1,4 @@
-"""The model of each use, as an operator sees and changes it. No answer holds a key."""
+"""The model of each use, as an admin sees and changes it. No answer holds a key."""
 
 import re
 from datetime import datetime

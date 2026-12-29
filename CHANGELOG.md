@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-29
+
+### Added
+
+- The role admin (`sports-admins`). Only an admin opens "Modelos", "Acessos", and "Pessoas".
+- The page `/ops/pessoas`: invite people by mail, see the state of each invitation, change roles, remove people, send a link for a new password, and lock a password.
+- The service `people` in both Compose files. It alone writes the list of people of the login server, and only the API reaches it.
+- `scripts/login-user.sh` can change a role (`role`) and remove a lost second factor (`reset-factor`).
+
+### Changed
+
+- An operator no longer sees the models and the tokens. Name an admin after the upgrade: `sh scripts/login-user.sh role NAME admin`.
+- A changed role, a removal, or a locked password ends the open sessions at once.
+- End every session once after the upgrade (README, "Upgrade"), because a removal cannot end one from before it.
+
 ## [2.6.0] - 2026-12-29
 
 ### Added

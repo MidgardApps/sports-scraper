@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     oidc_reader_group: str = "sports-readers"
     oidc_operator_group: str = "sports-operators"
+    oidc_admin_group: str = "sports-admins"
+    # The service that changes the people of the login server (people_service.py). Without it, the
+    # people are managed at the provider.
+    people_url: str = ""
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0
@@ -73,7 +77,7 @@ class Settings(BaseSettings):
     llm_results_daily_budget: int = Field(default=0, ge=0)
     llm_max_chars: int = 16_000
     llm_regulamento_max_chars: int = 60_000
-    # Encrypts the model keys that an operator stores in /ops.
+    # Encrypts the model keys that an admin stores in /ops.
     settings_key: SecretStr = SecretStr("")
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90
@@ -123,6 +127,18 @@ def load_settings() -> Settings:
     return Settings()
 
 
+def _need_client_secret(settings: Settings) -> None:
+    """Refuse a login, or a service for people, without the secret that proves who asks."""
+    if settings.oidc_client_secret.get_secret_value():
+        return
+    for name, address in (
+        ("OIDC_ISSUER", settings.oidc_issuer),
+        ("PEOPLE_URL", settings.people_url),
+    ):
+        if address:
+            raise SystemExit(f"{name} needs OIDC_CLIENT_SECRET")
+
+
 def validate_settings(settings: Settings) -> None:
     """Refuse a login without a secret, an address without HTTPS, and an undocumented public bind.
 
@@ -135,8 +151,7 @@ def validate_settings(settings: Settings) -> None:
     address = urlsplit(settings.public_url)
     if address.scheme != "https" and address.hostname not in _LOOPBACK:
         raise SystemExit("PUBLIC_URL must use https unless it is on this machine")
-    if settings.oidc_issuer and not settings.oidc_client_secret.get_secret_value():
-        raise SystemExit("OIDC_ISSUER needs OIDC_CLIENT_SECRET")
+    _need_client_secret(settings)
     if settings.bind_host != "127.0.0.1" and not settings.local_publish:
         raise SystemExit("BIND_HOST other than loopback requires LOCAL_PUBLISH=1")
     try:

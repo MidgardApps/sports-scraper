@@ -1848,7 +1848,7 @@ wheels = [
 
 [[package]]
 name = "sports-api"
-version = "2.6.0"
+version = "2.7.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -1861,12 +1861,14 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyjwt" },
     { name = "pypdf" },
+    { name = "pyyaml" },
     { name = "rapidfuzz" },
     { name = "selectolax" },
     { name = "sqlalchemy" },
     { name = "starlette" },
     { name = "structlog" },
     { name = "uvicorn" },
+    { name = "zxcvbn" },
 ]
 
 [package.optional-dependencies]
@@ -1891,6 +1893,8 @@ dev = [
     { name = "radon" },
     { name = "ruff" },
     { name = "types-defusedxml" },
+    { name = "types-pyyaml" },
+    { name = "types-zxcvbn" },
     { name = "vulture" },
 ]
 
@@ -1907,12 +1911,14 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.7" },
     { name = "pyjwt", specifier = ">=2.10" },
     { name = "pypdf", specifier = ">=5.1" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "rapidfuzz", specifier = ">=3.12" },
     { name = "selectolax", specifier = ">=0.3" },
     { name = "sqlalchemy", specifier = ">=2.0.40" },
     { name = "starlette", specifier = ">=0.46" },
     { name = "structlog", specifier = ">=25.1" },
     { name = "uvicorn", specifier = ">=0.34" },
+    { name = "zxcvbn", specifier = ">=4.5.0" },
 ]
 provides-extras = ["images"]
 
@@ -1933,6 +1939,8 @@ dev = [
     { name = "radon", specifier = ">=6.0" },
     { name = "ruff", specifier = ">=0.12" },
     { name = "types-defusedxml", specifier = ">=0.7.0.20260504" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261229" },
+    { name = "types-zxcvbn", specifier = ">=4.5.0.20261226" },
     { name = "vulture", specifier = ">=2.16" },
 ]
 
@@ -2136,6 +2144,24 @@ wheels = [
 ]
 
 [[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261229"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8d/fa/8fc5e1e62199766c0f8adb36989f709061564b1b882ba3fe7153d46ac3ec/types_pyyaml-6.0.12.20261229.tar.gz", hash = "sha256:2b66296b12c4d482ef45177a6a3011bc6e2fb75b44cca14e772ceb39a669ffb4", size = 20001, upload-time = "2026-12-29T08:54:32.136Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6a/cd/a01a1b9e5fa0224127155b005f926c0742e4eb46b240fa1a38f0f831800c/types_pyyaml-6.0.12.20261229-py3-none-any.whl", hash = "sha256:2e12e227d5c8715aaa9347c150ea0605b04fbb86d136167cdd54341acc690a6f", size = 21604, upload-time = "2026-12-29T08:54:31.402Z" },
+]
+
+[[package]]
+name = "types-zxcvbn"
+version = "4.5.0.20261226"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/b4/49e52fc760fdf6a3aacf36242513c6efd290556f53bfdf1cf928af80d448/types_zxcvbn-4.5.0.20261226.tar.gz", hash = "sha256:b8f6f9532858244d8d069a18328dd2667fe0d943cbc0914c229612dac6e6e99f", size = 9801, upload-time = "2026-12-26T07:55:23.626Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/79/f3/5763ee644892f0c19cc81b2261454ffcbd954c6a725086ecce301ba5aef0/types_zxcvbn-4.5.0.20261226-py3-none-any.whl", hash = "sha256:33396aa2d8f4613110225fa5d2ab0e951c5f092500168862106f01453ee26965", size = 10884, upload-time = "2026-12-26T07:55:22.597Z" },
+]
+
+[[package]]
 name = "typing-extensions"
 version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2185,4 +2211,13 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/66/3e/4d08c5903b2c0c70cad583c170cc4a663fc6a61e2ad00b711fcda61358cd/vulture-2.16.tar.gz", hash = "sha256:f8d9f6e2af03011664a3c6c240c9765b3f392917d3135fddca6d6a68d359f717", size = 52680, upload-time = "2026-03-25T14:41:27.141Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee/vulture-2.16-py3-none-any.whl", hash = "sha256:6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee", size = 26993, upload-time = "2026-03-25T14:41:26.21Z" },
+]
+
+[[package]]
+name = "zxcvbn"
+version = "4.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/40/9366940b1484fd4e9423c8decbbf34a73bf52badb36281e082fe02b57aca/zxcvbn-4.5.0.tar.gz", hash = "sha256:70392c0fff39459d7f55d0211151401e79e76fcc6e2c22b61add62900359c7c1", size = 411249, upload-time = "2025-02-19T19:03:02.699Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c2/16/7410f8e714a109d43d17f4e27c8eabb351557653a9b570db1bd7dfdfd822/zxcvbn-4.5.0-py2.py3-none-any.whl", hash = "sha256:2b6eed621612ce6d65e6e4c7455b966acee87d0280e257956b1f06ccc66bd5ff", size = 409397, upload-time = "2025-02-19T19:03:00.521Z" },
 ]

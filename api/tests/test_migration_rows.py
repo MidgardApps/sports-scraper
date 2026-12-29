@@ -85,6 +85,7 @@ def test_every_table_gets_a_row_and_no_check_refuses_it() -> None:
     with psycopg.connect(rows.address()) as connection:
         # The callers of the tests before this one. The rollback brings them back.
         connection.execute("DELETE FROM access_tokens")
+        connection.execute("DELETE FROM login_sessions")
         rows.seed(connection)
         found = rows.counts(connection)
         connection.rollback()

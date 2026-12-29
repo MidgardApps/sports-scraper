@@ -19,6 +19,7 @@ from sports_api.routes import calendar_router, open_router, router
 from sports_api.routes_access import access_router
 from sports_api.routes_admin import admin_router
 from sports_api.routes_layouts import layouts_router
+from sports_api.routes_people import links_router, people_router
 from sports_api.runtime import Clock, bind, bind_clock, reset, reset_clock
 from sports_api.security_headers import SecurityHeaders
 
@@ -104,6 +105,8 @@ def create_app(
     app.include_router(open_router)
     app.include_router(calendar_router)
     app.include_router(access_router)
+    app.include_router(people_router)
+    app.include_router(links_router)
     app.include_router(router)
     app.include_router(layouts_router)
     app.include_router(admin_router)

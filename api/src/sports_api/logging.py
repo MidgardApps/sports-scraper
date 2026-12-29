@@ -11,6 +11,9 @@ _SECRET_KEYS = frozenset(
         "authorization",
         "cookie",
         "oidc_client_secret",
+        "password",
+        "smtp_password",
+        "token",
         "llm_api_key",
         "llm_default_api_key",
         "llm_worker_api_key",
@@ -63,3 +66,13 @@ def get_logger() -> structlog.stdlib.BoundLogger:
         A bound structlog logger.
     """
     return structlog.stdlib.get_logger()
+
+
+def warn(event: str, **facts: str) -> None:
+    """Log a warning. The methods of a logger have no type for their result, and this has one.
+
+    Args:
+        event: Name of the event.
+        **facts: What to keep with it. Never a value that somebody could misuse.
+    """
+    get_logger().warning(event, **facts)

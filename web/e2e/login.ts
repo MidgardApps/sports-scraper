@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 export const SESSIONS = {
   reader: "test-results/reader.json",
   operator: "test-results/operator.json",
+  admin: "test-results/admin.json",
 } as const;
 
 export type Role = keyof typeof SESSIONS;

@@ -48,9 +48,10 @@ def test_the_command_line_deletes_a_token(
 def test_the_command_line_signs_everybody_out(client: TestClient, session: Session) -> None:
     """Every cookie stops working, and a token goes on."""
     now = datetime.now(UTC)
-    cookies = [open_login(session, Identity(name, False, name), now) for name in ("ana", "rui")]
+    cookies = [open_login(session, Identity(name, "reader", name), now) for name in ("ana", "rui")]
     secret = run(session, ["add", "skadi"])
-    assert run(session, ["sign-out"]) == "2 logins ended"
+    # The third one is the admin that every test has.
+    assert run(session, ["sign-out"]) == "3 logins ended"
     assert [person_of(session, cookie, now) for cookie in cookies] == [None, None]
     bearer = {"Authorization": f"Bearer {secret}"}
     assert call(client, "GET", "/api/v1/events", headers=bearer).status_code == 200

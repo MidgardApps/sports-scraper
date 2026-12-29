@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from sports_api.models_access import AccessToken, LoginSession
+from sports_api.models_access import AccessToken, AccountLink, KnownPerson, LoginSession
 from sports_api.models_base import Base
 from sports_api.models_children import EnrollmentWindow, EventSource, RaceDistance
 from sports_api.models_llm import LlmProfile, LlmUsage
@@ -158,6 +158,7 @@ Index("ix_events_price_sort", func.coalesce(Event.price_min_cents, UNPRICED_CENT
 __all__ = [
     "UNPRICED_CENTS",
     "AccessToken",
+    "AccountLink",
     "Base",
     "EnrollmentWindow",
     "Event",
@@ -167,6 +168,7 @@ __all__ = [
     "EventSubmission",
     "HttpCache",
     "JobTick",
+    "KnownPerson",
     "LlmProfile",
     "LlmUsage",
     "LoginSession",

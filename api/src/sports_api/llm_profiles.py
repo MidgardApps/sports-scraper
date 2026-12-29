@@ -1,6 +1,6 @@
 """Which model answers for each use: the worker, the analysis, the pre-fill, and the results.
 
-The choice of an operator in the database comes first, then the variables of the use
+The choice of an admin in the database comes first, then the variables of the use
 (``LLM_WORKER_*``, ``LLM_REGULAMENTO_*``, ``LLM_PREFILL_*``, ``LLM_RESULTS_*``), then
 ``LLM_DEFAULT_*``. It is read for each call, so a change needs no restart. A key only ever goes to
 the address that it was given for.
@@ -20,7 +20,7 @@ type ModelUse = Literal["worker", "analysis", "prefill", "results"]
 type Origin = Literal["interface", "environment", "none"]
 
 USES: tuple[ModelUse, ...] = ("worker", "analysis", "prefill", "results")
-# The only addresses that an operator can choose. A custom one needs the environment.
+# The only addresses that an admin can choose. A custom one needs the environment.
 PUBLIC_ENDPOINTS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "anthropic": "https://api.anthropic.com",

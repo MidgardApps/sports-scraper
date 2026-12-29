@@ -29,6 +29,13 @@ type ModelTest = components["schemas"]["ModelTestOut"];
 export type Person = components["schemas"]["MeOut"];
 export type Token = components["schemas"]["TokenOut"];
 type NewToken = components["schemas"]["NewTokenOut"];
+/** Somebody with an account at the login server. */
+export type Member = components["schemas"]["PersonOut"];
+export type Invitation = components["schemas"]["InvitationOut"];
+export type NewInvitation = components["schemas"]["InvitationIn"];
+export type RoleName = NewInvitation["role"];
+type PasswordLink = components["schemas"]["PasswordLinkOut"];
+export type AccountLink = components["schemas"]["LinkOut"];
 export type MergeSide = components["schemas"]["MergeSideOut"];
 type EventQuery = NonNullable<paths["/api/v1/events"]["get"]["parameters"]["query"]>;
 
@@ -147,6 +154,93 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
     async deleteToken(id: string): Promise<void> {
       const { error, response } = await client.DELETE("/api/v1/admin/tokens/{token_id}", {
         params: { path: { token_id: id } },
+      });
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
+    /** Everybody who can sign in, by name. */
+    async people(): Promise<Member[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/people");
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data.items;
+    },
+    async changeRole(username: string, role: RoleName): Promise<Member> {
+      const { data, error, response } = await client.PUT("/api/v1/admin/people/{username}/role", {
+        params: { path: { username } },
+        body: { role },
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async removePerson(username: string): Promise<void> {
+      const { error, response } = await client.DELETE("/api/v1/admin/people/{username}", {
+        params: { path: { username } },
+      });
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
+    /** Mail a person the way to a new password. `isLocked` also ends the old one at once. */
+    async sendPasswordLink(username: string, isLocked: boolean): Promise<PasswordLink> {
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/people/{username}/password-link",
+        { params: { path: { username } }, body: { is_locked: isLocked } },
+      );
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async invitations(): Promise<Invitation[]> {
+      const { data, error, response } = await client.GET("/api/v1/admin/invitations");
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data.items;
+    },
+    async invite(body: NewInvitation): Promise<Invitation> {
+      const { data, error, response } = await client.POST("/api/v1/admin/invitations", { body });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async sendInvitation(id: string): Promise<Invitation> {
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/invitations/{link_id}/send",
+        { params: { path: { link_id: id } } },
+      );
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async cancelInvitation(id: string): Promise<void> {
+      const { error, response } = await client.DELETE("/api/v1/admin/invitations/{link_id}", {
+        params: { path: { link_id: id } },
+      });
+      if (!response.ok) {
+        throw problem(error, response);
+      }
+    },
+    /** What the link of a mail is for. It needs no login. */
+    async accountLink(token: string): Promise<AccountLink> {
+      const { data, error, response } = await client.POST("/api/v1/account-links/preview", {
+        body: { token },
+      });
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data;
+    },
+    async choosePassword(token: string, password: string): Promise<void> {
+      const { error, response } = await client.POST("/api/v1/account-links/accept", {
+        body: { token, password },
       });
       if (!response.ok) {
         throw problem(error, response);

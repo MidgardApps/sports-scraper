@@ -1,4 +1,4 @@
-"""The operator chooses models over HTTP. No answer and no log line holds a key."""
+"""An admin chooses models over HTTP. No answer and no log line holds a key."""
 
 from collections.abc import Iterator
 
@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from accesskit import OPERATOR, READER
+from accesskit import ADMIN, OPERATOR
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
@@ -32,13 +32,13 @@ def _client(settings: Settings, session: Session) -> Iterator[TestClient]:
         update={"settings_key": SecretStr(Fernet.generate_key().decode()), "llm_default_model": ""}
     )
     engine = make_engine(ready)
-    yield TestClient(create_app(ready, make_session_factory(engine)), headers=READER)
+    yield TestClient(create_app(ready, make_session_factory(engine)))
     engine.dispose()
 
 
 def _auth(settings: Settings) -> dict[str, str]:
-    """Return the header of the operator."""
-    return OPERATOR
+    """Return the headers of the admin."""
+    return ADMIN
 
 
 def test_a_key_goes_in_and_never_comes_out(client: TestClient, settings: Settings) -> None:
@@ -82,12 +82,11 @@ def test_a_missing_field_does_not_echo_the_key(client: TestClient, settings: Set
     assert (answer.status_code, KEY in answer.text) == (422, False)
 
 
-def test_only_the_operator_reaches_the_models(client: TestClient) -> None:
-    """Reading them needs the key of the operator too."""
+def test_only_an_admin_reaches_the_models(client: TestClient) -> None:
+    """Reading them needs the role too, and the token of an operator is not enough."""
     for method, path in (("GET", URL), ("PUT", f"{URL}/worker"), ("POST", f"{URL}/worker/test")):
-        assert (
-            call(client, method, path, headers={"Authorization": "Bearer wrong"}).status_code == 401
-        )
+        for headers, code in (({"Authorization": "Bearer wrong"}, 401), (OPERATOR, 403)):
+            assert call(client, method, path, headers=headers).status_code == code
 
 
 def test_a_use_without_a_model_cannot_be_tried(client: TestClient, settings: Settings) -> None:
