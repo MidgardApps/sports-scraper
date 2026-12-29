@@ -14,7 +14,15 @@ from accesskit import ORIGIN, READER, cookies_of
 from sports_api.app import create_app
 from sports_api.config import Settings
 
-_OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/start", "/api/v1/auth/callback"}
+_OPEN = {
+    "/api/v1/health",
+    "/api/v1/auth/login",
+    "/api/v1/auth/start",
+    "/api/v1/auth/callback",
+    # The link of a mail stands for the login (test_people.py).
+    "/api/v1/account-links/preview",
+    "/api/v1/account-links/accept",
+}
 
 
 class _Document(BaseModel):
@@ -67,7 +75,9 @@ def test_an_operator_reaches_everything_but_the_models_and_the_access(
         and call(client, method, path, headers=ORIGIN).status_code == HTTPStatus.FORBIDDEN
     }
     # The document has real values in place of the names of the parts.
-    assert {re.sub(r"(models|tokens)/[^/]+", r"\1/*", route) for route in refused} == {
+    assert {
+        re.sub(r"(models|tokens|people|invitations)/[^/]+", r"\1/*", route) for route in refused
+    } == {
         "GET /api/v1/admin/models",
         "PUT /api/v1/admin/models/*",
         "DELETE /api/v1/admin/models/*",
@@ -75,6 +85,14 @@ def test_an_operator_reaches_everything_but_the_models_and_the_access(
         "GET /api/v1/admin/tokens",
         "POST /api/v1/admin/tokens",
         "DELETE /api/v1/admin/tokens/*",
+        "GET /api/v1/admin/people",
+        "PUT /api/v1/admin/people/*/role",
+        "DELETE /api/v1/admin/people/*",
+        "POST /api/v1/admin/people/*/password-link",
+        "GET /api/v1/admin/invitations",
+        "POST /api/v1/admin/invitations",
+        "POST /api/v1/admin/invitations/*/send",
+        "DELETE /api/v1/admin/invitations/*",
     }
 
 

@@ -6,9 +6,10 @@ from callapi import call
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from sports_api.access import Role, _hash
+from sports_api.access import hash_token
 from sports_api.guard import PLAIN_COOKIE
 from sports_api.models import AccessToken, LoginSession
+from sports_api.roles import Role
 from sports_api.schema_access import NewTokenOut
 
 OPERATOR = {"Authorization": "Bearer operator-of-the-tests"}
@@ -24,7 +25,7 @@ def add_callers(session: Session) -> None:
     for role in ("operator", "reader"):
         session.add(
             AccessToken(
-                token_hash=_hash(f"{role}-of-the-tests"),
+                token_hash=hash_token(f"{role}-of-the-tests"),
                 kind="program",
                 role=role,
                 name=role,
@@ -39,7 +40,7 @@ def cookies_of(session: Session, name: str, role: Role = "reader") -> dict[str, 
     """Sign a person in, and return the cookies of the browser."""
     session.add(
         LoginSession(
-            token_hash=_hash(f"session of {name}"),
+            token_hash=hash_token(f"session of {name}"),
             subject=name,
             name=name,
             role=role,

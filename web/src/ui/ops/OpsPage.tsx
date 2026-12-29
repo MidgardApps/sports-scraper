@@ -11,6 +11,7 @@ import { CrawlTab } from "./CrawlTab.tsx";
 import { DecisionsTab } from "./DecisionsTab.tsx";
 import { HealthPanel } from "./HealthPanel.tsx";
 import { ModelsTab } from "./ModelsTab.tsx";
+import { PeopleTab } from "./PeopleTab.tsx";
 import { useJobs, useWaiting, type OperatorProps } from "./queries.ts";
 import { SummaryTab } from "./SummaryTab.tsx";
 
@@ -19,12 +20,13 @@ const TABS = [
   { path: "rever", label: "tabDecisions", Tab: DecisionsTab, forAdmin: false },
   { path: "recolha", label: "tabCrawl", Tab: CrawlTab, forAdmin: false },
   { path: "modelos", label: "tabModels", Tab: ModelsTab, forAdmin: true },
+  { path: "pessoas", label: "tabPeople", Tab: PeopleTab, forAdmin: true },
   { path: "acessos", label: "tabAccess", Tab: AccessTab, forAdmin: true },
 ] as const;
 
 /**
  * The operator pages. A reader sees the state of the sources and nothing to change, and only an admin
- * sees the models and the access.
+ * sees the models, the people, and the access.
  */
 export function OpsPage({ api }: { api: Api }) {
   const { tab = "" } = useParams();

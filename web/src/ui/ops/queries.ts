@@ -51,6 +51,14 @@ export function useTokens({ api }: OperatorProps) {
   return useOperatorQuery("tokens", api.tokens);
 }
 
+export function usePeople({ api }: OperatorProps) {
+  return useOperatorQuery("people", api.people);
+}
+
+export function useInvitations({ api }: OperatorProps) {
+  return useOperatorQuery("invitations", api.invitations);
+}
+
 /** How many things of each kind wait for a decision. */
 export function useWaiting(props: OperatorProps) {
   const review = useReview(props).data?.total ?? 0;

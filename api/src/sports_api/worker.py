@@ -15,6 +15,7 @@ from pathlib import Path
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
+from sports_api.account_prune import prune_links
 from sports_api.adapters import Adapter, DiscoveryAdapter, build_registry, is_adapter_disabled
 from sports_api.cache_prune import prune_cache, prune_due
 from sports_api.config import Settings, load_settings, validate_settings
@@ -362,6 +363,7 @@ def serve(
             now = datetime.now(UTC)
             if prune_due(pruned[-1] if pruned else None, now):
                 prune_cache(session, settings.cache_dir, now)
+                prune_links(session, now)
                 pruned[:] = [now]
         beat(settings)
 

@@ -10,17 +10,14 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from sports_api.models_access import AccessToken, LoginSession
+from sports_api.models_access import AccessToken, KnownPerson, LoginSession
+from sports_api.roles import Role, stored_role
 
 type TokenKind = Literal["program", "calendar"]
-# An operator corrects the catalog. An admin also chooses the models and who has access.
-type Role = Literal["reader", "operator", "admin"]
 
 # A person who lost the access at the identity provider is out after this time at the latest.
 SESSION_LIFETIME = timedelta(hours=24)
 MAX_CALENDAR_LINKS = 20
-# A role that this version does not know only reads.
-_STORED: dict[str, Role] = {"operator": "operator", "admin": "admin"}
 
 
 @dataclass(frozen=True)
@@ -30,6 +27,8 @@ class Identity:
     name: str
     role: Role
     subject: str = ""
+    # The short name at the identity provider. Only a fresh sign-in has it.
+    username: str = ""
 
     @property
     def is_operator(self) -> bool:
@@ -42,8 +41,15 @@ class Identity:
         return self.role == "admin"
 
 
-def _hash(token: str) -> str:
-    """Hash a token. It has 256 random bits, so it needs no salt and no slow hash."""
+def hash_token(token: str) -> str:
+    """Hash a token. It has 256 random bits, so it needs no salt and no slow hash.
+
+    Args:
+        token: The token.
+
+    Returns:
+        The digest that is stored.
+    """
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -62,13 +68,17 @@ def open_login(session: Session, person: Identity, now: datetime) -> str:
     token = secrets.token_urlsafe(32)
     session.add(
         LoginSession(
-            token_hash=_hash(token),
+            token_hash=hash_token(token),
             subject=person.subject,
             name=person.name,
             role=person.role,
             expires_at=now + SESSION_LIFETIME,
         )
     )
+    if person.username:
+        session.merge(
+            KnownPerson(username=person.username, subject=person.subject, last_login_on=now.date())
+        )
     session.commit()
     return token
 
@@ -80,7 +90,7 @@ def close_login(session: Session, token: str) -> None:
         session: Database session.
         token: Value of the cookie.
     """
-    session.execute(delete(LoginSession).where(LoginSession.token_hash == _hash(token)))
+    session.execute(delete(LoginSession).where(LoginSession.token_hash == hash_token(token)))
     session.commit()
 
 
@@ -109,10 +119,10 @@ def person_of(session: Session, token: str, now: datetime) -> Identity | None:
     Returns:
         The person, or None when the session ended.
     """
-    row = session.get(LoginSession, _hash(token))
+    row = session.get(LoginSession, hash_token(token))
     if row is None or row.expires_at <= now:
         return None
-    return Identity(row.name, _STORED.get(row.role, "reader"), row.subject)
+    return Identity(row.name, stored_role(row.role), row.subject)
 
 
 def token_identity(session: Session, kind: TokenKind, token: str, now: datetime) -> Identity | None:
@@ -128,7 +138,9 @@ def token_identity(session: Session, kind: TokenKind, token: str, now: datetime)
         The caller, or None when nobody has this token.
     """
     row = session.scalar(
-        select(AccessToken).where(AccessToken.token_hash == _hash(token), AccessToken.kind == kind)
+        select(AccessToken).where(
+            AccessToken.token_hash == hash_token(token), AccessToken.kind == kind
+        )
     )
     if row is None:
         return None
@@ -165,7 +177,7 @@ def issue_token(
     """
     token = secrets.token_urlsafe(32)
     row = AccessToken(
-        token_hash=_hash(token),
+        token_hash=hash_token(token),
         kind=kind,
         role="operator" if is_operator else "reader",
         name=name,

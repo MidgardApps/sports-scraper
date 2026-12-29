@@ -1,7 +1,8 @@
 """An identity provider for this machine only. It asks for a role and for no password.
 
 The local stack and the browser tests sign in here, so they use the same code as a real provider.
-It keeps everything in memory, and it sends a browser only back to a loopback address.
+It keeps everything in memory, and it sends a browser only back to a loopback address. It is also
+the mail server of the local stack (``mailbox.py``), so a test can read a mail.
 """
 
 import base64
@@ -17,7 +18,9 @@ import jwt
 import uvicorn
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+
+from dev.mailbox import Mailbox
 
 ROLES = {
     "reader": ("Leitora de teste", ["sports-readers"]),
@@ -157,14 +160,15 @@ class DevProvider:
         if role is None:
             raise HTTPException(401)
         name, groups = ROLES[role]
-        return {"sub": role, "name": name, "groups": groups}
+        return {"sub": role, "name": name, "preferred_username": role, "groups": groups}
 
 
-def make_app(provider: DevProvider) -> FastAPI:
+def make_app(provider: DevProvider, mailbox: Mailbox | None = None) -> FastAPI:
     """Put the provider on its routes.
 
     Args:
         provider: The provider.
+        mailbox: The mails of the local stack.
 
     Returns:
         The app.
@@ -175,6 +179,8 @@ def make_app(provider: DevProvider) -> FastAPI:
     router.get("/authorize", response_model=None)(provider.authorize)
     router.post("/token")(provider.token)
     router.get("/userinfo")(provider.userinfo)
+    if mailbox is not None:
+        router.get("/mails/{address}", response_class=PlainTextResponse)(mailbox.text_for)
     app = FastAPI(openapi_url=None)
     app.include_router(router)
     return app
@@ -190,7 +196,9 @@ def main() -> None:
         os.environ["OIDC_CLIENT_SECRET"],
     )
     host = os.environ.get("IDP_BIND", "127.0.0.1")
-    uvicorn.run(make_app(provider), host=host, port=port, access_log=False)
+    mailbox = Mailbox(host, int(os.environ.get("SMTP_PORT", "2525")))
+    mailbox.start()
+    uvicorn.run(make_app(provider, mailbox), host=host, port=port, access_log=False)
 
 
 if __name__ == "__main__":

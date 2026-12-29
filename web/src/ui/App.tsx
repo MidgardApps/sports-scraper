@@ -12,6 +12,7 @@ import { Explorer } from "./explorer/Explorer.tsx";
 import { Content, SkipLink } from "./layout/Content.tsx";
 import { Footer } from "./layout/Footer.tsx";
 import { Header } from "./layout/Header.tsx";
+import { LinkPage } from "./invite/LinkPage.tsx";
 import { LoginGate } from "./LoginGate.tsx";
 import { OpsPage } from "./ops/OpsPage.tsx";
 import { NotFound } from "./NotFound.tsx";
@@ -25,6 +26,14 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
   );
   // A new page starts without the failure of the last one.
   const { pathname } = useLocation();
+  // A link of a mail is for somebody who cannot sign in yet.
+  if (pathname === "/convite" || pathname === "/palavra-passe") {
+    return (
+      <QueryClientProvider client={client}>
+        <LinkPage api={api} baseUrl={baseUrl} />
+      </QueryClientProvider>
+    );
+  }
   return (
     <QueryClientProvider client={client}>
       <LoginGate api={api} baseUrl={baseUrl}>

@@ -9,6 +9,7 @@ const TABS = [
   ["/rever", "ops-review"],
   ["/recolha", "ops-trigger-sync"],
   ["/modelos", "ops-models"],
+  ["/pessoas", "people"],
   ["/acessos", "ops-tokens"],
 ] as const;
 
@@ -21,13 +22,13 @@ async function expectFits(page: Page, where: string) {
   expect(spill, `sideways scroll on ${where}`).toBeLessThanOrEqual(0);
 }
 
-test("an operator does not reach the models and the access", async ({ page }) => {
+test("an operator does not reach the models, the people, and the access", async ({ page }) => {
   await page.goto("/ops/acessos");
   await expect(page.getByTestId("ops-refused")).toBeVisible();
   await expect(page.getByTestId("ops-tab-recolha")).toBeVisible();
   await expect(page.getByTestId("ops-tab-modelos")).toHaveCount(0);
   await expectAccessible(page, "a tab of an admin");
-  for (const path of ["models", "tokens"]) {
+  for (const path of ["models", "tokens", "people", "invitations"]) {
     expect((await page.request.get(`/api/v1/admin/${path}`)).status(), path).toBe(403);
   }
 });

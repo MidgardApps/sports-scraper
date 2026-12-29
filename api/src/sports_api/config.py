@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     oidc_reader_group: str = "sports-readers"
     oidc_operator_group: str = "sports-operators"
     oidc_admin_group: str = "sports-admins"
+    # The service that changes the people of the login server (people_service.py). Without it, the
+    # people are managed at the provider.
+    people_url: str = ""
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0
@@ -138,6 +141,8 @@ def validate_settings(settings: Settings) -> None:
         raise SystemExit("PUBLIC_URL must use https unless it is on this machine")
     if settings.oidc_issuer and not settings.oidc_client_secret.get_secret_value():
         raise SystemExit("OIDC_ISSUER needs OIDC_CLIENT_SECRET")
+    if settings.people_url and not settings.oidc_client_secret.get_secret_value():
+        raise SystemExit("PEOPLE_URL needs OIDC_CLIENT_SECRET")
     if settings.bind_host != "127.0.0.1" and not settings.local_publish:
         raise SystemExit("BIND_HOST other than loopback requires LOCAL_PUBLISH=1")
     try:

@@ -16,13 +16,15 @@ import httpx
 import jwt
 from pydantic import BaseModel, Field, ValidationError
 
-from sports_api.access import Identity, Role
+from sports_api.access import Identity
 from sports_api.config import Settings
+from sports_api.roles import Role
 
 # Asymmetric only: with a shared-secret algorithm, the client secret could sign a token.
 _ALGORITHMS = ["RS256", "PS256", "ES256", "EdDSA"]
 _TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 _MAX_NAME = 120
+_MAX_USERNAME = 100
 
 
 class LoginFailed(Exception):
@@ -186,7 +188,7 @@ class Login:
         if role is None:
             raise NoAccess
         name = info.name or info.preferred_username or info.sub
-        return Identity(name[:_MAX_NAME], role, info.sub)
+        return Identity(name[:_MAX_NAME], role, info.sub, info.preferred_username[:_MAX_USERNAME])
 
     def _provider(self) -> _Provider:
         """Read the discovery document. Its issuer has to be the configured one."""
