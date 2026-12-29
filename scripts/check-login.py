@@ -86,9 +86,10 @@ status, _, _ = browser.ask("GET", f"https://{APP}/api/v1/admin/jobs")
 assert status == HTTPStatus.FORBIDDEN
 print("ok   a reader signs in with a password and changes nothing")
 
-_, back = sign_in("operator")
-assert urlsplit(back).netloc == LOGIN and "code=" not in back, back
-print("ok   an operator needs a second factor")
+for strong in ("operator", "admin"):
+    _, back = sign_in(strong)
+    assert urlsplit(back).netloc == LOGIN and "code=" not in back, back
+print("ok   an operator and an admin need a second factor")
 
 _, back = sign_in("stranger")
 assert "error=access_denied" in back and "code=" not in back, back

@@ -68,10 +68,17 @@ OIDC_CLIENT_SECRET="$(sh scripts/login-setup.sh | sed -n 's/^OIDC_CLIENT_SECRET=
 export OIDC_CLIENT_SECRET
 sh scripts/login-user.sh add reader reader@example.org reader
 sh scripts/login-user.sh add operator operator@example.org operator
+sh scripts/login-user.sh add admin admin@example.org reader
+sh scripts/login-user.sh role admin admin
 sh scripts/login-user.sh add stranger stranger@example.org reader
 sh scripts/login-user.sh add gone gone@example.org reader
 sh scripts/login-user.sh remove gone
-[ "$(sh scripts/login-user.sh list | wc -l)" -eq 3 ]
+[ "$(sh scripts/login-user.sh list | wc -l)" -eq 4 ]
+if sh scripts/login-user.sh role nobody admin || sh scripts/login-user.sh role admin owner; then
+	echo "login-user.sh changed the role of nobody, or to a role that does not exist" >&2
+	exit 1
+fi
+[ "$(sh scripts/login-user.sh list | sed -n 's/^admin\t//p')" = "$(printf 'sports-admins\tadmin@example.org')" ]
 # The test knows the passwords, which the scripts never show.
 password="$(openssl rand -hex 16)"
 digest="$(docker run --rm --network none "$(stack config --images | grep authelia/)" \
@@ -130,7 +137,8 @@ users:
 YML
 AUTH_DIR="$work/yaml" sh scripts/login-user.sh add new new@example.org operator
 AUTH_DIR="$work/yaml" sh scripts/login-user.sh remove new
-[ "$(AUTH_DIR="$work/yaml" sh scripts/login-user.sh list)" = "$(printf 'reader\tsports-readers\treader@example.org')" ]
+AUTH_DIR="$work/yaml" sh scripts/login-user.sh role reader operator
+[ "$(AUTH_DIR="$work/yaml" sh scripts/login-user.sh list)" = "$(printf 'reader\tsports-operators\treader@example.org')" ]
 jq -e '.users.reader.password == "$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA"' "$work/yaml/users.json"
 
 echo "==> the refusals of the last hour reach the monitoring service"

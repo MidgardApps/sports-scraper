@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Api } from "../../api/client.ts";
 import { t } from "../../i18n/catalog.ts";
 import { endSession } from "../../session.ts";
-import { usePerson } from "../person.ts";
+import { roleOf, usePerson } from "../person.ts";
 import { ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { PANEL, QUIET_BUTTON } from "../styles.ts";
 import { TokenList } from "../TokenList.tsx";
@@ -22,7 +22,7 @@ export function AccountPage({ api }: { api: Api }) {
       <section className={`${PANEL} space-y-3 p-5`}>
         <p data-testid="account-name" className="text-sm text-soft">
           <span className="font-semibold break-words text-ink">{person.name}</span>
-          {` · ${t(person.is_operator ? "operator" : "reader")}`}
+          {` · ${t(roleOf(person))}`}
         </p>
         <SignOut api={api} />
       </section>

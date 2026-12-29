@@ -17,7 +17,7 @@ from sports_api.access import (
     open_login,
     revoke_token,
 )
-from sports_api.guard import GUARDED, Person, SessionDep, SignedIn, cookie_name, limit_rate
+from sports_api.guard import ADMINS, Person, SessionDep, SignedIn, cookie_name, limit_rate
 from sports_api.logging import get_logger
 from sports_api.models_access import AccessToken
 from sports_api.oidc import Attempt, Login, LoginFailed, NoAccess, connect
@@ -178,7 +178,7 @@ def me(someone: SignedIn) -> MeOut:
     Returns:
         The name and the role.
     """
-    return MeOut(name=someone.name, is_operator=someone.is_operator)
+    return MeOut(name=someone.name, is_operator=someone.is_operator, is_admin=someone.is_admin)
 
 
 @access_router.post("/api/v1/auth/logout", status_code=204)
@@ -251,7 +251,7 @@ def delete_calendar_link(link_id: uuid.UUID, session: SessionDep, someone: Perso
         raise ApiError(404, "not_found", "calendar link was not found")
 
 
-@access_router.get("/api/v1/admin/tokens", dependencies=GUARDED, response_model=TokensOut)
+@access_router.get("/api/v1/admin/tokens", dependencies=ADMINS, response_model=TokensOut)
 def tokens(session: SessionDep) -> TokensOut:
     """List the tokens of all programs and the calendar links of all people.
 
@@ -265,7 +265,7 @@ def tokens(session: SessionDep) -> TokensOut:
 
 
 @access_router.post(
-    "/api/v1/admin/tokens", dependencies=GUARDED, status_code=201, response_model=NewTokenOut
+    "/api/v1/admin/tokens", dependencies=ADMINS, status_code=201, response_model=NewTokenOut
 )
 def add_token(body: TokenIn, session: SessionDep, someone: Person) -> NewTokenOut:
     """Make a token for a program, which sends it as `Authorization: Bearer`.
@@ -273,7 +273,7 @@ def add_token(body: TokenIn, session: SessionDep, someone: Person) -> NewTokenOu
     Args:
         body: Name and role.
         session: Database session.
-        someone: The operator.
+        someone: The admin.
 
     Returns:
         The token, with its text for the only time.
@@ -284,7 +284,7 @@ def add_token(body: TokenIn, session: SessionDep, someone: Person) -> NewTokenOu
     return NewTokenOut(token=_out(row), secret=secret)
 
 
-@access_router.delete("/api/v1/admin/tokens/{token_id}", dependencies=GUARDED, status_code=204)
+@access_router.delete("/api/v1/admin/tokens/{token_id}", dependencies=ADMINS, status_code=204)
 def delete_token(token_id: uuid.UUID, session: SessionDep) -> None:
     """Delete any token or calendar link, so it stops working at once.
 

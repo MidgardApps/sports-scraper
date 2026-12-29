@@ -31,8 +31,8 @@ test("a subscribed calendar opens without a login until its link is deleted", as
   await app.dispose();
 });
 
-test.describe("an operator", () => {
-  test.use({ storageState: SESSIONS.operator });
+test.describe("an admin", () => {
+  test.use({ storageState: SESSIONS.admin });
 
   test("gives a program a token", async ({ page, playwright }) => {
     await page.goto("/ops/acessos");

@@ -103,6 +103,23 @@ def operator(found: SignedIn) -> Identity:
     return found
 
 
+def admin(found: SignedIn) -> Identity:
+    """Let only an admin through.
+
+    Args:
+        found: The caller.
+
+    Returns:
+        The caller.
+
+    Raises:
+        ApiError: The caller has another role (403).
+    """
+    if not found.is_admin:
+        raise ApiError(403, "forbidden", "only an admin may do this")
+    return found
+
+
 def person(found: SignedIn) -> Identity:
     """Let only a person through, so a token cannot make another one that outlives it.
 
@@ -163,6 +180,7 @@ def calendar_reader(
 READERS = [Depends(signed_in)]
 CALENDARS = [Depends(calendar_reader)]
 GUARDED = [Depends(operator)]
+ADMINS = [Depends(admin)]
 
 
 def _token(request: Request, session: Session, kind: TokenKind, token: str) -> Identity:

@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     oidc_reader_group: str = "sports-readers"
     oidc_operator_group: str = "sports-operators"
+    oidc_admin_group: str = "sports-admins"
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0
@@ -73,7 +74,7 @@ class Settings(BaseSettings):
     llm_results_daily_budget: int = Field(default=0, ge=0)
     llm_max_chars: int = 16_000
     llm_regulamento_max_chars: int = 60_000
-    # Encrypts the model keys that an operator stores in /ops.
+    # Encrypts the model keys that an admin stores in /ops.
     settings_key: SecretStr = SecretStr("")
     scraper_private_noncommercial: bool = False
     fuzzy_link_threshold: int = 90

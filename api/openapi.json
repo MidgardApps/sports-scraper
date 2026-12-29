@@ -1937,7 +1937,7 @@
       },
       "post": {
         "summary": "Add Token",
-        "description": "Make a token for a program, which sends it as `Authorization: Bearer`.\n\nArgs:\n    body: Name and role.\n    session: Database session.\n    someone: The operator.\n\nReturns:\n    The token, with its text for the only time.",
+        "description": "Make a token for a program, which sends it as `Authorization: Bearer`.\n\nArgs:\n    body: Name and role.\n    session: Database session.\n    someone: The admin.\n\nReturns:\n    The token, with its text for the only time.",
         "operationId": "add_token_api_v1_admin_tokens_post",
         "requestBody": {
           "content": {
@@ -9409,13 +9409,20 @@
           },
           "is_operator": {
             "type": "boolean",
-            "title": "Is Operator"
+            "title": "Is Operator",
+            "description": "May change the catalog. True for an admin."
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "description": "May choose the models and manage the access."
           }
         },
         "type": "object",
         "required": [
           "name",
-          "is_operator"
+          "is_operator",
+          "is_admin"
         ],
         "title": "MeOut",
         "description": "Who is signed in."

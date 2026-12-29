@@ -16,7 +16,7 @@ import httpx
 import jwt
 from pydantic import BaseModel, Field, ValidationError
 
-from sports_api.access import Identity
+from sports_api.access import Identity, Role
 from sports_api.config import Settings
 
 # Asymmetric only: with a shared-secret algorithm, the client secret could sign a token.
@@ -176,12 +176,17 @@ class Login:
         return self._person(info)
 
     def _person(self, info: _UserInfo) -> Identity:
-        """Turn the groups into a role."""
-        is_operator = self.settings.oidc_operator_group in info.groups
-        if not is_operator and self.settings.oidc_reader_group not in info.groups:
+        """Turn the groups into a role. Of several, the strongest counts."""
+        roles: tuple[tuple[str, Role], ...] = (
+            (self.settings.oidc_admin_group, "admin"),
+            (self.settings.oidc_operator_group, "operator"),
+            (self.settings.oidc_reader_group, "reader"),
+        )
+        role = next((role for group, role in roles if group in info.groups), None)
+        if role is None:
             raise NoAccess
         name = info.name or info.preferred_username or info.sub
-        return Identity(name[:_MAX_NAME], is_operator, info.sub)
+        return Identity(name[:_MAX_NAME], role, info.sub)
 
     def _provider(self) -> _Provider:
         """Read the discovery document. Its issuer has to be the configured one."""

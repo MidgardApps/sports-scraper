@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 ROLES = {
     "reader": ("Leitora de teste", ["sports-readers"]),
     "operator": ("Operadora de teste", ["sports-operators"]),
+    "admin": ("Administradora de teste", ["sports-admins"]),
     "stranger": ("Pessoa sem acesso", []),
 }
 _SCHEME = "Bearer"

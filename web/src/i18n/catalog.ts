@@ -379,9 +379,11 @@ export const catalog = {
   loginNoAccess: "A tua conta não tem acesso a este catálogo. Fala com quem o gere.",
   errorLogin: "Não foi possível saber se tens sessão iniciada.",
   account: "Conta",
+  admin: "Administrador",
   operator: "Operador",
   reader: "Leitor",
   operatorOnly: "Só um operador pode corrigir provas.",
+  adminOnly: "Só um administrador pode ver esta página.",
   copy: "Copiar",
   calendarLinks: "Ligações de calendário",
   calendarLinksHelp:

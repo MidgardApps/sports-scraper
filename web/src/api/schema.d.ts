@@ -350,7 +350,7 @@ export interface paths {
          *     Args:
          *         body: Name and role.
          *         session: Database session.
-         *         someone: The operator.
+         *         someone: The admin.
          *
          *     Returns:
          *         The token, with its text for the only time.
@@ -2234,8 +2234,16 @@ export interface components {
         MeOut: {
             /** Name */
             name: string;
-            /** Is Operator */
+            /**
+             * Is Operator
+             * @description May change the catalog. True for an admin.
+             */
             is_operator: boolean;
+            /**
+             * Is Admin
+             * @description May choose the models and manage the access.
+             */
+            is_admin: boolean;
         };
         /**
          * MergeBody

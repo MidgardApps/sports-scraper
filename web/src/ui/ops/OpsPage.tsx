@@ -4,7 +4,7 @@ import type { Api } from "../../api/client.ts";
 import { t } from "../../i18n/catalog.ts";
 import { NotFound } from "../NotFound.tsx";
 import { usePerson } from "../person.ts";
-import { ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageTitle } from "../States.tsx";
 import { SCROLL_ROW } from "../styles.ts";
 import { AccessTab } from "./AccessTab.tsx";
 import { CrawlTab } from "./CrawlTab.tsx";
@@ -15,14 +15,17 @@ import { useJobs, useWaiting, type OperatorProps } from "./queries.ts";
 import { SummaryTab } from "./SummaryTab.tsx";
 
 const TABS = [
-  { path: "", label: "tabSummary", Tab: SummaryTab },
-  { path: "rever", label: "tabDecisions", Tab: DecisionsTab },
-  { path: "recolha", label: "tabCrawl", Tab: CrawlTab },
-  { path: "modelos", label: "tabModels", Tab: ModelsTab },
-  { path: "acessos", label: "tabAccess", Tab: AccessTab },
+  { path: "", label: "tabSummary", Tab: SummaryTab, forAdmin: false },
+  { path: "rever", label: "tabDecisions", Tab: DecisionsTab, forAdmin: false },
+  { path: "recolha", label: "tabCrawl", Tab: CrawlTab, forAdmin: false },
+  { path: "modelos", label: "tabModels", Tab: ModelsTab, forAdmin: true },
+  { path: "acessos", label: "tabAccess", Tab: AccessTab, forAdmin: true },
 ] as const;
 
-/** The operator pages. A reader sees the state of the sources and nothing to change. */
+/**
+ * The operator pages. A reader sees the state of the sources and nothing to change, and only an admin
+ * sees the models and the access.
+ */
 export function OpsPage({ api }: { api: Api }) {
   const { tab = "" } = useParams();
   const open = usePerson().is_operator;
@@ -43,7 +46,8 @@ export function OpsPage({ api }: { api: Api }) {
 /** The tabs, once the list of jobs has answered. */
 function Console({ api, tab }: OperatorProps & { tab: string }) {
   const jobs = useJobs({ api });
-  const { Tab } = TABS.find(({ path }) => path === tab) ?? TABS[0];
+  const isAdmin = usePerson().is_admin;
+  const { Tab, forAdmin } = TABS.find(({ path }) => path === tab) ?? TABS[0];
   if (jobs.isError) {
     return (
       <ErrorPanel
@@ -61,16 +65,21 @@ function Console({ api, tab }: OperatorProps & { tab: string }) {
   return (
     <>
       <Tabs api={api} />
-      <Tab api={api} />
+      {forAdmin && !isAdmin ? (
+        <EmptyPanel testId="ops-refused">{t("adminOnly")}</EmptyPanel>
+      ) : (
+        <Tab api={api} />
+      )}
     </>
   );
 }
 
 function Tabs(props: OperatorProps) {
   const { total } = useWaiting(props);
+  const isAdmin = usePerson().is_admin;
   return (
     <nav aria-label={t("consoleTitle")} className={`${SCROLL_ROW} border-b border-line pb-2`}>
-      {TABS.map(({ path, label }) => (
+      {TABS.filter(({ forAdmin }) => isAdmin || !forAdmin).map(({ path, label }) => (
         <NavLink
           key={label}
           to={path ? `/ops/${path}` : "/ops"}

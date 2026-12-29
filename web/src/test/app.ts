@@ -216,7 +216,15 @@ export const token: Token = {
 
 /** The same answers, for a person who can change the catalog. */
 export function asOperator(api: Api = fakeApi()): Api {
-  return { ...api, me: async () => ({ name: "Operadora", is_operator: true }) };
+  return { ...api, me: async () => ({ name: "Operadora", is_operator: true, is_admin: false }) };
+}
+
+/** The same answers, for a person who also chooses the models and who has access. */
+export function asAdmin(api: Api = fakeApi()): Api {
+  return {
+    ...api,
+    me: async () => ({ name: "Administradora", is_operator: true, is_admin: true }),
+  };
 }
 
 export function page(
@@ -229,7 +237,7 @@ export function page(
 
 export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
-    me: async () => ({ name: "Leitora", is_operator: false }),
+    me: async () => ({ name: "Leitora", is_operator: false, is_admin: false }),
     logout: async () => undefined,
     calendarLinks: async () => [],
     addCalendarLink: async (name) => ({ token: { ...token, name }, secret: "spk_fictional" }),

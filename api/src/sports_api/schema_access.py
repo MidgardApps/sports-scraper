@@ -10,7 +10,8 @@ class MeOut(BaseModel):
     """Who is signed in."""
 
     name: str
-    is_operator: bool
+    is_operator: Annotated[bool, Field(description="May change the catalog. True for an admin.")]
+    is_admin: Annotated[bool, Field(description="May choose the models and manage the access.")]
 
 
 class TokenIn(BaseModel):

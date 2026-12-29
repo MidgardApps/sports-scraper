@@ -13,10 +13,14 @@ from sqlalchemy.orm import Session
 from sports_api.models_access import AccessToken, LoginSession
 
 type TokenKind = Literal["program", "calendar"]
+# An operator corrects the catalog. An admin also chooses the models and who has access.
+type Role = Literal["reader", "operator", "admin"]
 
 # A person who lost the access at the identity provider is out after this time at the latest.
 SESSION_LIFETIME = timedelta(hours=24)
 MAX_CALENDAR_LINKS = 20
+# A role that this version does not know only reads.
+_STORED: dict[str, Role] = {"operator": "operator", "admin": "admin"}
 
 
 @dataclass(frozen=True)
@@ -24,8 +28,18 @@ class Identity:
     """Who calls. Only a person who signed in has a subject."""
 
     name: str
-    is_operator: bool
+    role: Role
     subject: str = ""
+
+    @property
+    def is_operator(self) -> bool:
+        """Whether the caller may change the catalog. An admin may too."""
+        return self.role != "reader"
+
+    @property
+    def is_admin(self) -> bool:
+        """Whether the caller may choose the models and manage the access."""
+        return self.role == "admin"
 
 
 def _hash(token: str) -> str:
@@ -51,7 +65,7 @@ def open_login(session: Session, person: Identity, now: datetime) -> str:
             token_hash=_hash(token),
             subject=person.subject,
             name=person.name,
-            role="operator" if person.is_operator else "reader",
+            role=person.role,
             expires_at=now + SESSION_LIFETIME,
         )
     )
@@ -98,7 +112,7 @@ def person_of(session: Session, token: str, now: datetime) -> Identity | None:
     row = session.get(LoginSession, _hash(token))
     if row is None or row.expires_at <= now:
         return None
-    return Identity(row.name, row.role == "operator", row.subject)
+    return Identity(row.name, _STORED.get(row.role, "reader"), row.subject)
 
 
 def token_identity(session: Session, kind: TokenKind, token: str, now: datetime) -> Identity | None:
@@ -118,7 +132,8 @@ def token_identity(session: Session, kind: TokenKind, token: str, now: datetime)
     )
     if row is None:
         return None
-    found = Identity(row.name, row.role == "operator")
+    # A program is never an admin, so a stolen token cannot make more access.
+    found = Identity(row.name, "operator" if row.role == "operator" else "reader")
     # The day is enough to find a token that nobody uses, and it costs one write per day.
     if row.last_used_on != now.date():
         row.last_used_on = now.date()

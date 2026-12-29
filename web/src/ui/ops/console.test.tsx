@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ApiProblem, type Api } from "../../api/client.ts";
-import { asOperator, fakeApi, models, render, token } from "../../test/app.ts";
+import { asAdmin, asOperator, fakeApi, models, render, token } from "../../test/app.ts";
 import { attr, click, fill, find, has, text, value } from "../../test/dom.ts";
 
 async function unlocked(path: string, api: Api = fakeApi()) {
-  const view = await render(path, asOperator(api));
+  const view = await render(path, asAdmin(api));
   return { ...view, end: view.unmount };
 }
 
@@ -16,6 +16,43 @@ test("a reader sees the state of the sources on every tab, and nothing to change
     assert.ok(has(view, "ops-health"), path);
     assert.equal(has(view, "ops-tab-rever"), false, path);
     assert.equal(has(view, "nav-ops"), false, path);
+    view.unmount();
+  }
+});
+
+test("an operator has every tab but the models and the access", async () => {
+  const refused: string[] = [];
+  const api = asOperator({
+    ...fakeApi(),
+    models: async () => {
+      refused.push("models");
+      return models;
+    },
+    tokens: async () => {
+      refused.push("tokens");
+      return [token];
+    },
+  });
+  for (const path of ["modelos", "acessos"]) {
+    const view = await render(`/ops/${path}`, api);
+    assert.equal(text(view, "ops-refused"), "Só um administrador pode ver esta página.");
+    for (const tab of ["resumo", "rever", "recolha"]) {
+      assert.ok(has(view, `ops-tab-${tab}`), tab);
+    }
+    assert.equal(has(view, `ops-tab-${path}`), false, path);
+    view.unmount();
+  }
+  assert.deepEqual(refused, [], "the page asks for nothing that the server refuses");
+});
+
+test("the account names the strongest role", async () => {
+  for (const [api, role] of [
+    [fakeApi(), "Leitora · Leitor"],
+    [asOperator(), "Operadora · Operador"],
+    [asAdmin(), "Administradora · Administrador"],
+  ] as const) {
+    const view = await render("/conta", api);
+    assert.equal(text(view, "account-name"), role);
     view.unmount();
   }
 });
