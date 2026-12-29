@@ -35,6 +35,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Attack test and weekly restart (`RACE-067`) | Done: `v2.4.0`. A scanner, generated requests, 93 hand-written cases, and an overload ran against a local copy. One finding, the 128 connections of the web server, is fixed |
 | Login page behind the web container, with the look of the app (`RACE-068`) | Done: `v2.5.0` |
 | Every sign-in leads back to the app (`RACE-069`), types above the list and dates from yesterday (`RACE-070`) | Done: `v2.6.0` |
+| Roles reader, operator, and admin (`RACE-071`), people and invitations (`RACE-072`) | Done: `v2.7.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -153,7 +154,12 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `oidc.py` is the only code that knows the identity provider. With `OIDC_INTERNAL_URL`, its calls stay on the machine and name the public address in `X-Forwarded-Host`, so the issuer stays right.
 - The browser tests sign in at `api/dev/idp.py` (service `idp` of `docker-compose.yml`, no password, this machine only). `web/e2e/login.setup.ts` makes one session per role, because the API allows 20 logins a minute per address.
 - `deploy/authelia.yml` is a template: `X_AUTHELIA_CONFIG_FILTERS=template` fills in `.env` and `auth/secrets/`. Authelia stops without a reason in its log when it cannot write its own health file, so `disable_healthcheck` stays.
-- Roles are read at the login. A person who changes group, or is removed, keeps the old role for at most 24 hours. `python -m sports_api.tokens sign-out` ends every session.
+- Roles are read at the login. `/ops/pessoas` ends the sessions of a person whose role changes or who is removed. After `scripts/login-user.sh`, the old role lasts up to 24 hours, and `python -m sports_api.tokens sign-out` ends every session.
+- `known_people` maps the short name of the login server to the subject that sessions and calendar links hold. It fills at each sign-in since 2.7.0, so a person who has not come back since has links that a removal cannot find.
+- The service `people` (`people_service.py`, API image) alone writes `auth/users.json`. Authelia writes the same file after a change of a password, so both write in place and never rename: a bind of one file follows the inode. Its key comes from `OIDC_CLIENT_SECRET` by HMAC. Do not give it another file of `auth/`, a port, or a network with the worker.
+- `deploy/authelia.yml` and `people_file.py` both hold the rule for a password (12 characters, `zxcvbn` 3) and the numbers of argon2id. Change them together.
+- The checks of the real login (`scripts/check-login.py`, `scripts/check-people.py`) run after `scripts/login_browser.py` on one standard input, inside the container of the tunnel.
+- The local stack sends its mails to `api/dev/mailbox.py`, and `/mails/{address}` of the service `idp` shows them. An address that starts with `refused` fails, for the state "O mail falhou".
 
 - The regulation links of lap2go lead to a page that only holds a link to the document, so the analysis finds nothing there. Upload the PDF instead.
 - Gemini (`gemini-3.5-flash-lite`) answered three real regulations in 3 to 5 seconds. Prices and dates were right, but it once stated chip timing that the document does not mention.
@@ -228,4 +234,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 — every sign-in leads back to the app (RACE-069), and the types above the list with dates from yesterday (RACE-070, v2.6.0). Open: RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-29 (roles, people, and invitations, v2.7.0)*

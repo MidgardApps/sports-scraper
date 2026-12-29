@@ -4,8 +4,8 @@ A zero-PII catalog of road running, trail running, walking, cross-country, track
 
 Two packages live in this repository and deploy separately:
 
-- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, OpenAPI 2.2.1).
-- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, `/creditos`, `/conta`, and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
+- `api/` is the ingestion worker, PostgreSQL schema, and HTTP API (`/api/v1`, described in `api/openapi.json`).
+- `web/` is the Tailwind React web application (explorer, calendar, map, detail, `/prazos`, `/agenda`, `/submit`, `/ops`, `/creditos`, `/conta`, the pages behind the links of a mail (`/convite`, `/palavra-passe`), and the correction page `/events/<id>/editar`). It talks to `api/` only over HTTP.
 
 ## Data
 
@@ -17,11 +17,20 @@ The photo of each municipality comes from Wikimedia Commons under CC0, the publi
 
 ## Who can read and change the catalog
 
-Every page and every route needs a login, except the login itself and `/api/v1/health`, which only says whether the service works. People sign in at an OpenID Connect provider, and its groups give the role: `sports-readers` can read and submit races, and `sports-operators` can also open `/ops` and change the catalog. The browser keeps one cookie that no script can read, for 24 hours.
+Every page and every route needs a login, except the login itself, the link of an invitation or of a new password, and `/api/v1/health`, which only says whether the service works. People sign in at an OpenID Connect provider, and its groups give the role:
 
-A program sends a token as `Authorization: Bearer <token>`. An operator makes it in `/ops/acessos`, and it is shown once. A calendar app cannot sign in, so "Subscrever" makes an address with a key of its own. That key opens the calendar files and nothing else. Its owner deletes it in `/conta`, and an operator in `/ops/acessos`. The database holds only a hash of each token and key.
+| | Reader (`sports-readers`) | Operator (`sports-operators`) | Admin (`sports-admins`) |
+|---|---|---|---|
+| Read the calendar, submit races, own calendar links | yes | yes | yes |
+| `/ops`: summary, review, crawls, and corrections | | yes | yes |
+| `/ops`: language models, tokens, and people | | | yes |
+| Second factor | optional | needed | needed |
 
-On your own computer, `docker compose up` also starts a small provider that signs you in with one click as a reader or an operator. Open the app at `http://127.0.0.1:5173`, not at `localhost`: the login comes back to that address.
+The server refuses these routes too, not only the page. The browser keeps one cookie that no script can read, for 24 hours.
+
+A program sends a token as `Authorization: Bearer <token>`. An admin makes it in `/ops/acessos`, and it is shown once. A token has at most the rights of an operator, never of an admin. A calendar app cannot sign in, so "Subscrever" makes an address with a key of its own. That key opens the calendar files and nothing else. Its owner deletes it in `/conta`, and an admin in `/ops/acessos`. The database holds only a hash of each token and key.
+
+On your own computer, `docker compose up` also starts a small provider that signs you in with one click as a reader, an operator, or an admin. Open the app at `http://127.0.0.1:5173`, not at `localhost`: the login comes back to that address.
 
 ## Corrections by the operator
 
@@ -31,7 +40,7 @@ With a model for the regulations, the page can also read them, from the stored l
 
 The model must quote the document for every fact it proposes, and the server drops any fact whose quote it cannot find in the text. Each proposal shows its quote, so you can check it before you accept it.
 
-`/ops` has five tabs: "Resumo" (what waits, recent failures, and the state of the sources), "Por rever" (submissions, possible duplicates, and races to check), "Recolha" (start a crawl, and what the last ones did), "Modelos" (see below), and "Acessos" (the tokens and calendar links).
+`/ops` has six tabs, and the last three are for an admin: "Resumo" (what waits, recent failures, and the state of the sources), "Por rever" (submissions, possible duplicates, and races to check), "Recolha" (start a crawl, and what the last ones did), "Modelos" (see below), "Acessos" (the tokens and calendar links), and "Pessoas" (who can sign in, see [Manage people](#manage-people)).
 
 "Por rever" lists the upcoming races without distances or prices, or with facts read by a model, with links to open or correct each one.
 
@@ -48,7 +57,7 @@ Four uses can each have their own provider, model, key, and daily budget:
 
 `LLM_DEFAULT_*` serves every use that has no variables of its own, so one key is enough for all four. A use with another provider needs its own model and key: the default key is never sent to another provider. The key of one use serves only that use.
 
-Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by the operator comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
+Choose them in `/ops/modelos`, or in `.env` (see [.env.example](.env.example)). A choice stored by an admin comes first and needs no restart. Its key is encrypted with `SETTINGS_KEY`, never leaves the server again except to its provider, and is not used for another provider. Gemini counts its quota per Google Cloud project, so a key that must be limited on its own comes from its own project. Back up `SETTINGS_KEY` apart from the database: without it the stored keys cannot be read, and the server uses `.env` again.
 
 As soon as the `worker` use has a key, a crawl sends race pages to that provider. The model fixes the spelling of names, adds the village and the named circuits, and fills facts that the rules missed. It cannot rename a race, every other fact needs a quote from the page, and fields that you corrected stay. When the call fails or the budget is spent, the result of the rules stays and the page is tried again later.
 
@@ -89,20 +98,47 @@ The app is reached through a [Cloudflare tunnel](https://developers.cloudflare.c
 1. In the Cloudflare dashboard, create a tunnel with two public host names: the app, such as `races.example.org`, goes to `http://web:8080`, and the login, such as `auth.example.org`, goes to `http://authelia:9091`. In the network of the tunnel, that name is the web container too: it gives the login page the name and the look of the app, and it passes on the real address of the visitor, which Authelia would otherwise take from the visitor. Write the token of the tunnel to `secrets/tunnel_token` (folder mode 700, file mode 644). Then add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the password, the code, and a forgotten password: block an address after 10 requests in 10 seconds. Each password check takes 19 MB, and the login server has memory for twelve at once. The free plan has one rule for the whole domain, and it can match the path but not the host. So when Skadi uses the same domain, its paths belong in the same rule, as the last two here: `(http.request.uri.path in {"/api/firstfactor" "/api/secondfactor/totp" "/api/reset-password/identity/start" "/api/v1/auth/login" "/api/v1/auth/login/code"})`.
 2. Run `sh scripts/login-setup.sh` once. It makes the folder `auth/` and prints a line. Put that line in `.env`, with `COMPOSE_PROFILES=internet`, `PUBLIC_URL=https://races.example.org`, `AUTH_HOST=auth.example.org`, and the values of your mail server. Without a mail server, the login writes its mails to `auth/mail.txt`, and you pass them on.
 3. When your user on the machine does not have the id 1000, add `AUTH_UID` and `AUTH_GID` (`id -u` and `id -g`).
-4. Add people, and start the stack as above:
+4. Add yourself as the first admin, and start the stack as above:
 
    ```bash
-   sh scripts/login-user.sh add ana ana@example.org reader "Ana Silva"
-   sh scripts/login-user.sh add rui rui@example.org operator "Rui Costa"
+   sh scripts/login-user.sh add ana ana@example.org admin "Ana Silva"
    ```
 
-5. Each person opens the app, chooses "Reset password?" at the login, and sets a password with the link from the mail. An operator also has to add a second factor, and gets no access before that. The mails are in `deploy/login-mail/`, and the colours of the page in `web/public/login-theme/theme.css`.
-
-`sh scripts/login-user.sh remove ana` ends the access of a person. An open session ends within 24 hours. To end it now, run `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`, which signs out everybody. The calendar links and tokens of that person stay until an operator deletes them in `/ops/acessos`.
+5. Open the app, choose "Reset password?" at the login, and set a password with the link from the mail. An operator and an admin also have to add a second factor, and get no access before that. Then invite everybody else in `/ops/pessoas`. The mails are in `deploy/login-mail/`, and the colours of the page in `web/public/login-theme/theme.css`.
 
 To make a token without the app, such as for the first start: `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens add skadi`.
 
 To move to another server, make a backup, restore it there together with `.env`, `auth/`, and `secrets/`, stop the stack here, and start it there. The host names lead to the tunnel and not to an address, so nothing changes in the DNS. Never run the tunnel on two servers at once: Cloudflare would split the visitors between two databases.
+
+### Manage people
+
+An admin does this in `/ops/pessoas`. The catalog itself holds no personal data. What this page needs is stored apart from it, as the last list says.
+
+- **Invite:** enter a name, a short name for the login, an address, and a role. The person gets a mail, chooses a password behind its link, and signs in. The link works for 14 days and once. The page shows whether the mail server took the mail, whether it failed, and whether the invitation expired or was accepted. "Enviado" does not prove that somebody read the mail.
+- **Change a role or remove a person:** both end the open sessions at once. Removing also deletes the calendar links of the person. Links from before version 2.7.0 of a person who has not signed in since stay in `/ops/acessos`. Nobody can change or remove the own account, and the last admin stays.
+- **Help with a password:** an admin never sets or sees one. "Enviar ligação de acesso" mails a link that works for 1 hour, or for 14 days when the person has never signed in. "Bloquear a palavra-passe" is for an account in the wrong hands: the old password stops, all sessions end, and the person gets the link. After each change the person gets a mail that says so.
+- **A lost phone:** speak to the person first, then run `sh scripts/login-user.sh reset-factor ana` on the machine. The page cannot do this, because one stolen session of an admin could then remove the protection of everybody. A removed person keeps the second factor in the login server, so run it before the same short name is used again.
+
+`scripts/login-user.sh` also adds, changes, lists, and removes people without the page. After a change with the script, an open session of the app lasts up to 24 hours. To end it now, run `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`, which signs out everybody.
+
+The service `people` makes the changes. It is the only one that writes `auth/users.json`, it sees no other file of `auth/`, and only the API reaches it. It sends the mails with the same mail server as the login. When the API has no `PEOPLE_URL`, because another OpenID Connect provider signs people in, the page says that people are managed there.
+
+What is stored about people:
+
+| Where | What | Until |
+|---|---|---|
+| `auth/users.json` | short name, name, address, role, and a hash of the password | the person is removed |
+| table `account_links` | the same facts of an open invitation, and only a hash of its link | the address goes when the invitation is accepted, and the row 30 days after its end |
+| table `known_people` | short name, the subject of the login, and the day of the last sign-in | the person is removed |
+
+### Upgrade
+
+1. Make a backup with `sh scripts/backup.sh backups`.
+2. Fetch the files of the release, and put its `release.env` next to `.env`.
+3. Run `docker compose -f docker-compose.prod.yml pull` and `docker compose -f docker-compose.prod.yml up -d --wait`.
+4. Run `docker compose -f docker-compose.prod.yml restart authelia` when `deploy/authelia.yml` or `deploy/login-mail/` changed. The login server reads them only at its start.
+
+**To 2.7.0:** everybody signs in again once. An operator no longer sees the models, the tokens, and the people, so name an admin: `sh scripts/login-user.sh role ana admin`. "Nunca entrou" means not since this version. To go back to 2.6.0, set that person to `operator` first, because the old version does not know the group `sports-admins`, and restore the backup.
 
 ### On a machine in a separate network (DMZ)
 
@@ -117,7 +153,7 @@ The stack also fits a small virtual machine, such as one in the DMZ of a Proxmox
   |---|---|---|
   | volume `sports_pg` | user 70 | the database |
   | volume `sports_cache` | user 10001 | downloaded pages and the heartbeat of the worker |
-  | folder `auth/` | `AUTH_UID` | sessions and second factors of the login |
+  | folder `auth/` | `AUTH_UID` | sessions and second factors of the login. The service `people` writes only `users.json` |
   | folder `backups/` | your user | the output of `scripts/backup.sh` |
   | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
 
