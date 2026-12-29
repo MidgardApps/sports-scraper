@@ -58,7 +58,7 @@ class KnownPerson(Base):
 class AccountLink(Base):
     """A link in a mail: an invitation, or the way to a new password. It works once.
 
-    The address and the name of an invited person are here only until there is an account.
+    The address of an invited person is here only until there is an account.
     """
 
     __tablename__ = "account_links"

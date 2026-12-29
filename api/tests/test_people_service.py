@@ -1,9 +1,11 @@
 """The service that changes the list of people, and the mails that it sends."""
 
 import json
+import os
 import smtplib
 import ssl
 import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from starlette.testclient import TestClient
 
 import sports_api.people_service as module
 from peoplekit import GOOD, START, service, text_of
+from sports_api import people_file
 from sports_api.config import Settings, validate_settings
 from sports_api.people import connect_people
 from sports_api.people_file import PeopleFile, Refused
@@ -280,3 +283,30 @@ def test_the_good_password_is_good(file: Path) -> None:
     people.set_password("rui", GOOD)
     with pytest.raises(Refused, match="easy_to_guess"):
         people.set_password("rui", "123456789012")
+
+
+def test_the_login_server_sees_the_second_of_two_quick_changes(
+    file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It ignores changes for half a second after it has read the file, so it gets another look."""
+    waits: list[float] = []
+
+    def wait(seconds: float) -> None:
+        """Note what is stored before the second look, and make its time visible."""
+        waits.append(seconds)
+        assert "sports-readers" in file.read_text(encoding="utf-8")
+        os.utime(file, (0, 0))
+
+    monkeypatch.setattr(people_file, "SETTLE_SECONDS", 0.7)
+    monkeypatch.setattr(time, "sleep", wait)
+    PeopleFile(file).set_role("rui", "reader")
+    assert waits == [0.7]
+    assert file.stat().st_mtime > 0
+    assert [one.role for one in PeopleFile(file).everybody()] == ["admin", "reader"]
+
+
+def test_a_list_that_vanished_is_no_success(file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The change counts only when the login server can see it."""
+    monkeypatch.setattr(time, "sleep", lambda _seconds: file.unlink())
+    with pytest.raises(Refused, match="unreadable"):
+        PeopleFile(file).lock("rui")

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from accesskit import add_callers
 from providerkit import Provider
+from sports_api import people_file
 from sports_api.config import Settings
 from sports_api.db import make_engine, make_session_factory
 from sports_api.ratelimit import reset_limits
@@ -96,6 +97,12 @@ def migrated(settings: Settings) -> None:  # pylint: disable=redefined-outer-nam
     """Migrated."""
     os.environ["DATABASE_URL"] = settings.database_url
     command.upgrade(Config("alembic.ini"), "head")
+
+
+@pytest.fixture(autouse=True)
+def _quick_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No login server reads the list of people in a test, so nobody waits for it."""
+    monkeypatch.setattr(people_file, "SETTLE_SECONDS", 0)
 
 
 @pytest.fixture

@@ -9,6 +9,7 @@ import json
 import os
 import secrets
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -140,6 +141,11 @@ def _in_group(entry: _Entry, role: Role) -> list[str]:
     return [item for item in entry.groups or [] if item not in GROUPS.values()] + [GROUPS[role]]
 
 
+# After it has read the file, the login server ignores and forgets every change for half a second.
+# Without a second look, the second of two quick removals would leave an account that works.
+SETTLE_SECONDS = 0.7
+
+
 @dataclass
 class PeopleFile:
     """The list of accounts. One change at a time, so two admins cannot undo each other."""
@@ -250,6 +256,8 @@ class PeopleFile:
             if had_admin and not _has_admin(people):
                 raise Refused("last_admin")
             self._write(people)
+            time.sleep(SETTLE_SECONDS)
+            self._write_again()
 
     def _read(self) -> _People:
         """Read the file. JSON is YAML too."""
@@ -270,6 +278,16 @@ class PeopleFile:
                 file.truncate()
                 file.flush()
                 os.fsync(file.fileno())
+        except OSError:
+            raise Refused("unreadable") from None
+
+    def _write_again(self) -> None:
+        """Write the first character once more, so the login server looks at the file again."""
+        try:
+            with self.path.open("r+b") as file:
+                first = file.read(1)
+                file.seek(0)
+                file.write(first)
         except OSError:
             raise Refused("unreadable") from None
 
