@@ -1,5 +1,6 @@
 """The list of people of the login server, and who else writes it."""
 
+import errno
 import os
 import threading
 import time
@@ -33,9 +34,14 @@ def test_the_list_as_the_login_server_writes_it(people_list: Path) -> None:
     assert (stored["rui"]["password"], stored["ana"]["extra"]) == (digest, {})
 
 
-def test_a_full_disk_is_said(people_list: Path) -> None:
+def test_a_full_disk_is_said(people_list: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The change does not count as done."""
-    people_list.chmod(0o400)
+
+    def full(_file: int) -> None:
+        """Fail as a disk without space does. Permissions would not stop a test that runs as root."""
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "fsync", full)
     with pytest.raises(Refused, match="unreadable"):
         PeopleFile(people_list).set_role("rui", "reader")
 
