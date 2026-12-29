@@ -11,6 +11,7 @@ import { ActiveFilters } from "./ActiveFilters.tsx";
 import { FilterDrawer } from "./FilterDrawer.tsx";
 import { LoadMore, QueryControls } from "./QueryControls.tsx";
 import { ResultsHeader, ResultsState, ResultsView } from "./Results.tsx";
+import { TypeFilter } from "./TypeFilter.tsx";
 import { useExplorerQuery, useFilterChange } from "./useExplorerQuery.ts";
 
 export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
@@ -51,8 +52,9 @@ export function Explorer({ api, baseUrl }: { api: Api; baseUrl: string }) {
           tabIndex={-1}
           className="min-w-0 scroll-mt-32 space-y-4 outline-none"
         >
-          <div className={`${PANEL} p-4`}>
+          <div className={`${PANEL} space-y-3 p-4`}>
             <QueryControls filters={filters} onChange={change} />
+            <TypeFilter filters={filters} facets={facets} onChange={change} />
           </div>
 
           <ActiveFilters items={active} filters={filters} onChange={change} />

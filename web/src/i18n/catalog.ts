@@ -320,7 +320,6 @@ export const catalog = {
   groupPlace: "Local",
   groupDistance: "Distância e desnível",
   groupWhen: "Quando",
-  groupType: "Modalidade",
   groupPrice: "Preço e inscrição",
   groupMore: "Mais filtros",
   circuit: "Circuito",

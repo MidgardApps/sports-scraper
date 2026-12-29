@@ -2,7 +2,8 @@ import type { Api, FacetsOut } from "../../api/client.ts";
 import { periodBounds, periodOf, withYearOf, yearsAround } from "../../dateParts.ts";
 import { facetText, isEmptyOption } from "../../facets.ts";
 import { bucketsFor, clampDistance, RANGES } from "../../filterRules.ts";
-import type { Filters } from "../../filters.ts";
+import { hidesPast, type Filters } from "../../filters.ts";
+import { firstDay } from "../../format.ts";
 import {
   CERTIFICATION_CODES,
   certificationLabel,
@@ -20,10 +21,10 @@ import { FilterGroup } from "./FilterGroup.tsx";
 import { NearMe } from "./NearMe.tsx";
 import { PriceFilter } from "./PriceFilter.tsx";
 import { RangeFilter } from "./RangeFilter.tsx";
-import { TypeFilter } from "./TypeFilter.tsx";
 
-// Last year for results, and the next years for races that open early.
-const YEARS = yearsAround(-1, 4);
+// The next years for races that open early, and last year for a visitor who asks for old races.
+const YEARS = yearsAround(0, 3);
+const ALL_YEARS = yearsAround(-1, 4);
 const REGIONS = ["mainland", "madeira", "azores"] as const;
 
 interface GroupProps {
@@ -32,20 +33,17 @@ interface GroupProps {
   onChange: (patch: Partial<Filters>) => void;
 }
 
-/** Every filter, in the order that people decide: when, where, how far, and then the rest. */
+/** The filters after the type of race, in the order that people decide: where, when, how far, and the rest. */
 export function FilterPanel({ api, ...props }: GroupProps & { api: Api }) {
-  const { filters, facets, onChange } = props;
+  const { filters, onChange } = props;
   return (
     <div data-testid="chips">
-      <WhenGroup {...props} />
       <FilterGroup testId="group-place" title={t("groupPlace")} open>
         <NearMe api={api} filters={filters} onChange={onChange} />
         <RegionFields {...props} />
       </FilterGroup>
+      <WhenGroup {...props} />
       <DistanceGroup {...props} />
-      <FilterGroup testId="group-type" title={t("groupType")} open>
-        <TypeFilter filters={filters} facets={facets} wrap onChange={onChange} />
-      </FilterGroup>
       <PriceGroup {...props} />
       <MoreGroup {...props} />
     </div>
@@ -77,6 +75,7 @@ function Toggle({
 }
 
 function WhenGroup({ filters, onChange }: GroupProps) {
+  const hidden = hidesPast(filters);
   return (
     <FilterGroup testId="group-when" title={t("groupWhen")} open>
       <div className={WRAP_ROW}>
@@ -100,7 +99,8 @@ function WhenGroup({ filters, onChange }: GroupProps) {
         testId="period"
         label={t("period")}
         value={periodOf(filters.dateFrom, filters.dateTo)}
-        years={withYearOf(YEARS, filters.dateFrom)}
+        years={withYearOf(hidden ? YEARS : ALL_YEARS, filters.dateFrom)}
+        firstMonth={hidden ? firstDay().slice(0, 7) : ""}
         onChange={(value) => onChange(periodBounds(value))}
       />
     </FilterGroup>

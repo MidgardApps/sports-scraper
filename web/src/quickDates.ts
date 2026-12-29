@@ -1,5 +1,5 @@
 /** Shortcuts for the dates people ask for most. */
-import { lisbonToday } from "./format.ts";
+import { addDays, firstDay, lisbonToday } from "./format.ts";
 import { monthRange } from "./calendar/month.ts";
 import type { Filters } from "./filters.ts";
 
@@ -10,22 +10,17 @@ type QuickDate = (typeof QUICK_DATES)[number];
 
 const NO_DATES: Dates = { weekend: false, dateFrom: "", dateTo: "" };
 
-function later(day: string, days: number): string {
-  const moment = new Date(`${day}T00:00:00Z`);
-  moment.setUTCDate(moment.getUTCDate() + days);
-  return moment.toISOString().slice(0, 10);
-}
-
 /** The dates of a shortcut. They replace each other, because two of them rarely share a day. */
 export function quickDates(code: QuickDate, today = lisbonToday()): Dates {
   if (code === "weekend") {
     return { ...NO_DATES, weekend: true };
   }
-  return {
-    ...NO_DATES,
-    dateFrom: today,
-    dateTo: code === "next30" ? later(today, 30) : monthRange(today).to,
-  };
+  const first = firstDay(today);
+  if (code === "next30") {
+    return { ...NO_DATES, dateFrom: first, dateTo: addDays(today, 30) };
+  }
+  const month = monthRange(today);
+  return { ...NO_DATES, dateFrom: first < month.from ? month.from : first, dateTo: month.to };
 }
 
 export function isQuickDate(code: QuickDate, filters: Filters, today = lisbonToday()): boolean {

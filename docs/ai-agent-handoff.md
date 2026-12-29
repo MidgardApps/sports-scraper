@@ -34,7 +34,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Limits per IPv6 network, refusal log, container firewall (`RACE-066`) | Done: `v2.3.0` |
 | Attack test and weekly restart (`RACE-067`) | Done: `v2.4.0`. A scanner, generated requests, 93 hand-written cases, and an overload ran against a local copy. One finding, the 128 connections of the web server, is fixed |
 | Login page behind the web container, with the look of the app (`RACE-068`) | Done: `v2.5.0` |
-| Every sign-in leads back to the app (`RACE-069`) | Done: `v2.6.0` |
+| Every sign-in leads back to the app (`RACE-069`), types above the list and dates from yesterday (`RACE-070`) | Done: `v2.6.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -61,6 +61,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 - Authelia believes every `X-Forwarded-For`. In the `tunnel` network the name `authelia` is the web container (port 9091 of `web/nginx.conf`), and Authelia itself is `login-server` in the `login` network. Never give `authelia` and `cloudflared` a common network. The look is added with `sub_filter`, so after an update of Authelia run `scripts/check-proxy-trust.sh` and look at the page.
 - Authelia refuses a default address outside its own host, so `web/nginx.conf` adds the way to the app (`/app`) to its answer `{"status":"OK"}` when the page has no `flow` in its address. After an update of Authelia, sign in on the login page itself, and look at "Manage devices" at 1300 pixels with a registered device: its columns follow the window and not our narrow page.
+- Authelia writes `auth/users.json` again as YAML when a person changes the password. `scripts/login-user.sh` reads both formats through `docker compose config`. Do not read the file with `jq` alone.
+- A mail program paints a bare address blue, so an address in `deploy/login-mail/*.html` is always inside a link with its own colour.
 - The mails in `deploy/login-mail/` need CRLF line ends (`.gitattributes`). A copy to a server must keep them.
 - `169.254.169.254` is the metadata service and also the DNS server of a Google machine. `deploy/container-firewall.sh` leaves port 53 open. Without that, no container finds a name.
 - `scripts/watch-refusals.sh` counts lines of the log by their event name. Rename an event in `guard.py` or `routes_access.py` only together with its pattern; `scripts/check-proxy-trust.sh` checks the count against a running stack.
@@ -226,4 +228,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 — every sign-in leads back to the app (RACE-069, v2.6.0). Open: RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-29 — every sign-in leads back to the app (RACE-069), and the types above the list with dates from yesterday (RACE-070, v2.6.0). Open: RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

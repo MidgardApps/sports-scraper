@@ -31,7 +31,8 @@ export function gridAnchor(
     return dateFrom;
   }
   const sorted = dates.filter((date) => date.length >= 7).sort();
-  return sorted[0] ?? today;
+  // The race of yesterday can be in the month before.
+  return sorted.find((date) => date >= today) ?? sorted[0] ?? today;
 }
 
 export function monthGrid(anchor: string, races: readonly MonthRace[]): DayCell[] {

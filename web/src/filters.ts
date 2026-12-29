@@ -2,7 +2,7 @@
 
 import type { paths } from "./api/schema.d.ts";
 import { cleanRanges, keepSort } from "./filterRules.ts";
-import { lisbonToday } from "./format.ts";
+import { firstDay, lisbonToday } from "./format.ts";
 
 export const EVENT_TYPES = ["road", "trail", "walk", "cross_country", "track", "ocr"] as const;
 export const SORTS = ["date", "-date", "distance_km", "price", "name", "near"] as const;
@@ -163,11 +163,9 @@ export function fromSearchParams(params: URLSearchParams): Filters {
   return keepSort(cleanRanges(next));
 }
 
-/** Without dates, the list starts today. Results belong to races of the past, so they lift that. */
-export function startsToday(filters: Filters): boolean {
-  return (
-    !filters.past && !filters.hasResultsLink && filters.dateFrom === "" && filters.dateTo === ""
-  );
+/** Old races stay out unless the visitor asks for them. Results belong to old races, so they count as asking. */
+export function hidesPast(filters: Filters): boolean {
+  return !filters.past && !filters.hasResultsLink;
 }
 
 export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuery {
@@ -191,10 +189,14 @@ export function toEventQuery(filters: Filters, today = lisbonToday()): EventQuer
   if (filters.sort !== "date") {
     query.sort = filters.sort;
   }
-  if (startsToday(filters)) {
-    query.date_from = today;
-  }
+  writeStart(query, filters, firstDay(today));
   return query;
+}
+
+function writeStart(query: EventQuery, filters: Filters, first: string): void {
+  if (hidesPast(filters) && filters.dateFrom < first) {
+    query.date_from = first;
+  }
 }
 
 export function icsHref(

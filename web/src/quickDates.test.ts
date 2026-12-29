@@ -6,17 +6,18 @@ import { isQuickDate, quickDates, toggleQuickDate } from "./quickDates.ts";
 
 const TODAY = "2026-12-21";
 
-test("each shortcut starts today and replaces the one before", () => {
+test("each shortcut starts yesterday and replaces the one before", () => {
   assert.deepEqual(quickDates("next30", TODAY), {
     weekend: false,
-    dateFrom: TODAY,
+    dateFrom: "2026-12-20",
     dateTo: "2027-01-20",
   });
   assert.deepEqual(quickDates("thisMonth", TODAY), {
     weekend: false,
-    dateFrom: TODAY,
+    dateFrom: "2026-12-20",
     dateTo: "2026-12-31",
   });
+  assert.equal(quickDates("thisMonth", "2027-01-01").dateFrom, "2027-01-01");
   const weekend = {
     ...emptyFilters,
     ...toggleQuickDate("weekend", { ...emptyFilters, dateFrom: TODAY }, TODAY),

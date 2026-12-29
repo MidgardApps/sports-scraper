@@ -3384,3 +3384,46 @@ milestones:
             instructions:
               files: [web/public/login-theme/theme.css]
             verification: [A browser measures the list of devices at six widths, in the dark theme]
+          - id: RACE-069-T3
+            status: done
+            title: Read the list of people in the format of the login server
+            instructions:
+              files: [scripts/login-user.sh, scripts/check-proxy-trust.sh]
+            verification: [sh scripts/check-proxy-trust.sh]
+          - id: RACE-069-T4
+            status: done
+            title: Make the address in the head of the mails readable, and review their texts
+            instructions:
+              files: [deploy/login-mail, scripts/check-proxy-trust.sh]
+            verification: [sh scripts/check-proxy-trust.sh, No address of the app in a mail is outside a link]
+
+      - id: RACE-070
+        status: done
+        title: Put the types of race above the list, and start every date yesterday
+        overview:
+          problem: >-
+            The types of race were the fourth group of the filter panel, which a phone hides. The dates offered
+            months and a year that had passed, and a period of this year listed races of months ago.
+          goal: The first question of a runner has the first place, and the dates show races that still matter.
+        decision: >-
+          In the context of people who look for their next race, facing filters that hide the type and offer the
+          past, we decided to put the types below the search and to start every date yesterday, to achieve a
+          shorter way to a race, accepting that old races need one more click.
+        acceptance_criteria:
+          - The types of race show on a phone without the filter panel, and the place comes before the dates in it
+          - No date filter shows a race before yesterday without a choice for old races
+          - An empty period of the past offers the old races
+        guardrail_refs: [NODE-TEST-004]
+        tasks:
+          - id: RACE-070-T1
+            status: done
+            title: Move the types of race, and the place before the dates
+            instructions:
+              files: [web/src/ui/explorer/Explorer.tsx, web/src/ui/explorer/FilterPanel.tsx]
+            verification: [npm test, Playwright at four widths]
+          - id: RACE-070-T2
+            status: done
+            title: Start every date yesterday
+            instructions:
+              files: [web/src/filters.ts, web/src/quickDates.ts, web/src/ui/explorer/FilterPanel.tsx]
+            verification: [npm test]

@@ -7,10 +7,10 @@ Alguém pediu uma nova palavra-passe para a tua conta em {{ trimPrefix "https://
 
 {{ .LinkURL }}
 
-A ligação funciona uma vez, durante 5 minutos. Não a mostres a ninguém.
+A ligação só funciona uma vez e expira em 5 minutos. Não a partilhes com ninguém.
 
-Não foste tu? A tua palavra-passe continua igual. Anula este pedido e avisa quem gere a app:
+Não foste tu? A tua palavra-passe continua igual e podes ignorar esta mensagem. Se voltar a acontecer, avisa quem gere o calendário. Por segurança, também podes anular o pedido:
 
 {{ .RevocationLinkURL }}
 
-Pedido feito a partir do endereço {{ .RemoteIP }}.
+Pedido feito a partir do endereço IP {{ .RemoteIP }}.

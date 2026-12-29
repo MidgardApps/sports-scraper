@@ -10,6 +10,7 @@ export function DatePartsField({
   label,
   value,
   years,
+  firstMonth = "",
   onChange,
   withDay = false,
   required = false,
@@ -18,11 +19,16 @@ export function DatePartsField({
   label: string;
   value: string;
   years: readonly string[];
+  /** The months before this one ("YYYY-MM") are not offered. */
+  firstMonth?: string;
   onChange: (value: string) => void;
   withDay?: boolean;
   required?: boolean;
 }) {
   const parts = splitDate(value);
+  const months = MONTHS.filter(
+    ([code]) => code === parts.month || `${parts.year}-${code}` >= firstMonth,
+  );
   const days = Array.from({ length: daysIn(parts.year, parts.month) }, (_unused, index) =>
     String(index + 1).padStart(2, "0"),
   );
@@ -68,7 +74,7 @@ export function DatePartsField({
             className={`${FIELD} disabled:opacity-60`}
           >
             <option value="">{required ? t("choose") : t("anyMonth")}</option>
-            {MONTHS.map(([code, name]) => (
+            {months.map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
               </option>
