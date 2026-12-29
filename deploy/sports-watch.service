@@ -1,0 +1,10 @@
+# A user unit: copy both files to ~/.config/systemd/user/. The stack is in ~/sports-scraper.
+[Unit]
+Description=Report the refused sign-ins of sports-scraper
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/sports-scraper
+Environment=COMPOSE_ENV_FILES=.env,release.env
+ExecStart=/bin/sh scripts/watch-refusals.sh
+TimeoutStartSec=5min

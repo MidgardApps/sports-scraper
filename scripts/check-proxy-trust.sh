@@ -56,7 +56,8 @@ YML
 stack() {
 	docker compose -f docker-compose.prod.yml -f .cache/prod-local-images.yml "$@"
 }
-trap 'stack down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+stub=""
+trap 'test -z "$stub" || kill "$stub" 2>/dev/null || true; stack down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 docker build -q -t ghcr.io/midgardapps/sports-scraper-api:gate api
 docker build -q -t ghcr.io/midgardapps/sports-scraper-web:gate web
@@ -86,6 +87,24 @@ sh scripts/check-forwarded.sh "$(stack ps -q api)" "$(stack ps -q worker)" "$(st
 
 echo "==> sign in"
 stack exec -T cloudflared python - races.example.org auth.example.org "$password" <scripts/check-login.py
+
+echo "==> the refusals of the last hour reach the monitoring service"
+python3 scripts/ping-stub.py 18032 >"$work/pings" &
+stub=$!
+printf 'WATCH_PING_URL=http://127.0.0.1:18032/check\nWATCH_MOST_PER_HOUR=1000\n' >"$work/watch"
+export COMPOSE="docker compose -f docker-compose.prod.yml -f .cache/prod-local-images.yml"
+sleep 1
+WATCH_SETTINGS="$work/watch" sh scripts/watch-refusals.sh
+sed -i 's/=1000$/=5/' "$work/watch"
+WATCH_SETTINGS="$work/watch" sh scripts/watch-refusals.sh
+kill "$stub"
+cat "$work/pings"
+# The wrong passwords of check-login.py, and the wrong tokens of check-forwarded.sh.
+wrong="$(stack logs --no-log-prefix authelia | grep -c 'Unsuccessful 1FA')"
+test "$wrong" -ge 3
+seen="$(sed -n 's|^/check \([0-9]*\) refused.*|\1|p' "$work/pings")"
+test "$seen" -gt "$((wrong + 20))"
+grep -q "^/check/fail $seen refused" "$work/pings"
 
 published="$(stack ps --format '{{.Ports}}' | grep -oE '[0-9a-f.:]*->' || true)"
 if [ "$published" != "127.0.0.1:$WEB_PORT->" ]; then

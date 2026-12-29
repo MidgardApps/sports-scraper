@@ -86,7 +86,7 @@ From 1.x to 2.0.0: `API_KEY` is gone. Rename `LLM_*` to `LLM_DEFAULT_*` and `LLM
 
 The app is reached through a [Cloudflare tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/), and [Authelia](https://www.authelia.com/) signs people in on the same machine. Cloudflare ends the HTTPS connection, so it can read the traffic, passwords included. Choose both host names once: logins and second factors belong to them.
 
-1. In the Cloudflare dashboard, create a tunnel with two public host names: the app, such as `races.example.org`, goes to `http://web:8080`, and the login, such as `auth.example.org`, goes to `http://authelia:9091`. Write the token of the tunnel to `secrets/tunnel_token` (folder mode 700, file mode 644). Then add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the login host and the path `/api/firstfactor`: block an address after 10 requests in 10 seconds. Each password check takes 19 MB, and the login server has memory for twelve at once.
+1. In the Cloudflare dashboard, create a tunnel with two public host names: the app, such as `races.example.org`, goes to `http://web:8080`, and the login, such as `auth.example.org`, goes to `http://authelia:9091`. Write the token of the tunnel to `secrets/tunnel_token` (folder mode 700, file mode 644). Then add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the path `/api/firstfactor`: block an address after 10 requests in 10 seconds. Each password check takes 19 MB, and the login server has memory for twelve at once. The free plan has one rule for the whole domain, and it can match the path but not the host. So when Skadi uses the same domain, put its path in the same rule: `(http.request.uri.path in {"/api/firstfactor" "/api/v1/auth/login"})`.
 2. Run `sh scripts/login-setup.sh` once. It makes the folder `auth/` and prints a line. Put that line in `.env`, with `COMPOSE_PROFILES=internet`, `PUBLIC_URL=https://races.example.org`, `AUTH_HOST=auth.example.org`, and the values of your mail server. Without a mail server, the login writes its mails to `auth/mail.txt`, and you pass them on.
 3. When your user on the machine does not have the id 1000, add `AUTH_UID` and `AUTH_GID` (`id -u` and `id -g`).
 4. Add people, and start the stack as above:
@@ -120,6 +120,24 @@ The stack also fits a small virtual machine, such as one in the DMZ of a Proxmox
   | folder `auth/` | `AUTH_UID` | sessions and second factors of the login |
   | folder `backups/` | your user | the output of `scripts/backup.sh` |
   | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
+
+### Keep the containers away from the machine
+
+A container with internet access can also reach the SSH port of the machine, and at a cloud provider the metadata service, which can hand out keys. `deploy/container-firewall.sh` closes both for every container of the machine, and leaves DNS open. Docker does not start without these rules. As root:
+
+```bash
+install -m 755 deploy/container-firewall.sh /usr/local/sbin/container-firewall
+install -m 644 deploy/container-firewall.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now container-firewall
+```
+
+### Learn about an attack
+
+The API logs a refused login, a refused token, and a blocked client. A line has the name of the limit and never an address. The login server logs a wrong password with the name and the address, and Docker keeps at most 30 MB of it. Every hour, `scripts/watch-refusals.sh` counts these lines and sends the number, and nothing else, to a monitoring service.
+
+1. Create a check in a service that writes to you when an hourly call does not come, or when the address with `/fail` at the end is called, such as Healthchecks.io.
+2. Copy `.env.watch.example` to `.env.watch` (mode 600) and fill it in. Run `sh scripts/watch-refusals.sh` once.
+3. Copy the two `sports-watch` files of `deploy/` to `~/.config/systemd/user/`, then run `systemctl --user enable --now sports-watch.timer`.
 
 ### Backup and restore
 

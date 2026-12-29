@@ -1,0 +1,19 @@
+# A system unit. As root:
+#   install -m 755 deploy/container-firewall.sh /usr/local/sbin/container-firewall
+#   install -m 644 deploy/container-firewall.service /etc/systemd/system/
+#   systemctl enable --now container-firewall
+[Unit]
+Description=Keep the containers away from this machine and its metadata service
+# Docker keeps the chain that is there, so no container starts before the rules.
+Before=docker.service
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/local/sbin/container-firewall
+
+[Install]
+WantedBy=multi-user.target
+RequiredBy=docker.service
