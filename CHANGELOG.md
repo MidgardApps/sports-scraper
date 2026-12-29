@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-29
+
+### Added
+
+- `deploy/weekly-restart.timer`: the machine restarts on Sunday at 04:00 UTC when an installed update needs it.
+
+### Fixed
+
+- Many slow connections no longer block the web server for a minute. It takes 2048 connections in place of 128, and ends one that sends nothing for 10 to 15 seconds.
+
 ## [2.3.0] - 2026-12-29
 
 ### Added

@@ -131,6 +131,15 @@ install -m 644 deploy/container-firewall.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now container-firewall
 ```
 
+### Restart after an update
+
+Ubuntu installs security updates every day by itself, but a new kernel works only after a restart. `deploy/weekly-restart.timer` restarts the machine on Sunday at 04:00 UTC when an update asks for it, and does nothing otherwise. The containers start again by themselves, and the pages are away for about a minute. As root:
+
+```bash
+install -m 644 deploy/weekly-restart.service deploy/weekly-restart.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now weekly-restart.timer
+```
+
 ### Learn about an attack
 
 The API logs a refused login, a refused token, and a blocked client. A line has the name of the limit and never an address. The login server logs a wrong password with the name and the address, and Docker keeps at most 30 MB of it. Every hour, `scripts/watch-refusals.sh` counts these lines and sends the number, and nothing else, to a monitoring service.

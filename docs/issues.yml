@@ -3283,3 +3283,35 @@ milestones:
             instructions:
               files: [deploy/container-firewall.sh, deploy/container-firewall.service]
             verification: [A connection from each container with internet access to both is refused, also after a restart]
+
+      - id: RACE-067
+        status: done
+        title: Attack a copy of the production stack before the address opens
+        overview:
+          problem: >-
+            The public address was reviewed on paper and by tests of single functions. Nobody had tried to break
+            the whole stack from outside, and a kernel update waited for a restart by hand.
+          goal: What an attacker finds in a day is found first, and updates take effect within a week.
+        decision: >-
+          In the context of an address that will be open to the internet, facing mistakes that only the whole stack
+          shows, we decided to attack a local copy with a scanner, generated requests, and hand-written cases, and to
+          restart the machine once a week when an update needs it, to achieve tested limits and current kernels,
+          accepting about a minute without the service on some Sundays.
+        acceptance_criteria:
+          - No attack reads or changes something without the right login, and none causes a server error
+          - After an overload the service answers again within a minute, and no container has restarted
+          - The machine restarts only when an update asks for it, and never during the nightly backup
+        guardrail_refs: [APP-HTTP-007, APP-HTTP-005, INFRA-OBS-006]
+        tasks:
+          - id: RACE-067-T1
+            status: done
+            title: Restart the machine once a week when an update needs it
+            instructions:
+              files: [deploy/weekly-restart.service, deploy/weekly-restart.timer]
+            verification: [systemctl start weekly-restart does nothing without a waiting update]
+          - id: RACE-067-T2
+            status: done
+            title: Take more connections in the web server, and end the ones that stall
+            instructions:
+              files: [web/nginx.conf, web/e2e/headers.spec.ts]
+            verification: [The browser test opens 400 connections that send nothing, and a normal request is answered]
