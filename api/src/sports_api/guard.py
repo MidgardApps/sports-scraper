@@ -1,5 +1,6 @@
 """Who may call an endpoint. Only the login and the health need no person and no token."""
 
+from ipaddress import IPv6Address, IPv6Network, ip_address
 from typing import Annotated
 
 from fastapi import Depends, Query, Request
@@ -7,6 +8,7 @@ from fastapi.security import APIKeyCookie, HTTPAuthorizationCredentials, HTTPBea
 from sqlalchemy.orm import Session
 
 from sports_api.access import Identity, TokenKind, person_of, token_identity
+from sports_api.logging import get_logger
 from sports_api.present import ApiError
 from sports_api.ratelimit import allow_request, is_limited
 from sports_api.runtime import current_settings, current_time, open_session
@@ -17,6 +19,8 @@ SECURE_COOKIE = "__Host-sports"
 PLAIN_COOKIE = "sports"
 # Wrong tokens per minute and client before the client is refused for the rest of the minute.
 REFUSED_PER_MINUTE = 10
+# One internet connection gets a whole IPv6 network of this size, so its addresses count together.
+_IPV6_PREFIX = 64
 _SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 
 _cookie = APIKeyCookie(name=SECURE_COOKIE, auto_error=False, description="A signed-in browser")
@@ -168,10 +172,11 @@ def _token(request: Request, session: Session, kind: TokenKind, token: str) -> I
     """
     host = _client_host(request)
     if is_limited("token_refused", host, REFUSED_PER_MINUTE):
-        raise ApiError(429, "rate_limited", "too many requests")
+        raise _too_many("token_refused", host)
     found = token_identity(session, kind, token, current_time())
     if found is None:
         allow_request("token_refused", host, REFUSED_PER_MINUTE)
+        get_logger().warning("token_refused", kind=kind)
         raise ApiError(401, "unauthorized", "the token was rejected")
     return found
 
@@ -188,8 +193,38 @@ def _require_own_page(request: Request) -> None:
 
 
 def _client_host(request: Request) -> str:
-    """Return the address of the connection."""
-    return request.client.host if request.client is not None else "unknown"
+    """Return the caller of a request, as the limits count it."""
+    return one_caller(request.client.host) if request.client is not None else "unknown"
+
+
+def one_caller(address: str) -> str:
+    """Return what the limits count as one caller.
+
+    Args:
+        address: Address of a client.
+
+    Returns:
+        An IPv4 address, or the /64 network of an IPv6 address. Other text stays as it is.
+    """
+    try:
+        found = ip_address(address)
+    except ValueError:
+        return address
+    if not isinstance(found, IPv6Address):
+        return address
+    if found.ipv4_mapped is not None:
+        return str(found.ipv4_mapped)
+    return str(IPv6Network((int(found), _IPV6_PREFIX), strict=False))
+
+
+def _too_many(bucket: str, host: str) -> ApiError:
+    """Build the refusal of a limit, and log its name once a minute for each client.
+
+    The line never holds the address. scripts/watch-refusals.sh counts these lines.
+    """
+    if allow_request(f"logged:{bucket}", host, 1):
+        get_logger().warning("requests_blocked", kind=bucket)
+    return ApiError(429, "rate_limited", "too many requests")
 
 
 def limit_rate(request: Request, bucket: str, limit: int) -> None:
@@ -203,5 +238,6 @@ def limit_rate(request: Request, bucket: str, limit: int) -> None:
     Raises:
         ApiError: The client sent too many requests.
     """
-    if not allow_request(bucket, _client_host(request), limit):
-        raise ApiError(429, "rate_limited", "too many requests")
+    host = _client_host(request)
+    if not allow_request(bucket, host, limit):
+        raise _too_many(bucket, host)

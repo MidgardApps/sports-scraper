@@ -3243,3 +3243,43 @@ milestones:
             instructions:
               files: [docker-compose.prod.yml, .github/workflows/ci.yml, .github/workflows/images.yml, .github/workflows/release.yml, .github/workflows/rescan.yml, web/src/source.ts]
             verification: [sh scripts/check-ci-local.sh, gh attestation verify]
+
+      - id: RACE-066
+        status: done
+        title: Harden the public address before it opens
+        overview:
+          problem: >-
+            Each address of one IPv6 connection had a count of its own, so a limit could be avoided. Nobody
+            would notice somebody who guesses passwords or tokens. A container reached the SSH port of the
+            machine and the metadata service of the provider.
+          goal: Guessing is limited, seen, and reported, and a container that somebody took over leads nowhere.
+        decision: >-
+          In the context of a login that will be open to the internet, facing guesses that nobody sees, we
+          decided to count a /64 network as one client, to log refusals without an address, and to send their
+          number to a monitoring service every hour, to achieve an alarm without collecting personal data,
+          accepting that the alarm says how many and not who.
+        acceptance_criteria:
+          - Two addresses of one /64 network share a limit, and another network has its own
+          - A refusal is logged with the name of the limit, and no line of the API holds an address
+          - More refusals than the threshold, and a missing call, both raise the alarm of the service
+          - No container reaches the SSH port of the machine or the metadata service, and every container still finds names
+        guardrail_refs: [APP-HTTP-007, APP-LOG-001, APP-PII-002, INFRA-OBS-003, INFRA-OBS-006]
+        tasks:
+          - id: RACE-066-T1
+            status: done
+            title: Count a network as one client, and log refusals
+            instructions:
+              files: [api/src/sports_api/guard.py]
+            verification: [uv run pytest tests/test_client_limits.py]
+          - id: RACE-066-T2
+            status: done
+            title: Report the number of refusals every hour
+            instructions:
+              files: [scripts/watch-refusals.sh, deploy/sports-watch.service, deploy/sports-watch.timer, .env.watch.example]
+            verification: [sh scripts/check-proxy-trust.sh]
+          - id: RACE-066-T3
+            status: done
+            title: Close the machine and its metadata service for containers
+            instructions:
+              files: [deploy/container-firewall.sh, deploy/container-firewall.service]
+            verification: [A connection from each container with internet access to both is refused, also after a restart]

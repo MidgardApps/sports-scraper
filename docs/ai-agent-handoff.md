@@ -31,6 +31,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
 | AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
 | Move to the organisation `MidgardApps` (`RACE-065`) | Done: `v2.2.1`. The images are private packages of the organisation, and the test VM runs them |
+| Limits per IPv6 network, refusal log, container firewall (`RACE-066`) | Done: `v2.3.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -55,6 +56,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 ## Known pitfalls
 
+- `169.254.169.254` is the metadata service and also the DNS server of a Google machine. `deploy/container-firewall.sh` leaves port 53 open. Without that, no container finds a name.
+- `scripts/watch-refusals.sh` counts lines of the log by their event name. Rename an event in `guard.py` or `routes_access.py` only together with its pattern; `scripts/check-proxy-trust.sh` checks the count against a running stack.
 - Verify release images with `gh attestation verify oci://ghcr.io/midgardapps/sports-scraper-<api|web>:<version> --repo MidgardApps/sports-scraper --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer. Without `--signer-repo` the check fails. Images up to 2.2.0 have the same names under `ghcr.io/pirlruc`.
 - The shared CI images are private packages of `pirlruc`. The calls of `python-quality` and `common-supply-chain` pass `container_username` and the secret `GHCR_READ_TOKEN`, which exists for Actions and for Dependabot. A new call of a workflow that runs in such an image needs both.
 - An image name takes lower case only, and `github.repository_owner` is `MidgardApps`. Write `ghcr.io/midgardapps/...`, pass `github_owner: midgardapps` to `container-publish`, and let the `*-handoff` job of `images.yml` push the image for the scan, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed. The ruleset of `main` requires the `*-scan` checks by name.
@@ -187,6 +190,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
+- `feature-harden-public-endpoints` (`RACE-066`): one count per /64 network, refusal lines in the log, `scripts/watch-refusals.sh`, `deploy/container-firewall.sh`, and `v2.3.0`.
 - `feature-move-to-midgardapps` (`RACE-065`): links, image names, access to the CI images, and `v2.2.1`.
 - `feature-agpl-and-code-list` (`RACE-063`, `RACE-064`): AGPL-3.0-only, the source link, the fixed list of codes, no redirect to http, and `v2.2.0`.
 - `feature-results-layout` (`RACE-062`): the model use `results`, `POST /api/v1/results/layout`, and `v2.1.0`.
@@ -215,4 +219,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-28 — the move to MidgardApps is finished (RACE-065, v2.2.1). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-29 — limits, refusal log, and container firewall before the addresses open (RACE-066, v2.3.0). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

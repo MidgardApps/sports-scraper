@@ -92,6 +92,12 @@ def first_factor(name: str) -> int:
     return Browser().ask("POST", f"https://{LOGIN}/api/firstfactor", who)[0]
 
 
+wrong = {"username": "stranger", "password": "not the password", "keepMeLoggedIn": False}
+for _ in range(3):
+    status, _, _ = Browser().ask("POST", f"https://{LOGIN}/api/firstfactor", wrong)
+    assert status == HTTPStatus.UNAUTHORIZED, status
+print("ok   a wrong password is refused")
+
 # A container that runs out of memory drops the connection, and `ask` raises.
 with ThreadPoolExecutor(12) as people:
     answers = list(people.map(first_factor, ["reader"] * 72))

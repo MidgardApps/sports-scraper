@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
+### Added
+
+- `scripts/watch-refusals.sh` and its timer: every hour, the number of refused logins and blocked requests goes to your monitoring service. Many of them, or a missing call, raise its alarm.
+- `deploy/container-firewall.sh`: containers no longer reach the SSH port of the machine or the metadata service of a cloud provider.
+- The API logs a refused token and a blocked client, without the address.
+
+### Fixed
+
+- The limits count a /64 network of IPv6 as one client. Before, each address of one internet connection had a count of its own.
+- The README asked for a rate limiting rule that names the host. The free plan of Cloudflare has one rule for the whole domain, and it matches only the path.
+
 ## [2.2.1] - 2026-12-28
 
 ### Changed

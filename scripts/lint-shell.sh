@@ -14,7 +14,7 @@ in_image() {
 set -- scripts/backup.sh scripts/restore.sh scripts/backup-lib.sh scripts/check-backup.sh \
 	scripts/restore-check.sh scripts/check-proxy-trust.sh scripts/check-forwarded.sh \
 	scripts/backup-offsite.sh scripts/login-setup.sh scripts/login-user.sh scripts/openapi-major.sh \
-	scripts/lint-shell.sh
+	scripts/lint-shell.sh scripts/watch-refusals.sh deploy/container-firewall.sh
 in_image "$SHELLCHECK_IMAGE" -x -P SCRIPTDIR -s sh "$@"
 in_image "$SHFMT_IMAGE" -d "$@"
 

@@ -1,0 +1,9 @@
+[Unit]
+Description=Every hour: report the refused sign-ins of sports-scraper
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target
