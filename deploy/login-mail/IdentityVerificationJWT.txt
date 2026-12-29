@@ -1,0 +1,16 @@
+Calendário de corridas
+{{ trimPrefix "https://" (env "PUBLIC_URL") }}
+
+Olá, {{ .DisplayName }}!
+
+Alguém pediu uma nova palavra-passe para a tua conta em {{ trimPrefix "https://" (env "PUBLIC_URL") }}. Se foste tu, escolhe-a aqui:
+
+{{ .LinkURL }}
+
+A ligação funciona uma vez, durante 5 minutos. Não a mostres a ninguém.
+
+Não foste tu? A tua palavra-passe continua igual. Anula este pedido e avisa quem gere a app:
+
+{{ .RevocationLinkURL }}
+
+Pedido feito a partir do endereço {{ .RemoteIP }}.

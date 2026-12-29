@@ -12,6 +12,8 @@ telemetry:
     enabled: false
 totp:
   issuer: '{{ env "AUTH_HOST" }}'
+webauthn:
+  display_name: Calendário de corridas
 # The container reaches no time server, and the clock of the host is the one of the container.
 ntp:
   disable_startup_check: true
@@ -61,12 +63,16 @@ storage:
     path: /auth/db.sqlite3
 
 notifier:
+  # deploy/login-mail/: the mails in Portuguese, with the name and the address of the app.
+  template_path: /mail
 {{- if env "SMTP_ADDRESS" }}
   smtp:
     address: '{{ env "SMTP_ADDRESS" }}'
     username: '{{ env "SMTP_USER" }}'
     password: '{{ env "SMTP_PASSWORD" | replace "'" "''" }}'
     sender: '{{ env "MAIL_FROM" }}'
+    # The login server has its own titles only in English.
+    subject: 'Calendário de corridas: a segurança da tua conta'
 {{- else }}
   # Without a mail server, the operator passes the links on by hand.
   filesystem:

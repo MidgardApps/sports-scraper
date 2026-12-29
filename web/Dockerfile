@@ -32,8 +32,8 @@ COPY --from=runtime /rootfs/usr /usr
 COPY --from=runtime --chown=10001:10001 /rootfs/var /var
 # The folder above /tmp is copied, because older builders ignore --chmod for the target itself.
 COPY --from=runtime /empty/ /
-COPY nginx.conf security-headers.conf api-headers.conf api-upstream.conf /etc/nginx/
+COPY nginx.conf security-headers.conf api-headers.conf api-upstream.conf login-headers.conf login-upstream.conf /etc/nginx/
 COPY --from=build /src/dist /usr/share/nginx/html
-EXPOSE 8080
+EXPOSE 8080 9091
 USER 10001:10001
 CMD ["/usr/sbin/nginx", "-e", "stderr", "-g", "daemon off;"]

@@ -14,7 +14,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Wave 7 (`RACE-031`–`RACE-036`) | Done. Matching and merging, extraction, worker and VM file, type colours and screens, corrections and regulations, and `v1.3.0` |
 | Quotes and review (`RACE-038`–`RACE-039`) | `RACE-038` done: quotes per fact, `LLM_WORKER`, meeting place, review list, distance table, error page. `RACE-039` done: `v1.4.0` |
 | Near sort and submit (`RACE-040`–`RACE-041`) | Done: `sort=near`, `POST /api/v1/submissions/prefill`, the submit form, the year and month filter, the single place line, and `v1.5.0` |
-| Login (`RACE-037`, `RACE-056-T2`) | Done: `v2.0.0`. T1, the domain name of the test VM, is open |
+| Login (`RACE-037`, `RACE-056-T2`) | Done: `v2.0.0`. The address of the test VM opened on 2026-12-29 |
 | Web pack and complexity (`RACE-043`) | Done: complexity 8, headers, safe links, operator session, map consent, WCAG 2.2 AA browser tests |
 | Guardrails 1.23.0 and ops pins (`RACE-OPS-001`, `RACE-OPS-002`, `RACE-POLICY-001`, `PYDEVOPS-001`) | Done (PR #239) |
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). |
@@ -33,6 +33,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Move to the organisation `MidgardApps` (`RACE-065`) | Done: `v2.2.1`. The images are private packages of the organisation, and the test VM runs them |
 | Limits per IPv6 network, refusal log, container firewall (`RACE-066`) | Done: `v2.3.0` |
 | Attack test and weekly restart (`RACE-067`) | Done: `v2.4.0`. A scanner, generated requests, 93 hand-written cases, and an overload ran against a local copy. One finding, the 128 connections of the web server, is fixed |
+| Login page behind the web container, with the look of the app (`RACE-068`) | Done: `v2.5.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -57,6 +58,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 ## Known pitfalls
 
+- Authelia believes every `X-Forwarded-For`. In the `tunnel` network the name `authelia` is the web container (port 9091 of `web/nginx.conf`), and Authelia itself is `login-server` in the `login` network. Never give `authelia` and `cloudflared` a common network. The look is added with `sub_filter`, so after an update of Authelia run `scripts/check-proxy-trust.sh` and look at the page.
+- The mails in `deploy/login-mail/` need CRLF line ends (`.gitattributes`). A copy to a server must keep them.
 - `169.254.169.254` is the metadata service and also the DNS server of a Google machine. `deploy/container-firewall.sh` leaves port 53 open. Without that, no container finds a name.
 - `scripts/watch-refusals.sh` counts lines of the log by their event name. Rename an event in `guard.py` or `routes_access.py` only together with its pattern; `scripts/check-proxy-trust.sh` checks the count against a running stack.
 - Verify release images with `gh attestation verify oci://ghcr.io/midgardapps/sports-scraper-<api|web>:<version> --repo MidgardApps/sports-scraper --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer. Without `--signer-repo` the check fails. Images up to 2.2.0 have the same names under `ghcr.io/pirlruc`.
@@ -180,7 +183,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 ## Suggested next work
 
 - Gemini quotas are per Google Cloud project, so the pre-fill key needs its own project to be limited on its own.
-- Open the test VM to people when the maintainer says so (`RACE-037-T1`). It runs `v2.2.1` with the tunnel off.
+- Invite the first testers when the maintainer names them. The test VM is open since 2026-12-29.
 - `skadi-api` reads the change feed with a timestamp watermark. It can store `resume_cursor` instead; that work belongs to its repository.
 
 - Run Tavily, and Brave if a key exists, on the same 20 queries. Keep the one that finds more new official pages.
@@ -221,4 +224,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 — attack test of a local copy and a weekly restart (RACE-067, v2.4.0). Open: RACE-037-T1 (domain name of the VM), RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*
+*Last updated: 2026-12-29 — the login page behind the web container, with the look of the app (RACE-068, v2.5.0). Open: RACE-062-T2 (daily limit of the new model use), RACE-053 (next Python and Node lines), and RACE-054 (TypeScript hold).*

@@ -88,6 +88,28 @@ sh scripts/check-forwarded.sh "$(stack ps -q api)" "$(stack ps -q worker)" "$(st
 echo "==> sign in"
 stack exec -T cloudflared python - races.example.org auth.example.org "$password" <scripts/check-login.py
 
+# check-login.py writes both addresses into each request, and only the last one is true.
+stack logs --no-log-prefix authelia >"$work/login.log" 2>&1
+grep -q 'remote_ip=203\.0\.113\.50' "$work/login.log"
+if grep 'remote_ip=198\.51\.100\.' "$work/login.log"; then
+	echo "the login server believed an address that a visitor invented" >&2
+	exit 1
+fi
+
+echo "==> the mail for a new password"
+# Without a mail server the login writes its last mail to this file.
+mail="$AUTH_DIR/mail.txt"
+for part in 'Calendário de corridas' races.example.org 'https://auth.example.org/reset-password/' 203.0.113.50; do
+	grep -qF "$part" "$mail" || {
+		echo "the mail does not name $part" >&2
+		exit 1
+	}
+done
+if grep -i 'authelia\|198\.51\.100' "$mail"; then
+	echo "the mail is not the one of deploy/login-mail" >&2
+	exit 1
+fi
+
 echo "==> the refusals of the last hour reach the monitoring service"
 python3 scripts/ping-stub.py 18032 >"$work/pings" &
 stub=$!

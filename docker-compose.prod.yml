@@ -189,7 +189,12 @@ services:
     networks:
       proxy:
         ipv4_address: *web_address
+      # The tunnel sends the login to http://authelia:9091 and reaches this container, which writes the
+      # real address of the visitor and the look of the app (web/nginx.conf). The login server itself
+      # is not in this network, because it would believe an address that a visitor invents.
       tunnel:
+        aliases: [authelia]
+      login:
     depends_on:
       api:
         condition: service_healthy
@@ -226,8 +231,11 @@ services:
     configs:
       - source: authelia
         target: /config/configuration.yml
-    # The outside network is for mail.
-    networks: [login, tunnel, outside]
+    # It shares no network with cloudflared, so every visitor comes through the web container.
+    networks:
+      login:
+        aliases: [login-server]
+      mail:
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9091/api/health"]
       interval: 30s
@@ -237,6 +245,8 @@ services:
       start_interval: 2s
     volumes:
       - ${AUTH_DIR:-./auth}:/auth
+      # The mails of the login, which are part of this repository.
+      - ./deploy/login-mail:/mail:ro
     tmpfs: [/tmp]
     # A sign-in takes 19 MiB for the password hash, so this is enough for twelve at once, which
     # scripts/check-login.py does. A rule at Cloudflare stops a flood (README).
@@ -244,7 +254,7 @@ services:
 
   # The only way in from the internet. It opens connections to Cloudflare, so the firewall needs no
   # open port. Two host names are set in the Cloudflare dashboard: the app goes to http://web:8080
-  # and the login to http://authelia:9091.
+  # and the login to http://authelia:9091, which is the web container too.
   # Never run it on two servers at once: Cloudflare would split the visitors between two databases.
   cloudflared:
     <<: *hardened
@@ -300,9 +310,12 @@ networks:
       config:
         - subnet: ${TUNNEL_SUBNET:-10.213.77.80/28}
 
-  # The API asks the login server who signed in.
+  # The API asks the login server who signed in, and the web container passes the visitors on.
   login:
     internal: true
+
+  # The login server sends its mails through it. No other service is in it.
+  mail:
 
   # Has a fixed name, so another stack can join it and call http://sports-api:8000. It leads nowhere
   # else, and a forwarded address from it does not count.

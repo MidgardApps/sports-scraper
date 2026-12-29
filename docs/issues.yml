@@ -1895,7 +1895,7 @@ milestones:
               - sh scripts/check-ci-local.sh
 
       - id: RACE-037
-        status: open
+        status: done
         title: Require a login on every endpoint
         overview:
           problem: >-
@@ -1919,7 +1919,7 @@ milestones:
           - APP-LOG-001
         tasks:
           - id: RACE-037-T1
-            status: open
+            status: done
             title: Give the VM a domain name and HTTPS through a Cloudflare tunnel
             instructions:
               files:
@@ -3315,3 +3315,37 @@ milestones:
             instructions:
               files: [web/nginx.conf, web/e2e/headers.spec.ts]
             verification: [The browser test opens 400 connections that send nothing, and a normal request is answered]
+
+      - id: RACE-068
+        status: done
+        title: Put the login page behind the web container, with the look of the app
+        overview:
+          problem: >-
+            The tunnel sent visitors straight to the login server, which believes every X-Forwarded-For. An
+            invented address avoided its limit for forgotten passwords. The page and the mails named the login
+            server and not the app, so a person could not tell whether a mail was real.
+          goal: The login counts real visitors, and the page and the mails show which app they belong to.
+        decision: >-
+          In the context of a login that is open to the internet, facing a login server that trusts the header of
+          the visitor and has no setting for its look, we decided to pass its page through our web container, to
+          achieve real addresses and one look without a changed copy of the login server, accepting that a new
+          version of it can move the places where the look is added, which a check of every pull request finds.
+        acceptance_criteria:
+          - An invented address neither reaches the log of the login server nor avoids its limits
+          - cloudflared has no network in common with the login server
+          - The page shows the name, the icon, the domain, and the colours of the app, in light and dark
+          - The mails are in Portuguese and name the app and its address
+        guardrail_refs: [APP-HTTP-007, WEB-SEC-001, DOCKER-COMPOSE-003]
+        tasks:
+          - id: RACE-068-T1
+            status: done
+            title: Write the address of the visitor in the web container, and close the direct way
+            instructions:
+              files: [web/nginx.conf, web/login-headers.conf, web/login-upstream.conf, docker-compose.prod.yml, scripts/check-login.py]
+            verification: [sh scripts/check-proxy-trust.sh]
+          - id: RACE-068-T2
+            status: done
+            title: Give the login page and its mails the look of the app
+            instructions:
+              files: [web/public/login-theme/theme.css, deploy/login-mail, deploy/authelia.yml, web/src/loginTheme.test.ts]
+            verification: [sh scripts/check-proxy-trust.sh, npm test]

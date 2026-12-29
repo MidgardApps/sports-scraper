@@ -1,0 +1,148 @@
+/* The colours of src/index.css for the login page (web/nginx.conf). Keep the values equal to that file.
+   The names on the left are the ones of the login server. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #065f46;
+  --primary-hover: #064e3b;
+  --primary-foreground: #ffffff;
+  --secondary: #065f46;
+  --secondary-foreground: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #be123c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #8190a5;
+  --ring: #065f46;
+  --link: #065f46;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #f1f5f9;
+  --card: #111a2c;
+  --card-foreground: #f1f5f9;
+  --popover: #111a2c;
+  --popover-foreground: #f1f5f9;
+  --primary: #34d399;
+  --primary-hover: #6ee7b7;
+  --primary-foreground: #052e21;
+  --secondary: #34d399;
+  --secondary-foreground: #052e21;
+  --muted: #22304b;
+  --muted-foreground: #b6c2d4;
+  --accent: #22304b;
+  --accent-foreground: #f1f5f9;
+  --destructive: #fb7185;
+  --destructive-foreground: #3b0512;
+  --border: #25334d;
+  --input: #64748b;
+  --ring: #34d399;
+  --link: #6ee7b7;
+}
+
+body {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+/* The name of the app and its domain, which nginx puts above the page. */
+.app-name {
+  padding: 3.5rem 1rem 1.5rem;
+  text-align: center;
+}
+.app-name img {
+  display: block;
+  margin: 0 auto 0.75rem;
+}
+.app-name p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.app-name img + p {
+  color: var(--foreground);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+/* The menu for the language and the account stays in the corner. */
+#root header {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* The form is a panel, as on the login page of the app. */
+#root [class*="min-h-[90vh]"] {
+  min-height: 0;
+  padding: 0 1rem 3rem;
+}
+#root [class*="min-h-[90vh]"] > [class*="px-8"] {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--card);
+}
+/* The icon of the app is above, so the figure of a person is one picture too many. */
+#root [class*="min-h-[90vh]"] svg[class*="w-16"] {
+  display: none;
+}
+body button {
+  text-transform: none;
+}
+#root button[class*="bg-primary"]:not([role]) {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+#root button[class*="bg-primary"]:not([role]):hover {
+  background-color: var(--primary-hover);
+}
+#root #cancel-button {
+  border: 1px solid var(--input);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+#root #cancel-button:hover {
+  background-color: var(--muted);
+}
+
+/* The credit of the login server is in the README. Here it would name the app as its own maker. */
+#root a[href*="authelia.com"] {
+  display: none;
+}
+
+/* The hint of the second factor has a violet of its own. */
+#root p[class*="text-[#5858ff]"] {
+  color: var(--muted-foreground);
+}
+#root .information-icon {
+  color: var(--primary);
+}
+
+/* The settings have a bar across the page, so the name starts below it. */
+body:has(#root nav) .app-name {
+  padding-top: 6rem;
+}
+body:has(#root nav) #root main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding-top: 0;
+}

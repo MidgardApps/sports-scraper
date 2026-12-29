@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>Calendário de corridas</title>
+    <style>
+      /* The colours of web/src/index.css. A mail program without dark mode keeps the inline ones. */
+      @media (prefers-color-scheme: dark) {
+        .page { background-color: #0b1220 !important; }
+        .card { background-color: #111a2c !important; border-color: #25334d !important; }
+        .ink { color: #f1f5f9 !important; }
+        .soft { color: #b6c2d4 !important; }
+        .link { color: #6ee7b7 !important; }
+        .code { background-color: #0f2f27 !important; color: #6ee7b7 !important; }
+        .button { background-color: #34d399 !important; color: #052e21 !important; }
+        .line { border-color: #25334d !important; }
+      }
+    </style>
+  </head>
+  <body class="page" style="margin: 0; padding: 0; background-color: #f8fafc">
+    <div style="display: none; max-height: 0; overflow: hidden">{{ if eq .Title "Password changed successfully" }}A palavra-passe da tua conta foi alterada.{{ else if eq .Title "Second Factor Method Added" }}A tua conta tem um novo segundo fator.{{ else if eq .Title "Second Factor Method Removed" }}Um segundo fator foi retirado da tua conta.{{ else }}A segurança da tua conta foi alterada: {{ .Title }}.{{ end }}</div>
+    <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc">
+      <tr>
+        <td align="center" style="padding: 32px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
+          <table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; border-collapse: separate; overflow: hidden">
+            <tr>
+              <td style="padding: 20px 24px; background-color: #065f46; border-radius: 11px 11px 0 0">
+                <p style="margin: 0; font-size: 18px; font-weight: 700; color: #ffffff">Calendário de corridas</p>
+                <p style="margin: 4px 0 0; font-size: 13px; color: #d1fae5">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px">
+                <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a">Olá, {{ .DisplayName }}!</p>
+                <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a"><strong>{{ if eq .Title "Password changed successfully" }}A palavra-passe da tua conta foi alterada.{{ else if eq .Title "Second Factor Method Added" }}A tua conta tem um novo segundo fator.{{ else if eq .Title "Second Factor Method Removed" }}Um segundo fator foi retirado da tua conta.{{ else }}A segurança da tua conta foi alterada: {{ .Title }}.{{ end }}</strong></p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">A conta é a tua em {{ trimPrefix "https://" (env "PUBLIC_URL") }}. Se foste tu, não precisas de fazer nada.</p>
+                {{ with index .Details "Description" }}<p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Nome do dispositivo: {{ . }}</p>{{ end }}
+                <hr class="line" style="margin: 24px 0; border: 0; border-top: 1px solid #e2e8f0" />
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569"><strong>Não foste tu?</strong> Muda já a palavra-passe e avisa quem gere a app.</p>
+                <p style="margin: 24px 0"><a class="button" href="{{ env "PUBLIC_URL" }}" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background-color: #065f46; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">Abrir a app</a></p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Alteração feita a partir do endereço {{ .RemoteIP }}.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-29
+
+### Added
+
+- The login page has the name, the icon, and the colours of the app, in light and dark, and shows the domain.
+- The mails of the login are in Portuguese and name the app and its address.
+
+### Changed
+
+- The web container stands between the tunnel and the login server. The route in the Cloudflare dashboard stays as it is.
+- Browsers that ask for Portuguese without a country get the European texts at the login.
+
+### Fixed
+
+- The login server believed an address that a visitor invented. A stranger could avoid its limit for forgotten passwords and send many mails to a person. The lock after five wrong passwords was not affected.
+
 ## [2.4.0] - 2026-12-29
 
 ### Added

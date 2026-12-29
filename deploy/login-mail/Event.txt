@@ -1,0 +1,16 @@
+Calendário de corridas
+{{ trimPrefix "https://" (env "PUBLIC_URL") }}
+
+Olá, {{ .DisplayName }}!
+
+{{ if eq .Title "Password changed successfully" }}A palavra-passe da tua conta foi alterada.{{ else if eq .Title "Second Factor Method Added" }}A tua conta tem um novo segundo fator.{{ else if eq .Title "Second Factor Method Removed" }}Um segundo fator foi retirado da tua conta.{{ else }}A segurança da tua conta foi alterada: {{ .Title }}.{{ end }}
+
+A conta é a tua em {{ trimPrefix "https://" (env "PUBLIC_URL") }}. Se foste tu, não precisas de fazer nada.
+{{ with index .Details "Description" }}
+Nome do dispositivo: {{ . }}
+{{ end }}
+Não foste tu? Muda já a palavra-passe e avisa quem gere a app:
+
+{{ env "PUBLIC_URL" }}
+
+Alteração feita a partir do endereço {{ .RemoteIP }}.

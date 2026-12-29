@@ -1,0 +1,16 @@
+Calendário de corridas
+{{ trimPrefix "https://" (env "PUBLIC_URL") }}
+
+Olá, {{ .DisplayName }}!
+
+Escreve este código na página onde estavas, para alterares a segurança da tua conta em {{ trimPrefix "https://" (env "PUBLIC_URL") }}:
+
+{{ .OneTimeCode }}
+
+O código funciona uma vez, durante 5 minutos. Ninguém da app te vai pedir este código.
+
+Não foste tu? Alguém sabe a tua palavra-passe. Anula este código, muda a palavra-passe e avisa quem gere a app:
+
+{{ .RevocationLinkURL }}
+
+Pedido feito a partir do endereço {{ .RemoteIP }}.
