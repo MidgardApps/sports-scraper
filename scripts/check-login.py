@@ -6,20 +6,24 @@ public host names in headers, and it sends each request to the container that th
 
 import http.client
 import json
+import socket
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from urllib.parse import parse_qs, urlsplit
 
 APP, LOGIN, PASSWORD = sys.argv[1:4]
+# The address that Cloudflare adds. Everything before it in the header was written by the visitor.
+VISITOR = "203.0.113.50"
 INSIDE = {APP: ("web", 8080), LOGIN: ("authelia", 9091)}
 
 
 class Browser:
     """Keeps cookies per host, and follows no redirect by itself."""
 
-    def __init__(self) -> None:
+    def __init__(self, invented: str = "198.51.100.1") -> None:
         self.cookies: dict[str, dict[str, str]] = {APP: {}, LOGIN: {}}
+        self.forwarded = f"{invented}, {VISITOR}"
 
     def ask(self, method: str, address: str, body: dict | None = None) -> tuple[int, str, str]:
         """Send a request, and return the status, the place of a redirect, and the text."""
@@ -28,7 +32,7 @@ class Browser:
         headers = {
             "Host": parts.netloc,
             "X-Forwarded-Proto": "https",
-            "X-Forwarded-For": "203.0.113.50",
+            "X-Forwarded-For": self.forwarded,
             "Origin": f"https://{parts.netloc}",
             "Cookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
         }
@@ -103,6 +107,37 @@ with ThreadPoolExecutor(12) as people:
     answers = list(people.map(first_factor, ["reader"] * 72))
 assert HTTPStatus.OK in answers and max(answers) < HTTPStatus.INTERNAL_SERVER_ERROR, answers
 print("ok   many sign-ins at once do not stop the login server")
+
+try:
+    socket.getaddrinfo("login-server", 9091)
+except socket.gaierror:
+    print("ok   the tunnel reaches the login server only through the web container")
+else:
+    sys.exit("the tunnel can reach the login server without the web container")
+
+status, _, text = Browser().ask("GET", f"https://{LOGIN}/")
+assert status == HTTPStatus.OK, status
+for part in ("/login-theme/theme.css", "/login-theme/manifest.json", "/icon.svg", "<p>Calendário de corridas</p>"):
+    assert part in text, part
+assert f"<p>{LOGIN.partition('.')[2]}</p>" in text, text
+for path in ("/login-theme/theme.css", "/login-theme/manifest.json", "/icon.svg", "/icon-192.png"):
+    assert Browser().ask("HEAD", f"https://{LOGIN}{path}")[0] == HTTPStatus.OK, path
+languages = json.loads(Browser().ask("GET", f"https://{LOGIN}/locales")[2])["data"]["languages"]
+assert languages
+for language in ("en", "pt", "pt-PT"):
+    texts = json.loads(Browser().ask("GET", f"https://{LOGIN}/locales/{language}/portal.json")[2])
+    assert texts["Login - {{authelia}}"].endswith(" - Calendário de corridas"), language
+    assert not [text for text in texts.values() if "{{authelia}}" in text], language
+print("ok   the login page has the name and the look of the app")
+
+# The login server allows 5 requests in 10 minutes for one address, and here each invents another.
+forgotten = {"username": "reader"}
+answers = [
+    Browser(f"198.51.100.{number}").ask("POST", f"https://{LOGIN}/api/reset-password/identity/start", forgotten)[0]
+    for number in range(2, 10)
+]
+assert HTTPStatus.TOO_MANY_REQUESTS in answers, answers
+print("ok   an invented address does not avoid the limits of the login server")
 
 status, _, _ = Browser().ask("GET", f"https://{APP}/api/v1/events")
 assert status == HTTPStatus.UNAUTHORIZED

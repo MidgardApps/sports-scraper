@@ -1,0 +1,2 @@
+# The login server asks for mail templates with CRLF line ends.
+deploy/login-mail/* text eol=crlf

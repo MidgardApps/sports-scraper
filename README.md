@@ -78,7 +78,7 @@ address of the reader and the area on screen. The page keeps two values in the b
    docker compose -f docker-compose.prod.yml up -d --wait
    ```
 
-To upgrade, make a backup, download the `release.env` of the new release over the old one, and run step 4 again. The `migrate` container updates the database first.
+To upgrade, make a backup, copy `docker-compose.prod.yml`, `scripts/`, and `deploy/` of the new release over the old ones, do the same with its `release.env`, and run step 4 again. The `migrate` container updates the database first.
 
 From 1.x to 2.0.0: `API_KEY` is gone. Rename `LLM_*` to `LLM_DEFAULT_*` and `LLM_ANALYSIS_*` to `LLM_REGULAMENTO_*` in `.env`, because the old names are no longer read, and add `PUBLIC_URL`. Give every program a token, and subscribe the calendars again. The catalog, the page cache, and `SETTINGS_KEY` stay.
 
@@ -86,7 +86,7 @@ From 1.x to 2.0.0: `API_KEY` is gone. Rename `LLM_*` to `LLM_DEFAULT_*` and `LLM
 
 The app is reached through a [Cloudflare tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/), and [Authelia](https://www.authelia.com/) signs people in on the same machine. Cloudflare ends the HTTPS connection, so it can read the traffic, passwords included. Choose both host names once: logins and second factors belong to them.
 
-1. In the Cloudflare dashboard, create a tunnel with two public host names: the app, such as `races.example.org`, goes to `http://web:8080`, and the login, such as `auth.example.org`, goes to `http://authelia:9091`. Write the token of the tunnel to `secrets/tunnel_token` (folder mode 700, file mode 644). Then add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the path `/api/firstfactor`: block an address after 10 requests in 10 seconds. Each password check takes 19 MB, and the login server has memory for twelve at once. The free plan has one rule for the whole domain, and it can match the path but not the host. So when Skadi uses the same domain, put its path in the same rule: `(http.request.uri.path in {"/api/firstfactor" "/api/v1/auth/login"})`.
+1. In the Cloudflare dashboard, create a tunnel with two public host names: the app, such as `races.example.org`, goes to `http://web:8080`, and the login, such as `auth.example.org`, goes to `http://authelia:9091`. In the network of the tunnel, that name is the web container too: it gives the login page the name and the look of the app, and it passes on the real address of the visitor, which Authelia would otherwise take from the visitor. Write the token of the tunnel to `secrets/tunnel_token` (folder mode 700, file mode 644). Then add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) for the password, the code, and a forgotten password: block an address after 10 requests in 10 seconds. Each password check takes 19 MB, and the login server has memory for twelve at once. The free plan has one rule for the whole domain, and it can match the path but not the host. So when Skadi uses the same domain, its paths belong in the same rule, as the last two here: `(http.request.uri.path in {"/api/firstfactor" "/api/secondfactor/totp" "/api/reset-password/identity/start" "/api/v1/auth/login" "/api/v1/auth/login/code"})`.
 2. Run `sh scripts/login-setup.sh` once. It makes the folder `auth/` and prints a line. Put that line in `.env`, with `COMPOSE_PROFILES=internet`, `PUBLIC_URL=https://races.example.org`, `AUTH_HOST=auth.example.org`, and the values of your mail server. Without a mail server, the login writes its mails to `auth/mail.txt`, and you pass them on.
 3. When your user on the machine does not have the id 1000, add `AUTH_UID` and `AUTH_GID` (`id -u` and `id -g`).
 4. Add people, and start the stack as above:
@@ -96,7 +96,7 @@ The app is reached through a [Cloudflare tunnel](https://developers.cloudflare.c
    sh scripts/login-user.sh add rui rui@example.org operator "Rui Costa"
    ```
 
-5. Each person opens the app, chooses "Reset password?" at the login, and sets a password with the link from the mail. An operator also has to add a second factor, and gets no access before that.
+5. Each person opens the app, chooses "Reset password?" at the login, and sets a password with the link from the mail. An operator also has to add a second factor, and gets no access before that. The mails are in `deploy/login-mail/`, and the colours of the page in `web/public/login-theme/theme.css`.
 
 `sh scripts/login-user.sh remove ana` ends the access of a person. An open session ends within 24 hours. To end it now, run `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`, which signs out everybody. The calendar links and tokens of that person stay until an operator deletes them in `/ops/acessos`.
 
