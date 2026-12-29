@@ -47,7 +47,7 @@ test("a race shows its type by colour, icon, and label", async () => {
   view.unmount();
 });
 
-test("the filters are in one panel, and only the search and the order are outside", async () => {
+test("the type of race is above the races, and the other filters are in one panel", async () => {
   const view = await render("/");
   const outside = get(view.host, "query-controls").querySelectorAll("input, select, button");
   assert.deepEqual(
@@ -58,8 +58,11 @@ test("the filters are in one panel, and only the search and the order are outsid
     Array.from(get(view.host, "chips").querySelectorAll("details"), (group) =>
       group.getAttribute("data-testid"),
     ),
-    ["group-when", "group-place", "group-distance", "group-type", "group-price", "group-more"],
+    ["group-place", "group-when", "group-distance", "group-price", "group-more"],
   );
+  const types = get(view.host, "tabs");
+  assert.equal(types.previousElementSibling, get(view.host, "query-controls"));
+  assert.equal(get(view.host, "chips").contains(types), false);
   view.unmount();
 });
 
@@ -91,11 +94,36 @@ test("a circuit is offered with its count, filters, and has a chip", async () =>
   view.unmount();
 });
 
-test("the map and the month explain their colours next to them", async () => {
-  const month = await render("/?view=calendar");
-  assert.match(get(month.host, "type-legend").textContent ?? "", /Estrada.*Trail.*Caminhada/);
-  month.unmount();
-  const list = await render("/");
-  assert.equal(list.host.querySelector("[data-testid=type-legend]"), null);
-  list.unmount();
+test("an old period is offered only with the old races", async () => {
+  const thisYear = String(new Date().getUTCFullYear());
+  const lastYear = String(Number(thisYear) - 1);
+  const years = (host: ParentNode) =>
+    Array.from((get(host, "period-year") as HTMLSelectElement).options, (option) => option.value);
+  const view = await render(`/?date_from=${thisYear}-01-01&date_to=${thisYear}-01-31`);
+  assert.equal(years(view.host).includes(lastYear), false);
+  // The chosen month always shows, so that the visitor can change it.
+  assert.equal((get(view.host, "period-month") as HTMLSelectElement).value, "01");
+  await act(async () => get(view.host, "include-past").click());
+  assert.ok(years(view.host).includes(lastYear));
+  assert.equal((get(view.host, "period-month") as HTMLSelectElement).options.length, 13);
+  view.unmount();
+});
+
+test("the arrow to an earlier month asks for the old races", async () => {
+  const asked: { from?: string | null; to?: string | null }[] = [];
+  const view = await render("/?view=calendar&date_from=2099-03-01&date_to=2099-03-31", {
+    ...fakeApi(),
+    events: async (query) => {
+      asked.push({ from: query.date_from, to: query.date_to });
+      return page([event]);
+    },
+  });
+  await act(async () => get(view.host, "prev-month").click());
+  assert.deepEqual(asked.at(-1), { from: "2099-02-01", to: "2099-02-28" });
+  assert.equal(view.host.querySelector("[data-testid=active-past]"), null);
+  view.unmount();
+  const old = await render("/?view=calendar&date_from=2020-03-01&date_to=2020-03-31");
+  await act(async () => get(old.host, "prev-month").click());
+  assert.ok(get(old.host, "active-past"));
+  old.unmount();
 });

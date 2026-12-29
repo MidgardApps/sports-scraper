@@ -72,6 +72,17 @@ export function lisbonToday(now = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon" }).format(now);
 }
 
+export function addDays(day: string, days: number): string {
+  const moment = new Date(`${day}T00:00:00Z`);
+  moment.setUTCDate(moment.getUTCDate() + days);
+  return moment.toISOString().slice(0, 10);
+}
+
+/** The first day that the lists show: yesterday, because people look for the race that they just ran. */
+export function firstDay(today = lisbonToday()): string {
+  return addDays(today, -1);
+}
+
 export function monthLabel(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return monthFormat.format(new Date(Date.UTC(year, month - 1, day)));

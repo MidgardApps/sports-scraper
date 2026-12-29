@@ -29,19 +29,19 @@
             <tr>
               <td style="padding: 20px 24px; background-color: #065f46; border-radius: 11px 11px 0 0">
                 <p style="margin: 0; font-size: 18px; font-weight: 700; color: #ffffff">Calendário de corridas</p>
-                <p style="margin: 4px 0 0; font-size: 13px; color: #d1fae5">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</p>
+                <p style="margin: 4px 0 0; font-size: 13px; color: #d1fae5"><a href="{{ env "PUBLIC_URL" }}" style="color: #d1fae5; text-decoration: underline"><span style="color: #d1fae5">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</span></a></p>
               </td>
             </tr>
             <tr>
               <td style="padding: 24px">
                 <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a">Olá, {{ .DisplayName }}!</p>
                 <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a"><strong>{{ if eq .Title "Password changed successfully" }}A palavra-passe da tua conta foi alterada.{{ else if eq .Title "Second Factor Method Added" }}A tua conta tem um novo segundo fator.{{ else if eq .Title "Second Factor Method Removed" }}Um segundo fator foi retirado da tua conta.{{ else }}A segurança da tua conta foi alterada: {{ .Title }}.{{ end }}</strong></p>
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">A conta é a tua em {{ trimPrefix "https://" (env "PUBLIC_URL") }}. Se foste tu, não precisas de fazer nada.</p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">A alteração foi feita na tua conta em <a class="link" href="{{ env "PUBLIC_URL" }}" style="color: #065f46; font-weight: 600">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</a>. Se foste tu, não precisas de fazer nada.</p>
                 {{ with index .Details "Description" }}<p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Nome do dispositivo: {{ . }}</p>{{ end }}
                 <hr class="line" style="margin: 24px 0; border: 0; border-top: 1px solid #e2e8f0" />
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569"><strong>Não foste tu?</strong> Muda já a palavra-passe e avisa quem gere a app.</p>
-                <p style="margin: 24px 0"><a class="button" href="{{ env "PUBLIC_URL" }}" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background-color: #065f46; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">Abrir a app</a></p>
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Alteração feita a partir do endereço {{ .RemoteIP }}.</p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569"><strong>Não foste tu?</strong> Muda já a palavra-passe e avisa quem gere o calendário.</p>
+                <p style="margin: 24px 0"><a class="button" href="https://{{ env "AUTH_HOST" }}/reset-password/step1" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background-color: #065f46; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">Mudar a palavra-passe</a></p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Alteração feita a partir do endereço IP {{ .RemoteIP }}.</p>
               </td>
             </tr>
           </table>

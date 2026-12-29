@@ -110,6 +110,29 @@ if grep -i 'authelia\|198\.51\.100' "$mail"; then
 	exit 1
 fi
 
+# A mail program makes a link of a bare address and paints it blue, also on the green head.
+if grep -n 'trimPrefix' deploy/login-mail/*.html | grep -v '<a [^>]*href="{{ env "PUBLIC_URL" }}"'; then
+	echo "a mail names the address of the app without a link" >&2
+	exit 1
+fi
+
+echo "==> the list of people, as the login server writes it after a change of a password"
+mkdir "$work/yaml"
+cat >"$work/yaml/users.json" <<'YML'
+users:
+    reader:
+        password: $argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA
+        displayname: 'Rui: "R" Costa'
+        email: reader@example.org
+        groups:
+            - sports-readers
+        extra: {}
+YML
+AUTH_DIR="$work/yaml" sh scripts/login-user.sh add new new@example.org operator
+AUTH_DIR="$work/yaml" sh scripts/login-user.sh remove new
+[ "$(AUTH_DIR="$work/yaml" sh scripts/login-user.sh list)" = "$(printf 'reader\tsports-readers\treader@example.org')" ]
+jq -e '.users.reader.password == "$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA"' "$work/yaml/users.json"
+
 echo "==> the refusals of the last hour reach the monitoring service"
 python3 scripts/ping-stub.py 18032 >"$work/pings" &
 stub=$!

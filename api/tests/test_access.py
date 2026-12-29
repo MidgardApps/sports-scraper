@@ -13,7 +13,7 @@ from accesskit import ORIGIN, READER, cookies_of
 from sports_api.app import create_app
 from sports_api.config import Settings
 
-_OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/callback"}
+_OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/start", "/api/v1/auth/callback"}
 
 
 class _Document(BaseModel):

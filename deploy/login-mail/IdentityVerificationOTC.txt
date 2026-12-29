@@ -3,14 +3,14 @@ Calendário de corridas
 
 Olá, {{ .DisplayName }}!
 
-Escreve este código na página onde estavas, para alterares a segurança da tua conta em {{ trimPrefix "https://" (env "PUBLIC_URL") }}:
+Estás a alterar a segurança da tua conta em {{ trimPrefix "https://" (env "PUBLIC_URL") }}. Para continuares, escreve este código na página que tens aberta:
 
 {{ .OneTimeCode }}
 
-O código funciona uma vez, durante 5 minutos. Ninguém da app te vai pedir este código.
+O código só funciona uma vez e expira em 5 minutos. Nunca te vamos pedir este código por telefone, mensagem ou e-mail.
 
-Não foste tu? Alguém sabe a tua palavra-passe. Anula este código, muda a palavra-passe e avisa quem gere a app:
+Não foste tu? Alguém pode ter entrado na tua conta com a tua palavra-passe. Anula este código, muda já a palavra-passe e avisa quem gere o calendário:
 
 {{ .RevocationLinkURL }}
 
-Pedido feito a partir do endereço {{ .RemoteIP }}.
+Pedido feito a partir do endereço IP {{ .RemoteIP }}.

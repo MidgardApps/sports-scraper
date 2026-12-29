@@ -15,11 +15,27 @@ test -f "$USERS" || {
 	exit 1
 }
 
+# The login server writes the file again as YAML when a person changes the password. Compose reads YAML
+# and JSON, and the machine has it, so it turns both into JSON. A key with x- may hold anything.
+load() {
+	{
+		echo 'services: {}'
+		echo 'x-file:'
+		sed 's/^/  /' "$USERS"
+	} | docker compose --project-name login-user -f - config --no-interpolate --format json |
+		jq -e '."x-file" | if (.users | type) == "object" then . else error("no list of people") end'
+}
+
 # The file is written in place, because the login server watches this one.
 store() {
 	new="$(cat)"
 	test -n "$new"
 	printf '%s\n' "$new" >"$USERS"
+}
+
+people="$(load)" || {
+	echo "cannot read $USERS" >&2
+	exit 1
 }
 
 case "${1:-}" in
@@ -36,7 +52,7 @@ add)
 		exit 64
 		;;
 	esac
-	if jq -e --arg name "$name" '.users | has($name)' "$USERS" >/dev/null; then
+	if printf '%s\n' "$people" | jq -e --arg name "$name" '.users | has($name)' >/dev/null; then
 		echo "$name exists" >&2
 		exit 1
 	fi
@@ -45,17 +61,18 @@ add)
 		--variant argon2id --memory 19456 --iterations 2 --parallelism 1 --random --random.length 64 |
 		sed -n 's/^Digest: //p')"
 	test -n "$digest"
-	jq --arg name "$name" --arg email "$email" --arg group "sports-${role}s" --arg full "${5:-$name}" --arg digest "$digest" \
-		'.users[$name] = {disabled: false, displayname: $full, password: $digest, email: $email, groups: [$group]}' \
-		"$USERS" | store
+	printf '%s\n' "$people" | jq --arg name "$name" --arg email "$email" --arg group "sports-${role}s" \
+		--arg full "${5:-$name}" --arg digest "$digest" \
+		'.users[$name] = {disabled: false, displayname: $full, password: $digest, email: $email, groups: [$group]}' | store
 	echo "added $name as $role"
 	;;
 remove)
-	jq -e --arg name "${2:?name}" 'if .users | has($name) then del(.users[$name]) else error("no such person") end' "$USERS" | store
+	printf '%s\n' "$people" | jq -e --arg name "${2:?name}" \
+		'if .users | has($name) then del(.users[$name]) else error("no such person") end' | store
 	echo "removed $2. Within 24 hours an open session ends by itself."
 	echo "Delete the calendar links and tokens of this person in /ops/acessos."
 	;;
-list) jq -r '.users | to_entries[] | [.key, .value.groups[0], .value.email] | @tsv' "$USERS" ;;
+list) printf '%s\n' "$people" | jq -r '.users | to_entries[] | [.key, .value.groups[0], .value.email] | @tsv' ;;
 *)
 	sed -n '2,5p' "$0" >&2
 	exit 64

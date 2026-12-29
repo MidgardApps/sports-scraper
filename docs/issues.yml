@@ -3349,3 +3349,81 @@ milestones:
             instructions:
               files: [web/public/login-theme/theme.css, deploy/login-mail, deploy/authelia.yml, web/src/loginTheme.test.ts]
             verification: [sh scripts/check-proxy-trust.sh, npm test]
+
+      - id: RACE-069
+        status: done
+        title: Lead every sign-in back to the app
+        overview:
+          problem: >-
+            The login server knows where to go only when the visitor came from the app. After "Logout" or a mail
+            for a new password it did not, so a person signed in and stayed on its page. On wide screens the new
+            look also squeezed the list of devices, so the texts lay on top of each other.
+          goal: Every way to sign in ends in the app, and the page of the devices is readable at every width.
+        decision: >-
+          In the context of a login server that accepts no address outside its own host as a default, facing
+          people who signed in and found no way on, we decided to add the way to the app to its answer in the
+          web container, to achieve one end for every sign-in without a wider login cookie, accepting that a new
+          version of the login server can change this answer, which a check of every pull request finds.
+        acceptance_criteria:
+          - A sign-in without the app before it opens the app, with a password and with a second factor
+          - A sign-in from the app still opens the page that the person wanted
+          - A person who has signed in sees a button to the app on the login page and in its settings
+          - The address of the app comes from the settings, and never from the request
+          - No text covers a button in the list of devices between 390 and 1700 pixels
+        guardrail_refs: [APP-HTTP-004, APP-HTTP-007]
+        tasks:
+          - id: RACE-069-T1
+            status: done
+            title: Send a person who signed in on the login page to the app
+            instructions:
+              files: [web/nginx.conf, api/src/sports_api/routes_access.py, scripts/check-login.py]
+            verification: [sh scripts/check-proxy-trust.sh, uv run pytest tests/test_login.py]
+          - id: RACE-069-T2
+            status: done
+            title: Repair the list of devices and the fields of the code
+            instructions:
+              files: [web/public/login-theme/theme.css]
+            verification: [A browser measures the list of devices at six widths, in the dark theme]
+          - id: RACE-069-T3
+            status: done
+            title: Read the list of people in the format of the login server
+            instructions:
+              files: [scripts/login-user.sh, scripts/check-proxy-trust.sh]
+            verification: [sh scripts/check-proxy-trust.sh]
+          - id: RACE-069-T4
+            status: done
+            title: Make the address in the head of the mails readable, and review their texts
+            instructions:
+              files: [deploy/login-mail, scripts/check-proxy-trust.sh]
+            verification: [sh scripts/check-proxy-trust.sh, No address of the app in a mail is outside a link]
+
+      - id: RACE-070
+        status: done
+        title: Put the types of race above the list, and start every date yesterday
+        overview:
+          problem: >-
+            The types of race were the fourth group of the filter panel, which a phone hides. The dates offered
+            months and a year that had passed, and a period of this year listed races of months ago.
+          goal: The first question of a runner has the first place, and the dates show races that still matter.
+        decision: >-
+          In the context of people who look for their next race, facing filters that hide the type and offer the
+          past, we decided to put the types below the search and to start every date yesterday, to achieve a
+          shorter way to a race, accepting that old races need one more click.
+        acceptance_criteria:
+          - The types of race show on a phone without the filter panel, and the place comes before the dates in it
+          - No date filter shows a race before yesterday without a choice for old races
+          - An empty period of the past offers the old races
+        guardrail_refs: [NODE-TEST-004]
+        tasks:
+          - id: RACE-070-T1
+            status: done
+            title: Move the types of race, and the place before the dates
+            instructions:
+              files: [web/src/ui/explorer/Explorer.tsx, web/src/ui/explorer/FilterPanel.tsx]
+            verification: [npm test, Playwright at four widths]
+          - id: RACE-070-T2
+            status: done
+            title: Start every date yesterday
+            instructions:
+              files: [web/src/filters.ts, web/src/quickDates.ts, web/src/ui/explorer/FilterPanel.tsx]
+            verification: [npm test]

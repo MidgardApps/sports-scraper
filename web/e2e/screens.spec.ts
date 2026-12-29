@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures.ts";
 
-const JUNE = "/?view=calendar&date_from=2026-06-01&date_to=2026-06-30";
+const JUNE = "/?past=true&view=calendar&date_from=2026-06-01&date_to=2026-06-30";
 const ROUTES = ["/?past=true", "/?past=true&view=card", "/?past=true&view=map", JUNE, "/prazos"];
 // 320 px is the narrowest width WCAG 1.4.10 asks a page to reflow to without sideways scroll.
 const WIDTHS = { wide: 1440, tablet: 900, phone: 390, narrow: 320 };

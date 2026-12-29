@@ -107,6 +107,27 @@ def login(request: Request, target: _TEXT = "/") -> RedirectResponse:
     return response
 
 
+@access_router.get(
+    "/api/v1/auth/start",
+    status_code=302,
+    response_class=RedirectResponse,
+)
+def start(request: Request) -> RedirectResponse:
+    """Open the login at the public address of the app.
+
+    The login page has another host name and does not know this address. It sends a person here who
+    signed in there first, because a login starts and ends on the host of the app.
+
+    Args:
+        request: Incoming HTTP request.
+
+    Returns:
+        A redirect.
+    """
+    limit_rate(request, "login-start", _LOGINS_PER_MINUTE)
+    return RedirectResponse(f"{current_settings().public_origin()}/api/v1/auth/login", 302)
+
+
 @access_router.get("/api/v1/auth/callback", status_code=303, response_class=RedirectResponse)
 def callback(
     request: Request, session: SessionDep, state: _TEXT = "", code: _TEXT = ""

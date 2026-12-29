@@ -155,14 +155,17 @@ test("event query repeats modalities and omits defaults", () => {
   );
 });
 
-test("the list starts today unless the visitor asks for other days", () => {
+test("no date shows a race before yesterday, unless the visitor asks for old races", () => {
   const from = (patch: Partial<Filters>) =>
-    toEventQuery({ ...emptyFilters, ...patch }, "2026-12-19").date_from;
-  assert.equal(from({}), "2026-12-19");
+    toEventQuery({ ...emptyFilters, ...patch }, "2027-01-01").date_from;
+  assert.equal(from({}), "2026-12-31");
+  assert.equal(from({ weekend: true }), "2026-12-31");
+  assert.equal(from({ dateFrom: "2026-01-01", dateTo: "2026-12-31" }), "2026-12-31");
+  assert.equal(from({ dateTo: "2027-01-31" }), "2026-12-31");
+  assert.equal(from({ dateFrom: "2027-02-01" }), "2027-02-01");
   assert.equal(from({ past: true }), undefined);
+  assert.equal(from({ past: true, dateFrom: "2026-01-01" }), "2026-01-01");
   assert.equal(from({ hasResultsLink: true }), undefined);
-  assert.equal(from({ dateFrom: "2026-01-01" }), "2026-01-01");
-  assert.equal(from({ dateTo: "2026-01-31" }), undefined);
 });
 
 test("a feed has no fixed start, and a calendar app can follow it", () => {

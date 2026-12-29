@@ -1,9 +1,9 @@
 import { CalendarDays, LayoutGrid, List, MapPinned } from "lucide-react";
 
 import type { EventSummary } from "../../api/client.ts";
-import { EVENT_TYPES, isWide, startsToday, type Filters } from "../../filters.ts";
-import { eventTypeLabel, foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
-import { TypeIcon } from "../Badges.tsx";
+import { hidesPast, type Filters } from "../../filters.ts";
+import { firstDay } from "../../format.ts";
+import { foundLabel, showingLabel, t, viewLabel } from "../../i18n/catalog.ts";
 import { EmptyPanel, ErrorPanel, LoadingPanel } from "../States.tsx";
 import { choiceClass, QUIET_BUTTON } from "../styles.ts";
 import { CalendarView } from "./CalendarView.tsx";
@@ -113,7 +113,7 @@ function EmptyResults({ filters, onChange }: { filters: Filters; onChange: Chang
   return (
     <EmptyPanel testId="empty">
       <p>{t("empty")}</p>
-      {startsToday(filters) ? (
+      {hidesPast(filters) ? (
         <button
           type="button"
           data-testid="show-past"
@@ -135,36 +135,20 @@ interface ViewProps {
   onChange: Change;
 }
 
-/** The colours of the map and of the month, where the filters that also show them are closed. */
-function TypeLegend() {
-  return (
-    <ul
-      data-testid="type-legend"
-      aria-label={t("modality")}
-      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft lg:hidden"
-    >
-      {EVENT_TYPES.map((code) => (
-        <li key={code} className="inline-flex items-center gap-1.5">
-          <TypeIcon code={code} />
-          {eventTypeLabel(code)}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** The races as a list, cards, a month, or a map. */
 export function ResultsView({ filters, events, isLoading, isError, onChange }: ViewProps) {
   return (
     <>
-      {isWide(filters.view) ? <TypeLegend /> : null}
       {filters.view === "map" ? <MapView events={events} region={filters.region} /> : null}
       {filters.view === "calendar" && !isError ? (
         <CalendarView
           loading={isLoading}
           events={events}
           dateFrom={filters.dateFrom}
-          onMonth={(dateFrom, dateTo) => onChange({ dateFrom, dateTo })}
+          onMonth={(dateFrom, dateTo) =>
+            // The arrow to an earlier month asks for old races.
+            onChange({ dateFrom, dateTo, past: filters.past || dateTo < firstDay() })
+          }
         />
       ) : null}
       {isListView(filters.view) ? <EventList events={events} view={filters.view} /> : null}

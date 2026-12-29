@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-29
+
+### Added
+
+- The login page has the button "Voltar ao calendário" for a person who has signed in.
+- `GET /api/v1/auth/start` sends a browser to the login at the public address of the app.
+
+### Changed
+
+- The types of race are above the list, below the search, so a phone shows them without the filter panel. In the panel, "Local" comes before "Quando".
+- Every date filter starts yesterday. Older races show only with "Incluir passadas", with "Com resultados", or after a step back in the month.
+- The mails of the login have clearer texts, and the mail about a change has a button to change the password.
+
+### Fixed
+
+- A person who signed in on the login page itself, for example after "Logout" or a mail for a new password, stayed on that page. Now the calendar opens.
+- On wide screens, the name of a second factor covered its buttons in "Manage devices".
+- The fields for the code were almost invisible in the dark theme.
+- `scripts/login-user.sh` could not add, remove, or list people after somebody had changed a password, because the login server then writes the list as YAML.
+- Mail programs painted the address in the green head of the mails blue, which nobody could read.
+
 ## [2.5.0] - 2026-12-29
 
 ### Added

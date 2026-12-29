@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "2.5.0"
+    "version": "2.6.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -1353,6 +1353,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/start": {
+      "get": {
+        "summary": "Start",
+        "description": "Open the login at the public address of the app.\n\nThe login page has another host name and does not know this address. It sends a person here who\nsigned in there first, because a login starts and ends on the host of the app.\n\nArgs:\n    request: Incoming HTTP request.\n\nReturns:\n    A redirect.",
+        "operationId": "start_api_v1_auth_start_get",
+        "responses": {
+          "302": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }

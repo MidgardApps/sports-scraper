@@ -21,7 +21,7 @@
     </style>
   </head>
   <body class="page" style="margin: 0; padding: 0; background-color: #f8fafc">
-    <div style="display: none; max-height: 0; overflow: hidden">Escolhe uma nova palavra-passe. A ligação funciona durante 5 minutos.</div>
+    <div style="display: none; max-height: 0; overflow: hidden">Escolhe a tua nova palavra-passe. A ligação expira em 5 minutos.</div>
     <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc">
       <tr>
         <td align="center" style="padding: 32px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
@@ -29,18 +29,18 @@
             <tr>
               <td style="padding: 20px 24px; background-color: #065f46; border-radius: 11px 11px 0 0">
                 <p style="margin: 0; font-size: 18px; font-weight: 700; color: #ffffff">Calendário de corridas</p>
-                <p style="margin: 4px 0 0; font-size: 13px; color: #d1fae5">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</p>
+                <p style="margin: 4px 0 0; font-size: 13px; color: #d1fae5"><a href="{{ env "PUBLIC_URL" }}" style="color: #d1fae5; text-decoration: underline"><span style="color: #d1fae5">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</span></a></p>
               </td>
             </tr>
             <tr>
               <td style="padding: 24px">
                 <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a">Olá, {{ .DisplayName }}!</p>
-                <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a">Alguém pediu uma nova palavra-passe para a tua conta em <strong>{{ trimPrefix "https://" (env "PUBLIC_URL") }}</strong>. Se foste tu, escolhe-a aqui:</p>
+                <p class="ink" style="margin: 0px 0 16px; font-size: 15px; line-height: 1.5; color: #0f172a">Alguém pediu uma nova palavra-passe para a tua conta em <a class="link" href="{{ env "PUBLIC_URL" }}" style="color: #065f46; font-weight: 600">{{ trimPrefix "https://" (env "PUBLIC_URL") }}</a>. Se foste tu, escolhe-a aqui:</p>
                 <p style="margin: 24px 0"><a class="button" href="{{ .LinkURL }}" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background-color: #065f46; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">Escolher a palavra-passe</a></p>
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">A ligação funciona uma vez, durante 5 minutos. Não a mostres a ninguém.</p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">A ligação só funciona uma vez e expira em 5 minutos. Não a partilhes com ninguém.</p>
                 <hr class="line" style="margin: 24px 0; border: 0; border-top: 1px solid #e2e8f0" />
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569"><strong>Não foste tu?</strong> A tua palavra-passe continua igual. <a class="link" href="{{ .RevocationLinkURL }}" style="color: #065f46">Anula este pedido</a> e avisa quem gere a app.</p>
-                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Pedido feito a partir do endereço {{ .RemoteIP }}.</p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569"><strong>Não foste tu?</strong> A tua palavra-passe continua igual e podes ignorar esta mensagem. Por segurança, também podes <a class="link" href="{{ .RevocationLinkURL }}" style="color: #065f46">anular o pedido</a>. Se voltar a acontecer, avisa quem gere o calendário.</p>
+                <p class="soft" style="margin: 0px 0 16px; font-size: 13px; line-height: 1.5; color: #475569">Pedido feito a partir do endereço IP {{ .RemoteIP }}.</p>
               </td>
             </tr>
           </table>
