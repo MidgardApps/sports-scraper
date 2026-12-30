@@ -75,7 +75,9 @@ class _Link:
     log: list[str] = []
 
     def __init__(self, host: str, port: int, **options: object) -> None:
-        self.log.append(f"{type(self).__name__} {host}:{port} {'context' in options}")
+        context = options.get("context")
+        version = context.minimum_version.name if isinstance(context, ssl.SSLContext) else "none"
+        self.log.append(f"{type(self).__name__} {host}:{port} {version}")
 
     def __enter__(self) -> "_Link":
         return self
@@ -85,7 +87,7 @@ class _Link:
 
     def starttls(self, context: ssl.SSLContext) -> None:
         """Check that the certificate counts."""
-        self.log.append(f"starttls {context.check_hostname}")
+        self.log.append(f"starttls {context.check_hostname} {context.minimum_version.name}")
 
     def login(self, user: str, _password: str) -> None:
         """Remember who signs in."""
@@ -113,12 +115,12 @@ def test_the_password_of_the_mail_server_never_goes_in_the_clear(
     for scheme in ("submission", "submissions"):
         MailServer(f"{scheme}://mail.example.org", "corridas", "word", tmp_path).send(message)
     assert _Link.log == [
-        "Plain mail.example.org:587 False",
-        "starttls True",
+        "Plain mail.example.org:587 none",
+        "starttls True TLSv1_3",
         "login corridas",
         "mail",
         "quit",
-        "Secure mail.example.org:465 True",
+        "Secure mail.example.org:465 TLSv1_3",
         "login corridas",
         "mail",
         "quit",
