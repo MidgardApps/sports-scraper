@@ -18,7 +18,7 @@ const TABS = [
 ] as const;
 
 /** Who may use the app, and with which keys. It has nothing about the races, and only an admin sees it. */
-export function AdminPage({ api }: { api: Api }) {
+export function AdminPage({ api, baseUrl }: { api: Api; baseUrl: string }) {
   const { tab = "" } = useParams();
   const isAdmin = usePerson().is_admin;
   const chosen = TABS.find(({ path }) => path === tab);
@@ -41,7 +41,7 @@ export function AdminPage({ api }: { api: Api }) {
               icon,
             }))}
           />
-          <Tab api={api} />
+          <Tab api={api} baseUrl={baseUrl} />
         </>
       ) : (
         <EmptyPanel testId="ops-refused">{t("adminOnly")}</EmptyPanel>

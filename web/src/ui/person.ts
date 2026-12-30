@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 import type { Person } from "../api/client.ts";
 
-const NOBODY: Person = { name: "", is_operator: false, is_admin: false };
+const NOBODY: Person = { name: "", is_operator: false, is_admin: false, security_url: "" };
 
 export const PersonContext = createContext<Person>(NOBODY);
 

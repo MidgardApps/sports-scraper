@@ -65,6 +65,12 @@ class PasswordLinkOut(BaseModel):
     expires_at: str
 
 
+class FactorResetOut(BaseModel):
+    """The second factor is gone, and the person has to sign in again."""
+
+    is_told: Annotated[bool, Field(description="Whether the mail server took the mail about it.")]
+
+
 class InvitationIn(BaseModel):
     """Whom to invite."""
 

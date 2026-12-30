@@ -166,9 +166,11 @@ test("a distance is corrected with its phases", async () => {
   // Half a date is kept on the page and not sent.
   await pick(view, "distance-d-start-year", "2027");
   await pick(view, "distance-d-start-month", "06");
-  assert.equal(find(view, "distance-d-start-time")?.disabled, true);
+  assert.equal(find(view, "distance-d-start-hour")?.disabled, true);
+  assert.equal(find(view, "distance-d-start-hour")?.value, "");
   await pick(view, "distance-d-start-day", "14");
-  await type(view, "distance-d-start-time", "09:00");
+  assert.equal(find(view, "distance-d-start-hour")?.value, "00");
+  await pick(view, "distance-d-start-hour", "09");
   await click(view, "distance-d-phase-0-remove");
   // The phase that moved up shows its own price, not the one of the removed phase.
   assert.equal(find(view, "distance-d-phase-0-price_cents")?.value, "15");
@@ -176,8 +178,9 @@ test("a distance is corrected with its phases", async () => {
   await type(view, "distance-d-phase-0-insurance_cents", "2");
   await pick(view, "distance-d-phase-0-closes_at-day", "");
   await pick(view, "distance-d-phase-0-closes_at-day", "02");
-  await type(view, "distance-d-phase-0-closes_at-time", "23:59:59");
-  await type(view, "distance-d-phase-0-closes_at-time", "");
+  assert.equal(find(view, "distance-d-phase-0-closes_at-hour")?.value, "23");
+  await pick(view, "distance-d-phase-0-closes_at-hour", "20");
+  await pick(view, "distance-d-phase-0-closes_at-minute", "30");
   await pick(view, "distance-d-phase-0-closes_at-year", "");
   await submit(view);
   const row = firstRow(sent);
@@ -186,7 +189,7 @@ test("a distance is corrected with its phases", async () => {
     {
       phase_name: "Fase 2",
       opens_at: "2027-05-01T00:00:00Z",
-      closes_at: "2027-06-02T22:59:59.000Z",
+      closes_at: "2027-06-02T19:30:59.000Z",
       price_cents: 1750,
       federated_price_cents: null,
       insurance_cents: 200,

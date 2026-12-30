@@ -17,9 +17,13 @@ export function onSessionEnd(listener: () => void): () => void {
   };
 }
 
-/** Where the login starts. It comes back to `target`, a path of this app. */
-export function loginHref(baseUrl: string, target: string): string {
-  return `${baseUrl}/api/v1/auth/login?${new URLSearchParams({ target }).toString()}`;
+/**
+ * Where the login starts. It comes back to `target`, a path of this app. A fresh one asks for the
+ * password also when the login is still open.
+ */
+export function loginHref(baseUrl: string, target: string, isFresh = false): string {
+  const params = new URLSearchParams(isFresh ? { target, is_fresh: "true" } : { target });
+  return `${baseUrl}/api/v1/auth/login?${params.toString()}`;
 }
 
 /** This page without the note that a failed login left in its address. */

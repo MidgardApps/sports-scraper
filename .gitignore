@@ -24,3 +24,6 @@ playwright-report/
 mutants/
 web/reports/
 web/.stryker-tmp/
+
+# What scripts/leak-check.sh collects.
+leak-data/

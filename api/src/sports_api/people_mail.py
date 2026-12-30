@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from sports_api.roles import Role
 
-type MailKind = Literal["invitation", "password", "changed"]
+type MailKind = Literal["invitation", "password", "changed", "factor"]
 
 _APP = "Calendário de corridas"
 _LISBON = ZoneInfo("Europe/Lisbon")
@@ -124,6 +124,7 @@ class Writer:
             "invitation": self._invitation,
             "password": self._password,
             "changed": self._changed,
+            "factor": self._factor,
         }
         text = kinds[mail.kind](mail)
         message = EmailMessage()
@@ -202,6 +203,23 @@ class Writer:
             "Mudar a palavra-passe",
             f"https://{self.auth_host}/reset-password/step1",
             (),
+        )
+
+    def _factor(self, mail: Mail) -> _Text:
+        """Tell a person that an admin removed the second factor."""
+        return _Text(
+            f"{_APP}: o teu segundo fator foi removido",
+            (
+                f"Quem gere o calendário em {self._host} removeu o segundo fator da conta "
+                f"{mail.username}, porque perdeste o telemóvel ou a chave de acesso. "
+                "Já podes ligar um novo:",
+            ),
+            "Ligar um segundo fator",
+            f"https://{self.auth_host}/seguranca",
+            (
+                "Não pediste isto? Muda já a palavra-passe e avisa quem gere o calendário.",
+                "Se és operador ou administrador, a próxima entrada também te pede um novo.",
+            ),
         )
 
     def _plain(self, mail: Mail, text: _Text) -> str:

@@ -12,6 +12,9 @@ class MeOut(BaseModel):
     name: str
     is_operator: Annotated[bool, Field(description="May change the catalog. True for an admin.")]
     is_admin: Annotated[bool, Field(description="May choose the models and manage the access.")]
+    security_url: Annotated[
+        str, Field(description="Where the person manages the second factor. Empty without a page.")
+    ] = ""
 
 
 class TokenIn(BaseModel):

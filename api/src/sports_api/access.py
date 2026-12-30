@@ -17,6 +17,8 @@ type TokenKind = Literal["program", "calendar"]
 
 # A person who lost the access at the identity provider is out after this time at the latest.
 SESSION_LIFETIME = timedelta(hours=24)
+# What weakens the protection of somebody else needs a password from this time ago at most.
+FRESH = timedelta(minutes=10)
 MAX_CALENDAR_LINKS = 20
 
 
@@ -29,6 +31,8 @@ class Identity:
     subject: str = ""
     # The short name at the identity provider. Only a fresh sign-in has it.
     username: str = ""
+    # When the person gave the password. Empty when the identity provider did not say it.
+    signed_in_at: datetime | None = None
 
     @property
     def is_operator(self) -> bool:
@@ -39,6 +43,17 @@ class Identity:
     def is_admin(self) -> bool:
         """Whether the caller may choose the models and manage the access."""
         return self.role == "admin"
+
+    def is_fresh(self, now: datetime) -> bool:
+        """Tell whether the person gave the password a moment ago.
+
+        Args:
+            now: Time of the request.
+
+        Returns:
+            False also when nobody knows the time.
+        """
+        return self.signed_in_at is not None and now - self.signed_in_at <= FRESH
 
 
 def hash_token(token: str) -> str:
@@ -72,6 +87,7 @@ def open_login(session: Session, person: Identity, now: datetime) -> str:
             subject=person.subject,
             name=person.name,
             role=person.role,
+            signed_in_at=person.signed_in_at,
             expires_at=now + SESSION_LIFETIME,
         )
     )
@@ -122,7 +138,7 @@ def person_of(session: Session, token: str, now: datetime) -> Identity | None:
     row = session.get(LoginSession, hash_token(token))
     if row is None or row.expires_at <= now:
         return None
-    return Identity(row.name, stored_role(row.role), row.subject)
+    return Identity(row.name, stored_role(row.role), row.subject, signed_in_at=row.signed_in_at)
 
 
 def token_identity(session: Session, kind: TokenKind, token: str, now: datetime) -> Identity | None:

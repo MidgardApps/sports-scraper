@@ -64,7 +64,7 @@ test("a service that does not answer is not a missing login", async () => {
       if (broken) {
         throw new ApiProblem("", 502);
       }
-      return { name: "Ana", is_operator: false, is_admin: false };
+      return { name: "Ana", is_operator: false, is_admin: false, security_url: "" };
     },
   });
   assert.ok(has(view, "login-error"));
@@ -172,5 +172,30 @@ test("an edit page opened by its address has no list to go back to", async () =>
   const view = await render("/events/serra/editar", asOperator());
   assert.ok(has(view, "edit-back"));
   assert.equal(has(view, "edit-list"), false);
+  view.unmount();
+});
+
+test("the account explains the second factor for each role, and leads to its page", async () => {
+  const url = "https://auth.example.org/seguranca";
+  for (const [isOperator, expected] of [
+    [false, /é opcional/],
+    [true, /precisa de um segundo fator/],
+  ] as const) {
+    const view = await render("/conta", {
+      ...fakeApi(),
+      me: async () => ({
+        name: "Rui",
+        is_operator: isOperator,
+        is_admin: false,
+        security_url: url,
+      }),
+    });
+    assert.match(text(view, "account-factor"), expected);
+    assert.equal(attr(view, "factor-open", "href"), url);
+    view.unmount();
+  }
+  // A login server of another kind has pages of its own.
+  const view = await render("/conta");
+  assert.equal(has(view, "account-factor"), false);
   view.unmount();
 });

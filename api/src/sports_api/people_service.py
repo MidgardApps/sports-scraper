@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from sports_api.logging import configure_logging, get_logger, warn
+from sports_api.people_factor import FactorResets, NoAnswer
 from sports_api.people_file import NewPerson, PeopleFile, Person, Refusal, Refused
 from sports_api.people_mail import Mail, MailServer, Writer
 from sports_api.roles import Role
@@ -37,6 +38,8 @@ class PeopleSettings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", env_ignore_empty=True)
 
     users_file: Path = Path("/auth/users.json")
+    # What this service shares with deploy/factor-reset.sh.
+    resets_dir: Path = Path("/resets")
     public_url: str
     auth_host: str
     oidc_client_secret: Annotated[SecretStr, Field(min_length=1)]
@@ -88,6 +91,7 @@ class PeopleService:
     """The routes, and what they need."""
 
     people: PeopleFile
+    resets: FactorResets
     server: MailServer
     writer: Writer
     key: str
@@ -158,13 +162,26 @@ class PeopleService:
         """
         self.people.lock(username)
 
+    def reset_factor(self, username: str) -> None:
+        """Remove the second factor of a person who lost the phone.
+
+        Args:
+            username: The person.
+        """
+        self.people.require(username)
+        self.resets.reset(username)
+
     def remove(self, username: str) -> None:
-        """Delete an account.
+        """Delete an account, with its second factor, so nobody gets both with the same name.
 
         Args:
             username: The person.
         """
         self.people.remove(username)
+        try:
+            self.resets.reset(username)
+        except NoAnswer:
+            warn("factor_reset_failed")
 
     def mail(self, body: Mail) -> None:
         """Send a mail, and answer when the mail server has taken it.
@@ -198,6 +215,12 @@ def _refused(_request: Request, error: Exception) -> JSONResponse:
     return _say(code, _STATUS[code])
 
 
+def _no_answer(_request: Request, _error: Exception) -> JSONResponse:
+    """Say that the second factor is still there, or may be."""
+    warn("factor_reset_failed")
+    return _say("factor_not_reset", 503)
+
+
 def _mail_failed(_request: Request, error: Exception) -> JSONResponse:
     """Say that no mail left. The text of the error can hold an address, so its kind is enough."""
     warn("mail_failed", reason=type(error).__name__)
@@ -221,6 +244,7 @@ def make_app(settings: PeopleSettings) -> FastAPI:
     )
     service = PeopleService(
         PeopleFile(settings.users_file),
+        FactorResets(settings.resets_dir),
         server,
         Writer(settings.public_url, settings.auth_host, settings.mail_from),
         service_key(settings.oidc_client_secret),
@@ -231,6 +255,7 @@ def make_app(settings: PeopleSettings) -> FastAPI:
     router.put("/people/{username}/role", status_code=204)(service.set_role)
     router.put("/people/{username}/password", status_code=204)(service.set_password)
     router.post("/people/{username}/lock", status_code=204)(service.lock)
+    router.post("/people/{username}/factor-reset", status_code=204)(service.reset_factor)
     router.delete("/people/{username}", status_code=204)(service.remove)
     router.post("/mails", status_code=204)(service.mail)
     app = FastAPI(openapi_url=None, redirect_slashes=False)
@@ -238,6 +263,7 @@ def make_app(settings: PeopleSettings) -> FastAPI:
     app.include_router(router)
     app.add_exception_handler(Refused, _refused)
     app.add_exception_handler(_NoKey, _no_key)
+    app.add_exception_handler(NoAnswer, _no_answer)
     app.add_exception_handler(smtplib.SMTPException, _mail_failed)
     app.add_exception_handler(OSError, _mail_failed)
     return app

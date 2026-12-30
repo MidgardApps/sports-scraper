@@ -54,7 +54,7 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
               <Route path="/ops/acessos" element={<Navigate to="/admin/acessos" replace />} />
               <Route path="/ops/modelos" element={<Navigate to="/admin/modelos" replace />} />
               <Route path="/ops/:tab?" element={<OpsPage api={api} />} />
-              <Route path="/admin/:tab?" element={<AdminPage api={api} />} />
+              <Route path="/admin/:tab?" element={<AdminPage api={api} baseUrl={baseUrl} />} />
               <Route path="/conta" element={<AccountPage api={api} />} />
               <Route path="/creditos" element={<CreditsPage />} />
               <Route path="/submit" element={<SubmitPage api={api} />} />

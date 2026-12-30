@@ -78,12 +78,15 @@ def _own_path(target: str) -> str:
     response_class=RedirectResponse,
     responses={503: {"model": ErrorOut}},
 )
-def login(request: Request, target: _TEXT = "/") -> RedirectResponse:
+def login(
+    request: Request, target: _TEXT = "/", is_fresh: Annotated[bool, Query()] = False
+) -> RedirectResponse:
     """Send the browser to the identity provider.
 
     Args:
         request: Incoming HTTP request.
         target: Path of the app to open afterwards.
+        is_fresh: Whether to ask for the password again, also when the login is still open.
 
     Returns:
         A redirect.
@@ -97,7 +100,7 @@ def login(request: Request, target: _TEXT = "/") -> RedirectResponse:
         raise ApiError(503, "login_unavailable", "no identity provider is configured")
     try:
         with connect() as http:
-            address, attempt = Login(settings, http).start(_own_path(target))
+            address, attempt = Login(settings, http).start(_own_path(target), is_fresh=is_fresh)
     except LoginFailed as exc:
         warn("login_unavailable", reason=str(exc))
         raise ApiError(503, "login_unavailable", "the identity provider does not answer") from exc
@@ -178,7 +181,12 @@ def me(someone: SignedIn) -> MeOut:
     Returns:
         The name and the role.
     """
-    return MeOut(name=someone.name, is_operator=someone.is_operator, is_admin=someone.is_admin)
+    return MeOut(
+        name=someone.name,
+        is_operator=someone.is_operator,
+        is_admin=someone.is_admin,
+        security_url=current_settings().login_security_url,
+    )
 
 
 @access_router.post("/api/v1/auth/logout", status_code=204)

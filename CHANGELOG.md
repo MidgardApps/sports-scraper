@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-30
+
+### Added
+
+- A page for the second factor on the login address, linked from "Conta": set up an app with a QR code or a typed key, move to a new phone, and add or remove passkeys.
+- "Repor segundo fator" in "Pessoas" for somebody who lost the phone. It needs a sign-in that is at most 10 minutes old, and the person gets a mail.
+- A check in every pull request that no password, link, token, or key stays readable in the database or in a log.
+- A weekly check that the read tokens of this repository end within 90 days.
+- The image scan ignores two notices without an Alpine fix (CVE-2026-157324 and CVE-2026-120664), for the exact package versions and until 2027-01-13.
+
+### Changed
+
+- Times are chosen as hour and minute in 24 hours, in every browser language.
+- The login page says that the switch "QR Code" shows the key for typing.
+- A new or changed regulation gives the accumulated climb of a trail race when it states one next to the distance and the model missed it.
+- Removing a person also removes the second factor.
+
+### Fixed
+
+- The local stack wrote the key of a calendar link to its log. The published images never did.
+- "Copiar" says when the browser refuses to copy.
+
 ## [2.8.0] - 2026-12-30
 
 ### Added

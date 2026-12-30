@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     # The service that changes the people of the login server (people_service.py). Without it, the
     # people are managed at the provider.
     people_url: str = ""
+    # The page of the login server where a person manages the second factor. Empty without one.
+    login_security_url: str = ""
     cors_origins: str = "http://127.0.0.1:5173"
     cache_dir: Path = Path(".cache")
     http_delay_seconds: float = 3.0

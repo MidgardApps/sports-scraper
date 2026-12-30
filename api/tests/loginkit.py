@@ -32,9 +32,11 @@ def browser_of(settings: Settings, moment: datetime | None = None) -> TestClient
     return TestClient(app, base_url=HOME, follow_redirects=False)
 
 
-def log_in(browser: TestClient, provider: Provider, target: str = "/agenda") -> httpx2.Response:
+def log_in(
+    browser: TestClient, provider: Provider, target: str = "/agenda", **more: str
+) -> httpx2.Response:
     """Go to the provider and come back."""
-    started = call(browser, "GET", "/api/v1/auth/login", params={"target": target})
+    started = call(browser, "GET", "/api/v1/auth/login", params={"target": target, **more})
     assert started.status_code == 302
     back = provider.sign_in(started.headers["location"])
     return call(browser, "GET", "/api/v1/auth/callback", params=back)

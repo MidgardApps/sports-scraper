@@ -239,14 +239,22 @@ export const invitation: Invitation = {
 
 /** The same answers, for a person who can change the catalog. */
 export function asOperator(api: Api = fakeApi()): Api {
-  return { ...api, me: async () => ({ name: "Operadora", is_operator: true, is_admin: false }) };
+  return {
+    ...api,
+    me: async () => ({ name: "Operadora", is_operator: true, is_admin: false, security_url: "" }),
+  };
 }
 
 /** The same answers, for a person who also chooses the models and who has access. */
 export function asAdmin(api: Api = fakeApi()): Api {
   return {
     ...api,
-    me: async () => ({ name: "Administradora", is_operator: true, is_admin: true }),
+    me: async () => ({
+      name: "Administradora",
+      is_operator: true,
+      is_admin: true,
+      security_url: "",
+    }),
   };
 }
 
@@ -260,7 +268,7 @@ export function page(
 
 export function fakeApi(events: EventSummary[] = [event]): Api {
   return {
-    me: async () => ({ name: "Leitora", is_operator: false, is_admin: false }),
+    me: async () => ({ name: "Leitora", is_operator: false, is_admin: false, security_url: "" }),
     logout: async () => undefined,
     calendarLinks: async () => [],
     addCalendarLink: async (name) => ({ token: { ...token, name }, secret: "spk_fictional" }),
@@ -272,6 +280,7 @@ export function fakeApi(events: EventSummary[] = [event]): Api {
     changeRole: async (_username, role) => ({ ...member, role }),
     removePerson: async () => undefined,
     sendPasswordLink: async () => ({ is_sent: true, expires_at: "2026-06-01T13:00:00Z" }),
+    resetFactor: async () => true,
     invitations: async () => [invitation],
     invite: async () => invitation,
     sendInvitation: async () => invitation,

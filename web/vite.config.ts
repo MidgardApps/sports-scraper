@@ -6,6 +6,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
     plugins: [react(), tailwindcss()],
+    // The second page is for the address of the login server (nginx.conf).
+    build: { rollupOptions: { input: ["index.html", "seguranca.html"] } },
     server: {
       host: "127.0.0.1",
       port: 5173,

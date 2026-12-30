@@ -205,3 +205,39 @@ test("the page says when the people are managed elsewhere, and can try again", a
   assert.match(text(view, "ops-people"), /Ainda não convidaste ninguém/);
   view.unmount();
 });
+
+test("a lost phone: the factor goes, and an old login has to start again", async () => {
+  let refusal = "";
+  let isTold = true;
+  const asked: string[] = [];
+  const view = await admin({
+    resetFactor: async (username) => {
+      asked.push(username);
+      if (refusal) {
+        throw new ApiProblem(refusal, 403);
+      }
+      return isTold;
+    },
+  });
+  const reset = async () => {
+    await click(view, "person-factor-rui");
+    await click(view, "person-factor-rui");
+  };
+  await click(view, "person-factor-rui");
+  assert.deepEqual(asked, []);
+  await click(view, "person-factor-rui");
+  assert.deepEqual(asked, ["rui"]);
+  assert.match(text(view, "people-note"), /Rui: Segundo fator removido. A pessoa foi avisada/);
+  isTold = false;
+  await reset();
+  assert.match(text(view, "people-note"), /Avisa a pessoa/);
+  refusal = "factor_not_reset";
+  await reset();
+  assert.match(text(view, "people-note"), /não foi removido/);
+  assert.equal(has(view, "sign-in-again"), false);
+  refusal = "login_too_old";
+  await reset();
+  assert.match(text(view, "people-note"), /há mais de 10 minutos/);
+  assert.match(attr(view, "sign-in-again", "href"), /target=%2Fadmin&is_fresh=true$/);
+  view.unmount();
+});

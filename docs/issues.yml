@@ -3555,3 +3555,138 @@ milestones:
             instructions:
               files: [.github/workflows/release.yml, .github/workflows/registry-sweep.yml, scripts/check-workflow-callers.sh]
             verification: [The job release-verify passes for v2.8.0, sh scripts/check-workflow-callers.sh]
+
+      - id: RACE-074
+        status: done
+        title: Manage the second factor without a camera and without the machine
+        overview:
+          problem: >-
+            The login server hides the key for typing behind a switch that is named after the QR code. Nobody
+            found the way to a new phone, and a lost phone needed a command on the machine.
+          goal: >-
+            Each person manages the own second factor on one page, with a QR code or a typed key, and an admin
+            helps after a lost phone.
+        decision: >-
+          In the context of a login server with its own session, facing pages that hide the key and an app that
+          cannot reach that session, we decided to serve one page of the app on the login address and to let a
+          helper without a network remove a factor, to achieve a second factor that works without a camera and
+          without the machine, accepting that the page depends on routes of the login server without a promise
+          of stability.
+        acceptance_criteria:
+          - The key is shown as text next to the QR code, with a copy button and the settings of the app
+          - A code by mail alone never changes a factor when one exists
+          - Only an admin whose sign-in is at most 10 minutes old resets a factor, never the own one
+          - The person gets a mail about the reset, and all sessions end
+          - The service that writes the people sees no key and no database of the login server
+          - An operator without a second factor still gets no access
+        guardrail_refs: [APP-HTTP-004, APP-HTTP-007, APP-SQL-001, APP-LOG-001, DOCKER-COMPOSE-005, NODE-TEST-004]
+        tasks:
+          - id: RACE-074-T1
+            status: done
+            title: Add the page for the second factor on the login address
+            instructions:
+              files: [web/seguranca.html, web/src/security/SecurityPage.tsx, web/nginx.conf, deploy/authelia.yml]
+            verification: [npm test, Playwright with a virtual passkey, sh scripts/check-proxy-trust.sh]
+          - id: RACE-074-T2
+            status: done
+            title: Let an admin reset a second factor after a fresh sign-in
+            instructions:
+              files: [api/src/sports_api/people_factor.py, api/src/sports_api/accounts.py, api/alembic/versions/a4c7e2d90b58_login_time.py, deploy/factor-reset.sh, docker-compose.prod.yml]
+            verification: [uv run pytest tests/test_people_factor.py tests/test_login.py, uv run alembic check, sh scripts/check-proxy-trust.sh]
+          - id: RACE-074-T3
+            status: done
+            title: Explain the rule for the role in the account, and link to the page
+            instructions:
+              files: [web/src/ui/account/AccountPage.tsx, web/src/ui/ops/PeopleTab.tsx]
+            verification: [npm test]
+
+      - id: RACE-075
+        status: done
+        title: Show times in 24 hours and find a climb that a document states
+        overview:
+          problem: >-
+            The time field followed the language of the browser and could show AM and PM. A regulation that states
+            the climb next to the distance could still leave the race without one.
+          goal: Every time reads the same for everybody, and a stated climb reaches the catalog.
+        decision: >-
+          In the context of regulations read by a model, facing a climb that it sometimes misses, we decided on a
+          rule that fills only an empty climb and only from the same line as the distance, to achieve no wrong
+          value, accepting that old documents are not read again.
+        acceptance_criteria:
+          - A browser in English shows and sends the same 24 hour time
+          - The seconds of a stored time stay
+          - The rule never replaces a value, and never takes a limit for a climb
+        guardrail_refs: [NODE-TEST-004, PY-TEST-003]
+        tasks:
+          - id: RACE-075-T1
+            status: done
+            title: Choose hour and minute from lists
+            instructions:
+              files: [web/src/ui/DateTimeField.tsx]
+            verification: [npm test]
+          - id: RACE-075-T2
+            status: done
+            title: Fill an empty climb from the line that names the distance
+            instructions:
+              files: [api/src/sports_api/climbs.py, api/src/sports_api/llm.py]
+            verification: [uv run pytest tests/test_climbs.py]
+
+      - id: RACE-076
+        status: done
+        title: Prove in every pull request that no secret stays readable
+        overview:
+          problem: >-
+            Tests covered the fields of the structured log, but nobody searched the whole database and the logs of
+            every container.
+          goal: A marked password, link, token, or key that stays readable stops the pull request.
+        decision: >-
+          In the context of a service that handles passwords and keys, facing logs of several programs, we decided
+          to enter marked values in the real stack and to search everything it kept with the shared workflow, to
+          achieve a check that needs no list of places, accepting one more job that starts the stack.
+        acceptance_criteria:
+          - The job searches the database and the logs of every container for each marked value
+          - No way to start the API writes the address of a request
+        guardrail_refs: [APP-LOG-001, CI-008]
+        tasks:
+          - id: RACE-076-T1
+            status: done
+            title: Add the job and its local run, and turn the access log off
+            instructions:
+              files: [scripts/leak-check.sh, scripts/leak-visit.py, .github/workflows/ops.yml, docker-compose.yml, api/src/sports_api/main.py]
+            verification: [sh scripts/leak-check.sh, sh scripts/check-workflow-callers.sh]
+          - id: RACE-076-T2
+            status: done
+            title: Audit the life of the read tokens every week (CI-038)
+            instructions:
+              files: [.github/workflows/rescan.yml, scripts/check-workflow-callers.sh, scripts/check-ci-local.sh]
+            verification: [sh scripts/check-workflow-callers.sh, gh workflow run rescan.yml]
+
+      - id: RACE-077
+        status: open
+        title: Ignore two notices of Alpine packages until fixed packages exist
+        overview:
+          problem: >-
+            Since 2026-12-30 the image scan fails on CVE-2026-157324 (BusyBox) and CVE-2026-120664 (OpenSSL).
+            Alpine 3.25 has no fixed package, so no release was possible.
+          goal: Releases go on, and the two notices are looked at again within 14 days.
+        decision: >-
+          In the context of an API image on Alpine, facing two notices without a fixed package that do not reach
+          this service, we decided to ignore them for the exact package versions until 2027-01-13, to achieve
+          releases with every other finding still blocking, accepting that the image carries an OpenSSL with a
+          known flaw of low severity.
+        acceptance_criteria:
+          - Each rule names one notice, one package, and one version
+          - The ignore ends by 2027-01-13, or earlier when Alpine has the fixed packages
+        guardrail_refs: [DOCKER-SEC-001, CI-067]
+        tasks:
+          - id: RACE-077-T1
+            status: done
+            title: Add the ignore with its review date and record the deviation
+            instructions:
+              files: [.grype.yaml, docs/guardrail-deviations.yml]
+            verification: [The image scan of the pull request passes]
+          - id: RACE-077-T2
+            title: Remove the ignore and the deviation when Alpine has the fixes
+            instructions:
+              files: [.grype.yaml, docs/guardrail-deviations.yml]
+            verification: [The image scan passes without .grype.yaml]

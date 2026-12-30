@@ -19,6 +19,7 @@ _MESSAGES = {
     "person_exists": "somebody already has this short name",
     "no_person": "person was not found",
     "last_admin": "one admin has to stay",
+    "factor_not_reset": "the second factor could not be removed",
     "easy_to_guess": "the password is too short or easy to guess",
 }
 
@@ -101,6 +102,14 @@ class People:
             username: The person.
         """
         self._send("POST", f"{_path(username)}/lock")
+
+    def reset_factor(self, username: str) -> None:
+        """Remove the second factor of a person.
+
+        Args:
+            username: The person.
+        """
+        self._send("POST", f"{_path(username)}/factor-reset")
 
     def remove(self, username: str) -> None:
         """Delete an account.

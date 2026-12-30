@@ -19,6 +19,10 @@ ntp:
   disable_startup_check: true
 
 identity_validation:
+  # A person who has a second factor gives it before changing it. A code by mail alone would let whoever
+  # reads the mails of an admin set a new password and then remove the factor.
+  elevated_session:
+    require_second_factor: true
   reset_password:
     jwt_secret: '{{ secret "/auth/secrets/reset" }}'
 
@@ -42,9 +46,14 @@ password_policy:
     enabled: true
     min_score: 3
 
-# Only the login of the catalog uses this server, so nothing has a rule here.
+# Only the login of the catalog uses this server. The one rule is for the way back to the page of the
+# second factor (web/security.html), which a person without one opens too.
 access_control:
   default_policy: two_factor
+  rules:
+    - domain: '{{ env "AUTH_HOST" }}'
+      resources: ['^/seguranca$']
+      policy: one_factor
 
 regulation:
   max_retries: 5

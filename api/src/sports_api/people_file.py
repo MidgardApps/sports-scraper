@@ -163,6 +163,15 @@ class PeopleFile:
             found = [_person(*item) for item in self._read().users.items()]
         return sorted(found, key=lambda one: (one.name.casefold(), one.username))
 
+    def require(self, username: str) -> None:
+        """Refuse a person who has no account.
+
+        Args:
+            username: The person.
+        """
+        with self._lock:
+            _entry_of(self._read(), username)
+
     def add(self, new: NewPerson) -> None:
         """Create an account.
 

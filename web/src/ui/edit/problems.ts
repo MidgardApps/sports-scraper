@@ -27,6 +27,8 @@ const TEXTS = {
   no_person: "problemNoPerson",
   people_unavailable: "problemPeopleDown",
   people_elsewhere: "problemPeopleElsewhere",
+  login_too_old: "problemLoginTooOld",
+  factor_not_reset: "problemFactorStays",
   easy_to_guess: "problemEasyPassword",
   link_invalid: "linkInvalid",
   rate_limited: "problemTooMany",

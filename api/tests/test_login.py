@@ -39,7 +39,7 @@ def test_a_person_signs_in_and_out(
     browser = browser_of(settings)
     log_in(browser, provider)
     me = fields_of(call(browser, "GET", "/api/v1/auth/me"))
-    assert me == {"name": "Ana", "is_operator": False, "is_admin": False}
+    assert me == {"name": "Ana", "is_operator": False, "is_admin": False, "security_url": ""}
     reads = [status_of(browser, "GET", path) for path in ("/events", "/admin/runs")]
     assert reads == [200, 403]
     kept = browser.cookies[COOKIE]

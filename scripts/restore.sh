@@ -17,7 +17,7 @@
 set -eu
 
 STORES="sports_pg"
-EXCLUDED="sports_cache"
+EXCLUDED="sports_cache factor_resets"
 
 . "$(dirname "$0")/backup-lib.sh"
 

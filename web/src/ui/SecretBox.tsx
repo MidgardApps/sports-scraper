@@ -6,18 +6,18 @@ import { FIELD, QUIET_BUTTON } from "./styles.ts";
 
 /** A text that shows once. The field stays readable where the browser has no clipboard. */
 export function SecretBox({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
+  const [outcome, setOutcome] = useState<"" | "copied" | "failed">("");
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
+      setOutcome("copied");
     } catch {
-      setCopied(false);
+      setOutcome("failed");
     }
   }
 
-  const Icon = copied ? Check : Copy;
+  const Icon = outcome === "copied" ? Check : Copy;
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-ink">
@@ -39,8 +39,13 @@ export function SecretBox({ label, value }: { label: string; value: string }) {
         className={QUIET_BUTTON}
       >
         <Icon aria-hidden="true" className="size-4" />
-        <span aria-live="polite">{t(copied ? "copied" : "copy")}</span>
+        <span aria-live="polite">{t(outcome === "copied" ? "copiedText" : "copy")}</span>
       </button>
+      {outcome === "failed" ? (
+        <p data-testid="secret-copy-failed" role="alert" className="w-full text-sm text-danger-ink">
+          {t("copyFailed")}
+        </p>
+      ) : null}
     </div>
   );
 }

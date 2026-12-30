@@ -126,7 +126,7 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
-    command: ["python", "-m", "uvicorn", "sports_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["python", "-m", "uvicorn", "sports_api.main:app", "--no-access-log", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
       - sports_cache:/opt/sports/.cache
     tmpfs: [/tmp]
@@ -176,6 +176,8 @@ services:
         ipv4_address: *web_address
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:8080"
+      # The login address, for the page of the second factor. The browser tests play its server.
+      - "127.0.0.1:${LOGIN_PORT:-5174}:9091"
     depends_on:
       api:
         condition: service_healthy
@@ -198,6 +200,7 @@ services:
       <<: *login
       PEOPLE_BIND: 0.0.0.0
       USERS_FILE: /tmp/users.json
+      RESETS_DIR: /resets
       PUBLIC_URL: http://127.0.0.1:${WEB_PORT:-5173}
       AUTH_HOST: 127.0.0.1:${IDP_PORT:-9100}
       SMTP_ADDRESS: smtp+plain://idp:2525
@@ -213,6 +216,8 @@ services:
       start_interval: 2s
     working_dir: /opt
     command: ["python", "-m", "dev.people"]
+    volumes:
+      - factor_resets:/resets
     tmpfs: [/tmp]
     mem_limit: 128m
 
@@ -264,3 +269,9 @@ networks:
 volumes:
   sports_pg:
   sports_cache:
+  # Questions and answers of one second, in memory.
+  factor_resets:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "mode=1777,size=1m"
