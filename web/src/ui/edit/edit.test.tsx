@@ -102,6 +102,19 @@ test("another failure can be tried again", async () => {
   view.unmount();
 });
 
+test("a date is saved only when it is whole", async () => {
+  const { sent, api } = recorder();
+  const view = await render(PATH, api);
+  await pick(view, "edit-end_date-year", "");
+  await pick(view, "edit-end_date-year", "2027");
+  await pick(view, "edit-end_date-month", "06");
+  assert.equal(find(view, "edit-end_date-month")?.value, "06");
+  await pick(view, "edit-end_date-day", "15");
+  await submit(view);
+  assert.deepEqual(sent[0]?.facts, { end_date: "2027-06-15" });
+  view.unmount();
+});
+
 test("only the changed facts are saved, and the page says so", async () => {
   const { sent, api } = recorder();
   const view = await render(PATH, api);
@@ -110,7 +123,7 @@ test("only the changed facts are saved, and the page says so", async () => {
   assert.equal(find(view, "edit-save")?.disabled, true);
   await type(view, "edit-name", "Outra");
   await type(view, "edit-edition_number", "7");
-  await type(view, "edit-end_date", "");
+  await type(view, "edit-end_date-year", "", "change");
   await type(view, "edit-event_type", "road", "change");
   await type(view, "edit-has_pacers", "yes", "change");
   await type(view, "edit-bib_pickup_info", "Na véspera.");
