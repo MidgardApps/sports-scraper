@@ -31,6 +31,7 @@ require .github/workflows/ci.yml 'Commons-Clause", "CC-BY-NC", "GPL-2.0-only", "
 require .github/workflows/release.yml '"CC-BY-NC","GPL-2.0-only","CDDL-1.0","CDDL-1.1","EPL-1.0","MPL-1.1","BSD-4-Clause","CPL-1.0"'
 require .github/workflows/ops.yml "common-policy.yml@${COMMON}"
 require .github/workflows/ops.yml "common-migration.yml@${COMMON}"
+require .github/workflows/ops.yml "common-secret-leak.yml@${COMMON}"
 require .github/workflows/openapi.yml "common-openapi-diff.yml@${COMMON}"
 require .github/workflows/images.yml "common-image-guard.yml@${COMMON}"
 require .github/workflows/release.yml "common-version-preflight.yml@${COMMON}"

@@ -29,7 +29,8 @@ def serve() -> None:
     """Start uvicorn on the configured bind host."""
     settings = load_settings()
     application = build(settings)
-    uvicorn.run(application, host=settings.bind_host, port=8000)
+    # The key of a calendar link stands in the address, so no request is written down (APP-LOG-001).
+    uvicorn.run(application, host=settings.bind_host, port=8000, access_log=False)
 
 
 def __getattr__(name: str) -> FastAPI:

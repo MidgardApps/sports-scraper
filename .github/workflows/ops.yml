@@ -123,9 +123,20 @@ jobs:
       - name: Check the forwarded client address on the production file
         run: sh scripts/check-proxy-trust.sh
 
+  # APP-LOG-001: marked passwords, links, tokens, and keys stay readable in no table and in no log.
+  secret-leak:
+    permissions:
+      contents: read
+      packages: read # the shared job can log in to a registry. This stack builds its own images
+    uses: pirlruc/commondevops/.github/workflows/common-secret-leak.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      test_command: sh scripts/leak-check.sh
+      markers: leak-data/markers.env
+      sources: leak-data/sources
+
   required:
     if: always()
-    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, backup, proxy-trust]
+    needs: [docs, policy, migration, pins, scaffold-verify, threshold-drift, suppressions, backup, proxy-trust, secret-leak]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
