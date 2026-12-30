@@ -1,0 +1,32 @@
+# Image scans run from the repo root. Alpine 3.25 has no fixed package for these two notices.
+# CVE-2026-157324: the web server of BusyBox. The image has the package record, and not the program.
+# CVE-2026-120664: OpenSSL rates it Low. It needs a program that accepts invalid certificates on
+# purpose, and this service never does.
+# Each rule names one package in one version, so a new version is scanned without it.
+# Review: 2027-01-13
+ignore:
+  - vulnerability: CVE-2026-157324 # deviation: DOCKER-SEC-001
+    package: # deviation: DOCKER-SEC-001
+      name: busybox # deviation: DOCKER-SEC-001
+      version: 1.38.0-r13 # deviation: DOCKER-SEC-001
+      type: apk # deviation: DOCKER-SEC-001
+  - vulnerability: CVE-2026-157324 # deviation: DOCKER-SEC-001
+    package: # deviation: DOCKER-SEC-001
+      name: busybox-binsh # deviation: DOCKER-SEC-001
+      version: 1.38.0-r13 # deviation: DOCKER-SEC-001
+      type: apk # deviation: DOCKER-SEC-001
+  - vulnerability: CVE-2026-157324 # deviation: DOCKER-SEC-001
+    package: # deviation: DOCKER-SEC-001
+      name: ssl_client # deviation: DOCKER-SEC-001
+      version: 1.38.0-r13 # deviation: DOCKER-SEC-001
+      type: apk # deviation: DOCKER-SEC-001
+  - vulnerability: CVE-2026-120664 # deviation: DOCKER-SEC-001
+    package: # deviation: DOCKER-SEC-001
+      name: libcrypto3 # deviation: DOCKER-SEC-001
+      version: 3.5.10-r0 # deviation: DOCKER-SEC-001
+      type: apk # deviation: DOCKER-SEC-001
+  - vulnerability: CVE-2026-120664 # deviation: DOCKER-SEC-001
+    package: # deviation: DOCKER-SEC-001
+      name: libssl3 # deviation: DOCKER-SEC-001
+      version: 3.5.10-r0 # deviation: DOCKER-SEC-001
+      type: apk # deviation: DOCKER-SEC-001

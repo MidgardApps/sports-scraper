@@ -22,6 +22,30 @@ deviations:
     approved_by: Engineering Lead
     review: 2027-06-30
 
+  # Dismissed code-scanning alerts 87 and 88 (py/clear-text-storage-sensitive-data) as "used in tests".
+  # The comment of each alert cites this entry.
+  - id: CI-067
+    why: >-
+      CodeQL alerts 87 (scripts/check-factor.py) and 88 (scripts/leak-visit.py). Both scripts run only
+      against a throwaway stack and make their values up. The first keeps the key of a made-up account
+      between two steps. The second writes the marked values that the leak search looks for, so they have
+      to be readable. Neither file is in an image or in git.
+    epic: RACE-076
+    owner: pirlruc
+    approved_by: pirlruc
+    review: 2027-06-30
+
+  # Two notices of Alpine packages without a fixed package. The rules are in .grype.yaml.
+  - id: DOCKER-SEC-001
+    why: >-
+      .grype.yaml ignores CVE-2026-157324 (BusyBox web server, which the image does not contain) and
+      CVE-2026-120664 (OpenSSL rates it Low, and it needs a program that accepts invalid certificates),
+      for the package versions of Alpine 3.25 that have no fix yet. Every other finding still fails.
+    epic: RACE-077
+    owner: pirlruc
+    approved_by: pirlruc
+    review: 2027-01-13
+
   # The map loads tiles from OpenStreetMap, a third party that learns the address of the visitor.
   - id: WEB-DATA-001
     why: >-

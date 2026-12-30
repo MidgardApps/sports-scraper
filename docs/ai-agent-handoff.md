@@ -62,6 +62,8 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 ## Known pitfalls
 
+- `.grype.yaml` ignores two notices without an Alpine fix, for exact package versions, until 2027-01-13 (RACE-077).
+  Remove it with its deviation when Alpine has the fixes.
 - FastAPI, PostgreSQL, and Node updates of Dependabot come in one pull request. Major lines of PostgreSQL and Node wait for `RACE-053` and a dump of the database, so take the rest on a branch of your own.
 - Authelia believes every `X-Forwarded-For`. In the `tunnel` network the name `authelia` is the web container (port 9091 of `web/nginx.conf`), and Authelia itself is `login-server` in the `login` network. Never give `authelia` and `cloudflared` a common network. The look is added with `sub_filter`, so after an update of Authelia run `scripts/check-proxy-trust.sh` and look at the page.
 - Authelia refuses a default address outside its own host, so `web/nginx.conf` adds the way to the app (`/app`) to its answer `{"status":"OK"}` when the page has no `flow` in its address. After an update of Authelia, sign in on the login page itself, and look at "Manage devices" at 1300 pixels with a registered device: its columns follow the window and not our narrow page.

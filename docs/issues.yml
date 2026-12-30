@@ -3660,3 +3660,33 @@ milestones:
             instructions:
               files: [.github/workflows/rescan.yml, scripts/check-workflow-callers.sh, scripts/check-ci-local.sh]
             verification: [sh scripts/check-workflow-callers.sh, gh workflow run rescan.yml]
+
+      - id: RACE-077
+        status: open
+        title: Ignore two notices of Alpine packages until fixed packages exist
+        overview:
+          problem: >-
+            Since 2026-12-30 the image scan fails on CVE-2026-157324 (BusyBox) and CVE-2026-120664 (OpenSSL).
+            Alpine 3.25 has no fixed package, so no release was possible.
+          goal: Releases go on, and the two notices are looked at again within 14 days.
+        decision: >-
+          In the context of an API image on Alpine, facing two notices without a fixed package that do not reach
+          this service, we decided to ignore them for the exact package versions until 2027-01-13, to achieve
+          releases with every other finding still blocking, accepting that the image carries an OpenSSL with a
+          known flaw of low severity.
+        acceptance_criteria:
+          - Each rule names one notice, one package, and one version
+          - The ignore ends by 2027-01-13, or earlier when Alpine has the fixed packages
+        guardrail_refs: [DOCKER-SEC-001, CI-067]
+        tasks:
+          - id: RACE-077-T1
+            status: done
+            title: Add the ignore with its review date and record the deviation
+            instructions:
+              files: [.grype.yaml, docs/guardrail-deviations.yml]
+            verification: [The image scan of the pull request passes]
+          - id: RACE-077-T2
+            title: Remove the ignore and the deviation when Alpine has the fixes
+            instructions:
+              files: [.grype.yaml, docs/guardrail-deviations.yml]
+            verification: [The image scan passes without .grype.yaml]

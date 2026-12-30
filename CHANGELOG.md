@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Repor segundo fator" in "Pessoas" for somebody who lost the phone. It needs a sign-in that is at most 10 minutes old, and the person gets a mail.
 - A check in every pull request that no password, link, token, or key stays readable in the database or in a log.
 - A weekly check that the read tokens of this repository end within 90 days.
+- The image scan ignores two notices without an Alpine fix (CVE-2026-157324 and CVE-2026-120664), for the exact package versions and until 2027-01-13.
 
 ### Changed
 
