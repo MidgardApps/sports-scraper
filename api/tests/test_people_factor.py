@@ -16,10 +16,16 @@ from providerkit import Provider
 from sports_api.config import Settings
 from sports_api.models import LoginSession
 from sports_api.people_factor import FactorResets, NoAnswer
+from sports_api.schema_people import FactorResetOut
 
 _ROUTE = "/people/rui/factor-reset"
 # The person whom the provider of the tests signs in.
 _ROWS = select(LoginSession).where(LoginSession.subject == "person-1")
+
+
+def _is_told(text: str) -> bool:
+    """Say whether the answer promises a mail to the person."""
+    return FactorResetOut.model_validate_json(text).is_told
 
 
 @pytest.fixture(name="fresh")
@@ -37,10 +43,11 @@ def test_the_person_signs_in_again_and_gets_a_mail(fresh: Club) -> None:
     rui = TestClient(fresh.admin.app)
     rui.cookies.update(cookies_of(fresh.session, "Rui", "operator"))
     reply = fresh.ask("POST", _ROUTE)
-    assert (reply.status_code, reply.json()) == (200, {"is_told": True})
+    assert reply.status_code == 200
+    assert _is_told(reply.text)
     assert fresh.resets == ["rui"]
     assert call(rui, "GET", "/api/v1/auth/me").status_code == 401
-    assert fresh.mails[-1]["To"] == "Rui <rui@example.org>"
+    assert "To: Rui <rui@example.org>" in fresh.mails[-1].as_string()
     assert "https://auth.example.org/seguranca" in text_of(fresh.mails[-1])
 
 
@@ -80,7 +87,7 @@ def test_a_removed_person_leaves_no_factor(club: Club) -> None:
 def test_a_mail_that_does_not_leave_is_said(fresh: Club) -> None:
     """The admin then tells the person."""
     fresh.mail_works = False
-    assert fresh.ask("POST", _ROUTE).json() == {"is_told": False}
+    assert not _is_told(fresh.ask("POST", _ROUTE).text)
 
 
 def test_the_helper_answers_through_the_folder(people_list: Path) -> None:
