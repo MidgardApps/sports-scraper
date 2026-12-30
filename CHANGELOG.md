@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The start and the deadline of a distance are chosen as year, month, day, and time, as every other date.
 - Mails leave only over TLS 1.3, from the app and from the login server. Restart Authelia after the upgrade (README, "Upgrade").
-- FastAPI 0.168.4, pylint 4.2.1, and Vite 8.4.5.
+- FastAPI 0.168.4 and Vite 8.4.5.
 
 ### Deprecated
 
