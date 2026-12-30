@@ -3130,7 +3130,7 @@ milestones:
             verification: [sh scripts/check-ci-local.sh]
 
       - id: RACE-062
-        status: open
+        status: done
         title: Say which column of a list of results holds what
         overview:
           problem: >-
@@ -3157,11 +3157,12 @@ milestones:
               files: [api/src/sports_api/layouts.py, api/src/sports_api/schema_layouts.py, api/src/sports_api/routes_layouts.py]
             verification: [sh scripts/check-ci-local.sh]
           - id: RACE-062-T2
-            status: open
+            status: rejected
+            resolution: Replaced by RACE-073. Skadi gets its own model settings, so this use stays off and the route is deprecated
             title: Set the daily limit of the new use on the test VM
             instructions:
               files: [README.md]
-            verification: [The usage of the use results shows in /ops/modelos after the first list]
+            verification: [The usage of the use results shows in /admin/modelos after the first list]
 
       - id: RACE-063
         status: done
@@ -3508,3 +3509,49 @@ milestones:
             instructions:
               files: [scripts/login-user.sh, scripts/check-proxy-trust.sh, scripts/check-people.py]
             verification: [sh scripts/check-proxy-trust.sh]
+
+      - id: RACE-073
+        status: done
+        title: Keep the administration apart from the races
+        overview:
+          problem: >-
+            The page about the state of the races also held people, tokens, and models, which only an admin sees.
+            Two dates of a distance used the field of the browser, mails accepted TLS 1.2, and nobody but a
+            person checked a finished release.
+          goal: Each menu holds one kind of work, and a release proves by itself that it can be installed.
+        decision: >-
+          In the context of one page for operators and admins, facing tabs that half of its readers never see, we
+          decided a menu of its own for the administration, to achieve that each person finds the own work at
+          once, accepting that the old addresses need a redirect.
+        acceptance_criteria:
+          - An operator has no menu and no page for the administration, and the old addresses lead to the new ones
+          - Every date is chosen in the same way
+          - Mails leave only over TLS 1.3
+          - The release workflow checks digests, tags, and signatures of its own release
+          - The route for the columns of a list is marked deprecated and still answers
+        guardrail_refs: [APP-HTTP-004, NODE-TEST-004, REL-PUB-001, CDO-SWEEP-001]
+        tasks:
+          - id: RACE-073-T1
+            status: done
+            title: Move people, tokens, and models to the administration, with icons
+            instructions:
+              files: [web/src/ui/ops/AdminPage.tsx, web/src/ui/ops/OpsPage.tsx, web/src/ui/layout/Header.tsx]
+            verification: [npm test, Playwright at four widths]
+          - id: RACE-073-T2
+            status: done
+            title: Choose the start and the deadline of a distance as every other date
+            instructions:
+              files: [web/src/ui/DateTimeField.tsx, web/src/ui/edit/DistanceEditor.tsx]
+            verification: [npm test]
+          - id: RACE-073-T3
+            status: done
+            title: Ask for TLS 1.3 in every mail, and mark the route for columns deprecated
+            instructions:
+              files: [api/src/sports_api/people_mail.py, deploy/authelia.yml, api/src/sports_api/routes_layouts.py]
+            verification: [uv run pytest tests/test_people_mail_server.py tests/test_layouts_api.py]
+          - id: RACE-073-T4
+            status: done
+            title: Check the finished release, and list what a cancelled run left in the registry
+            instructions:
+              files: [.github/workflows/release.yml, .github/workflows/registry-sweep.yml, scripts/check-workflow-callers.sh]
+            verification: [The job release-verify passes for v2.8.0, sh scripts/check-workflow-callers.sh]
