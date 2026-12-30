@@ -1,6 +1,6 @@
 #!/bin/sh
 # Enter marked secrets in the local stack, and collect what the server kept (APP-LOG-001). The hosted job
-# secret-leak then searches the files and the logs of every container, and scripts/check-ci-local.sh does
+# secret-leak then searches the database and the logs of every service, and scripts/check-ci-local.sh does
 # the same. The stack stays up. leak-data/ is ignored by git.
 set -eu
 

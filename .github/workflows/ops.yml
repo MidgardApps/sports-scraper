@@ -133,6 +133,9 @@ jobs:
       test_command: sh scripts/leak-check.sh
       markers: leak-data/markers.env
       sources: leak-data/sources
+      # The script saves the logs of every service of the stack in the sources. The shared step reads
+      # each container of the machine, and fails when one of another job goes away meanwhile.
+      container_logs: false
 
   required:
     if: always()
