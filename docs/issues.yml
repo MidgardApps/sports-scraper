@@ -3654,3 +3654,9 @@ milestones:
             instructions:
               files: [scripts/leak-check.sh, scripts/leak-visit.py, .github/workflows/ops.yml, docker-compose.yml, api/src/sports_api/main.py]
             verification: [sh scripts/leak-check.sh, sh scripts/check-workflow-callers.sh]
+          - id: RACE-076-T2
+            status: done
+            title: Audit the life of the read tokens every week (CI-038)
+            instructions:
+              files: [.github/workflows/rescan.yml, scripts/check-workflow-callers.sh, scripts/check-ci-local.sh]
+            verification: [sh scripts/check-workflow-callers.sh, gh workflow run rescan.yml]

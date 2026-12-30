@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page for the second factor on the login address, linked from "Conta": set up an app with a QR code or a typed key, move to a new phone, and add or remove passkeys.
 - "Repor segundo fator" in "Pessoas" for somebody who lost the phone. It needs a sign-in that is at most 10 minutes old, and the person gets a mail.
 - A check in every pull request that no password, link, token, or key stays readable in the database or in a log.
+- A weekly check that the read tokens of this repository end within 90 days.
 
 ### Changed
 
