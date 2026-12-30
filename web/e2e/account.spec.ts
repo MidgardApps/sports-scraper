@@ -35,7 +35,7 @@ test.describe("an admin", () => {
   test.use({ storageState: SESSIONS.admin });
 
   test("gives a program a token", async ({ page, playwright }) => {
-    await page.goto("/ops/acessos");
+    await page.goto("/admin/acessos");
     await page.getByTestId("token-name").fill("Programa de teste");
     await page.getByTestId("token-add").click();
     const secret = await page.getByTestId("secret").inputValue();

@@ -11,7 +11,7 @@ async function unlocked(path: string, api: Api = fakeApi()) {
 }
 
 test("a reader sees the state of the sources on every tab, and nothing to change", async () => {
-  for (const path of ["/ops", "/ops/rever", "/ops/recolha", "/ops/modelos", "/ops/acessos"]) {
+  for (const path of ["/ops", "/ops/rever", "/ops/recolha"]) {
     const view = await render(path);
     assert.ok(has(view, "ops-health"), path);
     assert.equal(has(view, "ops-tab-rever"), false, path);
@@ -20,7 +20,7 @@ test("a reader sees the state of the sources on every tab, and nothing to change
   }
 });
 
-test("an operator has every tab but the models and the access", async () => {
+test("an operator has the console and not the administration", async () => {
   const refused: string[] = [];
   const api = asOperator({
     ...fakeApi(),
@@ -33,16 +33,35 @@ test("an operator has every tab but the models and the access", async () => {
       return [token];
     },
   });
-  for (const path of ["modelos", "acessos"]) {
-    const view = await render(`/ops/${path}`, api);
+  for (const path of ["", "/modelos", "/acessos"]) {
+    const view = await render(`/admin${path}`, api);
     assert.equal(text(view, "ops-refused"), "Só um administrador pode ver esta página.");
-    for (const tab of ["resumo", "rever", "recolha"]) {
-      assert.ok(has(view, `ops-tab-${tab}`), tab);
-    }
-    assert.equal(has(view, `ops-tab-${path}`), false, path);
+    assert.equal(has(view, "ops-tab-modelos"), false, path);
+    assert.equal(has(view, "nav-admin"), false, path);
+    assert.ok(has(view, "nav-ops"), path);
     view.unmount();
   }
+  const console = await render("/ops", api);
+  for (const tab of ["resumo", "rever", "recolha"]) {
+    assert.ok(has(console, `ops-tab-${tab}`), tab);
+  }
+  console.unmount();
   assert.deepEqual(refused, [], "the page asks for nothing that the server refuses");
+});
+
+test("an admin has the administration apart from the races, also at the old addresses", async () => {
+  for (const [path, tab] of [
+    ["/ops/pessoas", "pessoas"],
+    ["/ops/acessos", "acessos"],
+    ["/ops/modelos", "modelos"],
+  ] as const) {
+    const view = await render(path, asAdmin());
+    assert.ok(has(view, "admin-page"), path);
+    assert.equal(attr(view, `ops-tab-${tab}`, "aria-current"), "page");
+    assert.equal(has(view, "ops-tab-recolha"), false, path);
+    assert.equal(attr(view, "nav-admin", "aria-current"), "page");
+    view.unmount();
+  }
 });
 
 test("the account names the strongest role", async () => {
@@ -61,6 +80,9 @@ test("a tab that does not exist is a page that does not exist", async () => {
   const view = await render("/ops/outra");
   assert.equal(has(view, "ops-page"), false);
   view.unmount();
+  const other = await render("/admin/outra", asAdmin());
+  assert.equal(has(other, "admin-page"), false);
+  other.unmount();
 });
 
 test("the summary counts what waits and links to it", async () => {
@@ -99,7 +121,7 @@ test("nothing waiting is said, and the last failures are listed", async () => {
 });
 
 test("the models tab says where each model and key come from", async () => {
-  const view = await unlocked("/ops/modelos");
+  const view = await unlocked("/admin/modelos");
   assert.match(text(view, "state-worker"), /^ProntoHoje: 7\/100Escolhido aquiChave de API: /);
   assert.match(text(view, "state-analysis"), /^ProntoHoje: 0\/20Do ficheiro \.env$/);
   assert.match(text(view, "state-prefill"), /^Sem chaveHoje: 0\/10$/);
@@ -116,7 +138,7 @@ test("the models tab says where each model and key come from", async () => {
 
 test("a new provider takes its own model and key, and the key field is empty after", async () => {
   const sent: unknown[] = [];
-  const view = await unlocked("/ops/modelos", {
+  const view = await unlocked("/admin/modelos", {
     ...fakeApi(),
     chooseModel: async (use, body) => {
       sent.push([use, body]);
@@ -150,7 +172,7 @@ test("a new provider takes its own model and key, and the key field is empty aft
 
 test("a test says how long the model took, and why it failed", async () => {
   let broken = false;
-  const view = await unlocked("/ops/modelos", {
+  const view = await unlocked("/admin/modelos", {
     ...fakeApi(),
     testModel: () =>
       broken
@@ -168,7 +190,7 @@ test("a test says how long the model took, and why it failed", async () => {
 
 test("a reset asks twice before it deletes the key", async () => {
   const uses: string[] = [];
-  const view = await unlocked("/ops/modelos", {
+  const view = await unlocked("/admin/modelos", {
     ...fakeApi(),
     resetModel: async (use) => {
       uses.push(use);
@@ -184,7 +206,7 @@ test("a reset asks twice before it deletes the key", async () => {
 });
 
 test("a server that cannot store keys says so and has no key field", async () => {
-  const view = await unlocked("/ops/modelos", {
+  const view = await unlocked("/admin/modelos", {
     ...fakeApi(),
     models: async () => ({ ...models, can_store_keys: false }),
   });
@@ -195,7 +217,7 @@ test("a server that cannot store keys says so and has no key field", async () =>
 
 test("models that cannot be read can be asked again", async () => {
   let broken = true;
-  const view = await unlocked("/ops/modelos", {
+  const view = await unlocked("/admin/modelos", {
     ...fakeApi(),
     models: () => (broken ? Promise.reject(new Error("down")) : Promise.resolve(models)),
   });
@@ -221,7 +243,7 @@ test("a new token shows its text once, and a deleted one asks twice", async () =
       last_used_on: null,
     },
   ];
-  const view = await unlocked("/ops/acessos", {
+  const view = await unlocked("/admin/acessos", {
     ...fakeApi(),
     tokens: async () => tokens,
     addToken: async (name, isOperator) => {
@@ -255,7 +277,7 @@ test("a new token shows its text once, and a deleted one asks twice", async () =
 test("tokens that cannot be read, made, or deleted say so", async () => {
   let broken = true;
   const down = () => Promise.reject(new Error("down"));
-  const view = await unlocked("/ops/acessos", {
+  const view = await unlocked("/admin/acessos", {
     ...fakeApi(),
     tokens: () => (broken ? down() : Promise.resolve([token])),
     addToken: down,

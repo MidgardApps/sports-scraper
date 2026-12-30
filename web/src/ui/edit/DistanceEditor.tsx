@@ -9,6 +9,7 @@ import {
 } from "../../edit.ts";
 import { formatKm } from "../../format.ts";
 import { t } from "../../i18n/catalog.ts";
+import { DateTimeField } from "../DateTimeField.tsx";
 import { FIELD, FIELD_LABEL, QUIET_BUTTON } from "../styles.ts";
 import { Field } from "./Field.tsx";
 import { DISTANCE_FIELDS } from "./fields.ts";
@@ -74,21 +75,17 @@ export function DistanceEditor({
               }
             />
           ))}
-          <label className={FIELD_LABEL}>
-            {t("start")}
-            <input
-              type="datetime-local"
-              data-testid={`${id}-start`}
-              value={toLisbonField(copy.facts.start_datetime)}
-              onChange={(event) =>
-                onChange({
-                  ...copy,
-                  facts: { ...copy.facts, start_datetime: fromLisbonField(event.target.value) },
-                })
-              }
-              className={FIELD}
-            />
-          </label>
+          <DateTimeField
+            testId={`${id}-start`}
+            label={t("start")}
+            value={toLisbonField(copy.facts.start_datetime)}
+            onChange={(value) =>
+              onChange({
+                ...copy,
+                facts: { ...copy.facts, start_datetime: fromLisbonField(value) },
+              })
+            }
+          />
         </div>
         <h4 className="text-sm font-semibold text-ink">{t("timeline")}</h4>
         <ul className="space-y-3">
@@ -170,23 +167,19 @@ function PhaseFields({
         />
       </label>
       {times.map(([key, label]) => (
-        <label key={key} className={FIELD_LABEL}>
-          {label}
-          <input
-            required
-            type="datetime-local"
-            step="1"
-            data-testid={`${id}-${key}`}
-            value={toLisbonField(phase[key])}
-            onChange={(event) => {
-              const instant = fromLisbonField(event.target.value);
-              if (instant) {
-                onChange({ [key]: instant });
-              }
-            }}
-            className={FIELD}
-          />
-        </label>
+        <DateTimeField
+          key={key}
+          testId={`${id}-${key}`}
+          label={label}
+          required
+          value={toLisbonField(phase[key])}
+          onChange={(value) => {
+            const instant = fromLisbonField(value);
+            if (instant) {
+              onChange({ [key]: instant });
+            }
+          }}
+        />
       ))}
       {prices.map(([key, label]) => (
         <PriceField

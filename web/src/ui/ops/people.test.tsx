@@ -5,7 +5,7 @@ import { ApiProblem, type Api } from "../../api/client.ts";
 import { asAdmin, fakeApi, invitation, member, render } from "../../test/app.ts";
 import { attr, click, fill, find, has, text, value } from "../../test/dom.ts";
 
-const PATH = "/ops/pessoas";
+const PATH = "/admin";
 
 function admin(changes: Partial<Api>) {
   return render(PATH, asAdmin({ ...fakeApi(), ...changes }));

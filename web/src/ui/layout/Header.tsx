@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CirclePlus,
   CircleUserRound,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -25,12 +26,15 @@ function NavItem({
   testId,
   icon: Icon,
   label,
+  short,
   count,
 }: {
   to: string;
   testId: string;
   icon: LucideIcon;
   label: string;
+  /** What a phone shows, where five entries share one row. */
+  short?: string;
   count?: number;
 }) {
   return (
@@ -40,7 +44,8 @@ function NavItem({
       className="relative inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-soft max-sm:flex-1 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 max-sm:text-[0.6875rem] max-sm:text-center max-sm:leading-tight hover:bg-strong hover:text-ink aria-[current=page]:bg-strong aria-[current=page]:text-ink"
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" />
-      <span>{label}</span>
+      {short ? <span className="sm:hidden">{short}</span> : null}
+      <span className={short ? "max-sm:hidden" : ""}>{label}</span>
       {count === undefined ? null : (
         <span className="rounded-full bg-accent-soft px-2 text-xs font-semibold text-link tabular-nums max-sm:absolute max-sm:top-0 max-sm:left-1/2 max-sm:ml-2 max-sm:px-1.5 max-sm:text-[0.6875rem]">
           {count}
@@ -88,6 +93,15 @@ export function Header() {
           <NavItem to="/submit" testId="nav-submit" icon={CirclePlus} label={t("submit")} />
           {person.is_operator ? (
             <NavItem to="/ops" testId="nav-ops" icon={Activity} label={t("ops")} />
+          ) : null}
+          {person.is_admin ? (
+            <NavItem
+              to="/admin"
+              testId="nav-admin"
+              icon={Settings}
+              label={t("administration")}
+              short={t("administrationShort")}
+            />
           ) : null}
           <NavItem
             to="/agenda"

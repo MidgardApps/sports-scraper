@@ -4,6 +4,11 @@ import { FIELD } from "./styles.ts";
 
 const SMALL = "text-xs font-medium text-soft";
 
+/** A filter can stay open for any year. A whole date, or a required one, is asked for. */
+function isAsked(required: boolean, withDay: boolean): boolean {
+  return required || withDay;
+}
+
 /** One date, picked in the order year, month, day. The same look in every form. */
 export function DatePartsField({
   testId,
@@ -26,6 +31,7 @@ export function DatePartsField({
   required?: boolean;
 }) {
   const parts = splitDate(value);
+  const asked = isAsked(required, withDay);
   const months = MONTHS.filter(
     ([code]) => code === parts.month || `${parts.year}-${code}` >= firstMonth,
   );
@@ -54,7 +60,7 @@ export function DatePartsField({
             onChange={(event) => onChange(joinDate({ ...parts, year: event.target.value }))}
             className={FIELD}
           >
-            <option value="">{required ? t("choose") : t("anyYear")}</option>
+            <option value="">{asked ? t("choose") : t("anyYear")}</option>
             {years.map((year) => (
               <option key={year} value={year}>
                 {year}
@@ -73,7 +79,7 @@ export function DatePartsField({
             onChange={(event) => onChange(joinDate({ ...parts, month: event.target.value }))}
             className={`${FIELD} disabled:opacity-60`}
           >
-            <option value="">{required ? t("choose") : t("anyMonth")}</option>
+            <option value="">{asked ? t("choose") : t("anyMonth")}</option>
             {months.map(([code, name]) => (
               <option key={code} value={code}>
                 {name}

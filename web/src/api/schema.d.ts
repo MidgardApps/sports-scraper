@@ -1127,7 +1127,10 @@ export interface paths {
         put?: never;
         /**
          * Results Layout
+         * @deprecated
          * @description Say which column of a list of results holds the name, the time, and the rank.
+         *
+         *     Deprecated since 2.8.0, and gone in version 2 of the API. Skadi asks its own model.
          *
          *     Send titles and masked values only. A value with other letters than A and a, or other digits
          *     than 9, is refused.
