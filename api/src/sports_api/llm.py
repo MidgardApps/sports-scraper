@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from sports_api.adapters_types import HTMLParser
 from sports_api.attributes import TextFacts, facts_in_text
+from sports_api.climbs import fill_climbs
 from sports_api.config import Settings
 from sports_api.event_snapshot import Row, snapshot_event
 from sports_api.extraction_state import is_settled, postpone, settle, wait_for_budget
@@ -304,6 +305,7 @@ def _apply_rules(event: Event, text: str) -> None:
     if not event.refund_transfer_policy and found.refund_transfer_policy:
         event.refund_transfer_policy = scrub_pii(found.refund_transfer_policy)
     _apply_facts(event, facts_in_text(text))
+    fill_climbs(event, text)
 
 
 def _apply_facts(event: Event, facts: TextFacts) -> None:
