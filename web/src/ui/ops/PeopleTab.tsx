@@ -1,8 +1,15 @@
 import { useState } from "react";
 
-import type { Api, Invitation, Member, RoleName } from "../../api/client.ts";
+import {
+  ApiProblem,
+  type Api,
+  type Invitation,
+  type Member,
+  type RoleName,
+} from "../../api/client.ts";
 import { formatDate, formatInstant, formatInstantDay } from "../../format.ts";
 import { t, type MessageKey } from "../../i18n/catalog.ts";
+import { loginHref } from "../../session.ts";
 import { ConfirmButton } from "../ConfirmButton.tsx";
 import { problemText } from "../edit/problems.ts";
 import { ErrorPanel, LoadingPanel } from "../States.tsx";
@@ -16,10 +23,17 @@ const ROLE_HELP = ["roleReaderHelp", "roleOperatorHelp", "roleAdminHelp"] as con
 interface Note {
   text: string;
   failed: boolean;
+  /** The password was given too long ago for this action. */
+  isStale?: boolean;
 }
 
 const good = (text: string): Note => ({ text, failed: false });
 const bad = (text: string): Note => ({ text, failed: true });
+
+function refusal(error: unknown): Note {
+  const isStale = error instanceof ApiProblem && error.code === "login_too_old";
+  return { ...bad(problemText(error)), isStale };
+}
 
 /** Run one action at a time, and say what came of it. */
 function useAction() {
@@ -31,7 +45,7 @@ function useAction() {
     try {
       setNote(await action());
     } catch (error) {
-      setNote(bad(problemText(error)));
+      setNote(refusal(error));
     }
     setBusy(false);
   };
@@ -51,7 +65,7 @@ function NoteLine({ testId, note }: { testId: string; note: Note | null }) {
 }
 
 /** Who can sign in, with which role, and who was invited. */
-export function PeopleTab({ api }: OperatorProps) {
+export function PeopleTab({ api, baseUrl }: OperatorProps & { baseUrl: string }) {
   const people = usePeople({ api });
   const invitations = useInvitations({ api });
   const reload = async () => {
@@ -80,6 +94,7 @@ export function PeopleTab({ api }: OperatorProps) {
         <h2 className="text-base font-semibold text-ink">{t("peopleTitle")}</h2>
         <p className="text-sm text-soft">{t("personLinkHelp")}</p>
         <p className="text-sm text-soft">{t("personLockHelp")}</p>
+        <p className="text-sm text-soft">{t("personFactorHelp")}</p>
         {people.isLoading ? <LoadingPanel testId="people-loading" rows={1} /> : null}
         {people.isError ? (
           <ErrorPanel
@@ -90,7 +105,9 @@ export function PeopleTab({ api }: OperatorProps) {
             }}
           />
         ) : null}
-        {people.data ? <PeopleList api={api} people={people.data} onChanged={reload} /> : null}
+        {people.data ? (
+          <PeopleList api={api} baseUrl={baseUrl} people={people.data} onChanged={reload} />
+        ) : null}
       </section>
     </div>
   );
@@ -305,10 +322,11 @@ function InvitationList(props: {
 
 function PeopleList(props: {
   api: Api;
+  baseUrl: string;
   people: readonly Member[];
   onChanged: () => Promise<void>;
 }) {
-  const { api, people, onChanged } = props;
+  const { api, baseUrl, people, onChanged } = props;
   const { busy, note, run } = useAction();
 
   async function act(work: () => Promise<Note>): Promise<Note> {
@@ -325,9 +343,23 @@ function PeopleList(props: {
       : bad(t(failure));
   };
 
+  const resetFactor = (person: Member) => async () =>
+    (await api.resetFactor(person.username))
+      ? good(`${person.name}: ${t("personFactorDone")}`)
+      : bad(`${person.name}: ${t("personFactorNotTold")}`);
+
   return (
     <>
       <NoteLine testId="people-note" note={note} />
+      {note?.isStale ? (
+        <a
+          data-testid="sign-in-again"
+          href={loginHref(baseUrl, "/admin", true)}
+          className={MAIN_BUTTON}
+        >
+          {t("signInAgain")}
+        </a>
+      ) : null}
       <ul data-testid="people" className="space-y-2 text-sm text-soft">
         {people.map((person) => (
           <li
@@ -375,6 +407,15 @@ function PeopleList(props: {
                     }}
                   />
                 )}
+                <ConfirmButton
+                  testId={`person-factor-${person.username}`}
+                  label="personFactor"
+                  about={person.name}
+                  disabled={busy}
+                  onConfirm={() => {
+                    void run(() => act(resetFactor(person)));
+                  }}
+                />
                 <ConfirmButton
                   testId={`person-remove-${person.username}`}
                   label="personRemove"

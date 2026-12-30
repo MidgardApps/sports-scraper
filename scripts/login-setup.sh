@@ -5,7 +5,7 @@ set -eu
 
 cd "$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 AUTH="${AUTH_DIR:-auth}"
-IMAGE="$(sed -n 's/^    image: \(authelia\/authelia:.*\)$/\1/p' docker-compose.prod.yml)"
+IMAGE="$(sed -n 's/^    image: \(authelia\/authelia:.*\)$/\1/p' docker-compose.prod.yml | sort -u)"
 
 if [ -e "$AUTH/secrets" ]; then
 	echo "$AUTH/secrets exists. A new storage secret would make the second factors unreadable" >&2

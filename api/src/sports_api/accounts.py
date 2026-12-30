@@ -19,7 +19,7 @@ from sports_api.logging import get_logger
 from sports_api.models_access import AccessToken, AccountLink, KnownPerson, LoginSession
 from sports_api.people import MailFailed, People
 from sports_api.people_file import NewPerson, Person
-from sports_api.people_mail import Mail
+from sports_api.people_mail import Mail, MailKind
 from sports_api.present import ApiError
 from sports_api.roles import Role, stored_role
 
@@ -196,6 +196,30 @@ class Accounts:
         self._end_sessions(username)
         self.session.commit()
 
+    def reset_factor(self, username: str, admin: Identity) -> bool:
+        """Remove the second factor of a person who lost the phone. The person has to sign in again.
+
+        Args:
+            username: The person.
+            admin: Who asks.
+
+        Returns:
+            Whether the mail about it left.
+
+        Raises:
+            ApiError: The admin gave the password too long ago (403). A stolen session alone must
+                not remove the protection of others.
+        """
+        self._require_other(username, admin)
+        if not admin.is_fresh(self.now):
+            raise ApiError(403, "login_too_old", "sign in again, then repeat this")
+        person = self._person(username)
+        self.people.reset_factor(username)
+        self._end_sessions(username)
+        self.session.commit()
+        get_logger().info("factor_reset")
+        return self._tell(person, "factor")
+
     def send_password_link(self, username: str, admin: Identity) -> AccountLink:
         """Send a person the way to a new password. The old one works until then.
 
@@ -272,7 +296,7 @@ class Accounts:
         self._end_sessions(person.username)
         self.session.delete(row)
         self.session.commit()
-        self._tell_change(person)
+        self._tell(person, "changed")
 
     def _refuse_known(self, new: Invitation) -> None:
         """Refuse a short name or an address that somebody has."""
@@ -331,14 +355,14 @@ class Accounts:
                 return one
         raise ApiError(404, "no_person", "person was not found")
 
-    def _tell_change(self, one: Person) -> None:
-        """Tell a person that the password is another one now. The change stays without the mail."""
+    def _tell(self, one: Person, kind: MailKind) -> bool:
+        """Tell a person about a change, and say whether the mail left. The change stays anyway."""
         try:
-            self.people.mail(
-                Mail(kind="changed", username=one.username, name=one.name, email=one.email)
-            )
+            self.people.mail(Mail(kind=kind, username=one.username, name=one.name, email=one.email))
         except MailFailed:
             get_logger().warning("change_not_told")
+            return False
+        return True
 
     def _require_other(self, username: str, admin: Identity) -> None:
         """Refuse a change of the own access, which would lock the admin out by mistake."""

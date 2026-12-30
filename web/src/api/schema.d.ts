@@ -128,6 +128,7 @@ export interface paths {
          *     Args:
          *         request: Incoming HTTP request.
          *         target: Path of the app to open afterwards.
+         *         is_fresh: Whether to ask for the password again, also when the login is still open.
          *
          *     Returns:
          *         A redirect.
@@ -497,6 +498,35 @@ export interface paths {
          *         Whether the mail left, and how long the link works.
          */
         post: operations["send_password_link_api_v1_admin_people__username__password_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/people/{username}/factor-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Factor
+         * @description Remove the second factor of a person who lost the phone.
+         *
+         *     Args:
+         *         username: The person.
+         *         request: Incoming HTTP request.
+         *         accounts: The accounts.
+         *         someone: The admin.
+         *
+         *     Returns:
+         *         Whether the person was told by mail.
+         */
+        post: operations["reset_factor_api_v1_admin_people__username__factor_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2344,6 +2374,17 @@ export interface components {
             /** Circuit */
             circuit?: components["schemas"]["FacetCountOut"][];
         };
+        /**
+         * FactorResetOut
+         * @description The second factor is gone, and the person has to sign in again.
+         */
+        FactorResetOut: {
+            /**
+             * Is Told
+             * @description Whether the mail server took the mail about it.
+             */
+            is_told: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2595,6 +2636,12 @@ export interface components {
              * @description May choose the models and manage the access.
              */
             is_admin: boolean;
+            /**
+             * Security Url
+             * @description Where the person manages the second factor. Empty without a page.
+             * @default
+             */
+            security_url: string;
         };
         /**
          * MergeBody
@@ -3700,6 +3747,7 @@ export interface operations {
         parameters: {
             query?: {
                 target?: string;
+                is_fresh?: boolean;
             };
             header?: never;
             path?: never;
@@ -4666,6 +4714,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordLinkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    reset_factor_api_v1_admin_people__username__factor_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorResetOut"];
                 };
             };
             /** @description Unauthorized */

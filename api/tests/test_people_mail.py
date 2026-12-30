@@ -39,6 +39,7 @@ def _mail(kind: str, **more: str) -> Mail:
             ),
         ),
         ({"kind": "changed"}, ("https://auth.example.org/reset-password/step1",)),
+        ({"kind": "factor"}, ("segundo fator da conta rui", "https://auth.example.org/seguranca")),
     ],
 )
 def test_the_words_of_each_mail(mail: dict[str, str], words: tuple[str, ...]) -> None:

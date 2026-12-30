@@ -14,7 +14,7 @@ set -eu
 
 cd "$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 USERS="${AUTH_DIR:-auth}/users.json"
-IMAGE="$(sed -n 's/^    image: \(authelia\/authelia:.*\)$/\1/p' docker-compose.prod.yml)"
+IMAGE="$(sed -n 's/^    image: \(authelia\/authelia:.*\)$/\1/p' docker-compose.prod.yml | sort -u)"
 test -f "$USERS" || {
 	echo "no $USERS: run scripts/login-setup.sh first" >&2
 	exit 1

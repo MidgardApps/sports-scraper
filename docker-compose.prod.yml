@@ -113,6 +113,7 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       # Without a login server nobody can be invited in /ops.
       PEOPLE_URL: "${AUTH_HOST:+http://people:8001}"
+      LOGIN_SECURITY_URL: "${AUTH_HOST:+https://${AUTH_HOST}/seguranca}"
       BIND_HOST: 0.0.0.0
       LOCAL_PUBLISH: "1"
       # The browser reaches the API through the web container, so no other origin is needed.
@@ -291,8 +292,43 @@ services:
         target: /auth/users.json
         bind:
           create_host_path: false
+      # Where it asks factor-reset to remove the second factor of a person.
+      - factor_resets:/resets
     tmpfs: [/tmp]
     mem_limit: 160m
+
+  # Removes the second factor of a person who lost the phone, with the commands of the login server.
+  # The service of the people asks for it, and sees none of the keys that are here. Nobody reaches this
+  # container, because it has no network.
+  factor-reset:
+    <<: *hardened
+    image: authelia/authelia:4.39.28@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54
+    profiles: [internet]
+    user: "${AUTH_UID:-1000}:${AUTH_GID:-1000}"
+    network_mode: none
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      AUTH_HOST: ${AUTH_HOST:-}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      GOMEMLIMIT: 96MiB
+    configs:
+      - source: authelia
+        target: /config/configuration.yml
+      - source: factor_reset
+        target: /factor-reset.sh
+    entrypoint: ["sh", "/factor-reset.sh"]
+    healthcheck:
+      test: ["CMD", "test", "-w", "/resets"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    volumes:
+      - ${AUTH_DIR:-./auth}:/auth
+      - factor_resets:/resets
+    tmpfs: [/tmp]
+    mem_limit: 128m
 
   # The only way in from the internet. It opens connections to Cloudflare, so the firewall needs no
   # open port. Two host names are set in the Cloudflare dashboard: the app goes to http://web:8080
@@ -327,6 +363,8 @@ services:
 configs:
   authelia:
     file: ./deploy/authelia.yml
+  factor_reset:
+    file: ./deploy/factor-reset.sh
 
 secrets:
   # A bind of a file of the host, readable by the user 65532 of the image: a folder of mode 700
@@ -372,3 +410,9 @@ networks:
 volumes:
   sports_pg:
   sports_cache:
+  # Questions and answers of one second, in memory.
+  factor_resets:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=${AUTH_UID:-1000},gid=${AUTH_GID:-1000},mode=0700,size=1m"

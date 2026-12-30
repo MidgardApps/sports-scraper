@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
-import type { Api } from "../../api/client.ts";
+import type { Api, Person } from "../../api/client.ts";
 import { t } from "../../i18n/catalog.ts";
 import { endSession } from "../../session.ts";
 import { roleOf, usePerson } from "../person.ts";
@@ -26,6 +26,7 @@ export function AccountPage({ api }: { api: Api }) {
         </p>
         <SignOut api={api} />
       </section>
+      {person.security_url ? <SecondFactor person={person} /> : null}
       <section className={`${PANEL} space-y-3 p-5`}>
         <h2 className="text-base font-semibold text-ink">{t("calendarLinks")}</h2>
         <p className="text-sm text-soft">{t("calendarLinksHelp")}</p>
@@ -52,6 +53,23 @@ export function AccountPage({ api }: { api: Api }) {
         ) : null}
       </section>
     </main>
+  );
+}
+
+/** The login server holds the second factor, so its own page changes it. */
+function SecondFactor({ person }: { person: Person }) {
+  return (
+    <section data-testid="account-factor" className={`${PANEL} space-y-3 p-5`}>
+      <h2 className="text-base font-semibold text-ink">{t("factorTitle")}</h2>
+      <p className="text-sm text-soft">
+        {t(person.is_operator ? "factorNeeded" : "factorOptional")}
+      </p>
+      <a data-testid="factor-open" href={person.security_url} className={QUIET_BUTTON}>
+        <ShieldCheck aria-hidden="true" className="size-4" />
+        {t("factorOpen")}
+      </a>
+      <p className="text-sm text-soft">{t("factorPlace")}</p>
+    </section>
   );
 }
 

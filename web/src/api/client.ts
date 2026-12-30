@@ -196,6 +196,17 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = fetch) {
       }
       return data;
     },
+    /** Remove the second factor of a person. True when the mail about it left. */
+    async resetFactor(username: string): Promise<boolean> {
+      const { data, error, response } = await client.POST(
+        "/api/v1/admin/people/{username}/factor-reset",
+        { params: { path: { username } } },
+      );
+      if (!data) {
+        throw problem(error, response);
+      }
+      return data.is_told;
+    },
     async invitations(): Promise<Invitation[]> {
       const { data, error, response } = await client.GET("/api/v1/admin/invitations");
       if (!data) {

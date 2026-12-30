@@ -15,6 +15,7 @@ from sports_api.present import ApiError
 from sports_api.roles import stored_role
 from sports_api.runtime import current_settings, current_time
 from sports_api.schema_people import (
+    FactorResetOut,
     InvitationIn,
     InvitationOut,
     InvitationsOut,
@@ -133,6 +134,25 @@ def send_password_link(
         accounts.lock(username, someone)
     link = accounts.send_password_link(username, someone)
     return PasswordLinkOut(is_sent=link.sent_at is not None, expires_at=link.expires_at.isoformat())
+
+
+@people_router.post("/people/{username}/factor-reset", response_model=FactorResetOut)
+def reset_factor(
+    username: _Username, request: Request, accounts: _Accounts, someone: Person
+) -> FactorResetOut:
+    """Remove the second factor of a person who lost the phone.
+
+    Args:
+        username: The person.
+        request: Incoming HTTP request.
+        accounts: The accounts.
+        someone: The admin.
+
+    Returns:
+        Whether the person was told by mail.
+    """
+    limit_rate(request, "account-mails", _MAILS_PER_MINUTE)
+    return FactorResetOut(is_told=accounts.reset_factor(username, someone))
 
 
 @people_router.get("/invitations", response_model=InvitationsOut)

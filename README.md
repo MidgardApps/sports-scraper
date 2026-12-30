@@ -108,7 +108,7 @@ The app is reached through a [Cloudflare tunnel](https://developers.cloudflare.c
    sh scripts/login-user.sh add ana ana@example.org admin "Ana Silva"
    ```
 
-5. Open the app, choose "Reset password?" at the login, and set a password with the link from the mail. An operator and an admin also have to add a second factor, and get no access before that. Then invite everybody else in `/admin`. The mails are in `deploy/login-mail/`, and the colours of the page in `web/public/login-theme/theme.css`.
+5. Open the app, choose "Reset password?" at the login, and set a password with the link from the mail. An operator and an admin also have to add a second factor, and get no access before that. The login page shows a QR code, and next to it "QR Code (switch off to see the key)" for an app on the same device or without a camera. Then invite everybody else in `/admin`. The mails are in `deploy/login-mail/`, and the colours of the page in `web/public/login-theme/theme.css`.
 
 To make a token without the app, such as for the first start: `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens add skadi`.
 
@@ -121,11 +121,14 @@ An admin does this in `/admin`. The catalog itself holds no personal data. What 
 - **Invite:** enter a name, a short name for the login, an address, and a role. The person gets a mail, chooses a password behind its link, and signs in. The link works for 14 days and once. The page shows whether the mail server took the mail, whether it failed, and whether the invitation expired or was accepted. "Enviado" does not prove that somebody read the mail.
 - **Change a role or remove a person:** both end the open sessions at once. Removing also deletes the calendar links of the person. Links from before version 2.7.0 of a person who has not signed in since stay in `/admin/acessos`. Nobody can change or remove the own account, and the last admin stays.
 - **Help with a password:** an admin never sets or sees one. "Enviar ligação de acesso" mails a link that works for 1 hour, or for 14 days when the person has never signed in. "Bloquear a palavra-passe" is for an account in the wrong hands: the old password stops, all sessions end, and the person gets the link. After each change the person gets a mail that says so.
-- **A lost phone:** speak to the person first, then run `sh scripts/login-user.sh reset-factor ana` on the machine. The page cannot do this, because one stolen session of an admin could then remove the protection of everybody. A removed person keeps the second factor in the login server, so run it before the same short name is used again.
+- **A lost phone:** speak to the person first, then choose "Repor segundo fator". It removes the app and the passkeys, ends the open sessions, and sends the person a mail. The page asks for a sign-in that is at most 10 minutes old, with password and code, so a stolen session of an admin cannot remove the protection of others. When an admin loses the own phone, another admin helps, or `sh scripts/login-user.sh reset-factor ana` on the machine.
+- **Removing a person** also removes the second factor. When the page says that this failed, run `reset-factor` on the machine before the same short name is used again.
 
-`scripts/login-user.sh` also adds, changes, lists, and removes people without the page. After a change with the script, an open session of the app lasts up to 24 hours. To end it now, run `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`, which signs out everybody.
+`scripts/login-user.sh` also adds, changes, lists, and removes people without the page. Its `remove` leaves the second factor, so run `reset-factor` too. After a change with the script, an open session of the app lasts up to 24 hours. To end it now, run `docker compose -f docker-compose.prod.yml exec api python -m sports_api.tokens sign-out`, which signs out everybody.
 
 The service `people` makes the changes. It is the only one that writes `auth/users.json`, it sees no other file of `auth/`, and only the API reaches it. It sends the mails with the same mail server as the login. When the API has no `PEOPLE_URL`, because another OpenID Connect provider signs people in, the page says that people are managed there.
+
+The page of the login server that manages the second factor needs a login session, and only its own address has one. So `/conta` in the app links to `https://<login address>/seguranca`, a page of this app. There each person sets up an app for codes with a QR code or a typed key, moves to a new phone, and adds or removes passkeys. Before a change, Authelia sends a code by mail. It accepts one code of the app per 30 seconds, and three mailed codes in 10 minutes. The service `factor-reset` removes a factor for an admin. It has no network, and it runs only the commands of the login server.
 
 What is stored about people:
 
@@ -141,6 +144,8 @@ What is stored about people:
 2. Fetch the files of the release, and put its `release.env` next to `.env`.
 3. Run `docker compose -f docker-compose.prod.yml pull` and `docker compose -f docker-compose.prod.yml up -d --wait`.
 4. Run `docker compose -f docker-compose.prod.yml restart authelia` when `deploy/authelia.yml` or `deploy/login-mail/` changed. The login server reads them only at its start.
+
+**To 2.9.0:** fetch `deploy/` too, because `deploy/factor-reset.sh` is new, and restart Authelia, because `deploy/authelia.yml` changed. From now on Authelia also asks for the second factor before somebody changes it, when there is one. An admin with an open session signs in once more before the first "Repor segundo fator".
 
 **To 2.8.0:** restart Authelia, because `deploy/authelia.yml` changed. Every mail now needs a mail server with TLS 1.3. To test yours: `openssl s_client -connect HOST:465 -tls1_3 </dev/null`. For port 587, add `-starttls smtp`.
 
@@ -159,7 +164,8 @@ The stack also fits a small virtual machine, such as one in the DMZ of a Proxmox
   |---|---|---|
   | volume `sports_pg` | user 70 | the database |
   | volume `sports_cache` | user 10001 | downloaded pages and the heartbeat of the worker |
-  | folder `auth/` | `AUTH_UID` | sessions and second factors of the login. The service `people` writes only `users.json` |
+  | folder `auth/` | `AUTH_UID` | sessions and second factors of the login. The service `people` writes only `users.json`, and `factor-reset` only the database of the login |
+  | volume `factor_resets` | `AUTH_UID` | memory only: the short name of a person whose second factor goes |
   | folder `backups/` | your user | the output of `scripts/backup.sh` |
   | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
 

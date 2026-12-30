@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish web-lint web-build web-handoff web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env release-verify backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder sweep
+# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish web-lint web-build web-handoff web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env release-verify backup proxy-trust secret-leak mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder sweep
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -24,7 +24,7 @@ export CC_MAX
 # The gate has its own Compose project, ports, and volumes. It never touches a running stack.
 export COMPOSE_PROJECT_NAME=sports-gate
 export COMPOSE_DISABLE_ENV_FILE=1
-export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173 IDP_PORT=19100 PROXY_SUBNET=10.213.77.16/28 WEB_ADDRESS=10.213.77.26
+export POSTGRES_PORT=15432 API_PORT=18000 WEB_PORT=15173 LOGIN_PORT=15175 IDP_PORT=19100 PROXY_SUBNET=10.213.77.16/28 WEB_ADDRESS=10.213.77.26
 API_URL="http://127.0.0.1:$API_PORT"
 WEB_URL="http://127.0.0.1:$WEB_PORT"
 # The test database of api/docker-compose.test.yml.
@@ -278,7 +278,7 @@ sh scripts/check-forwarded.sh "$(docker compose ps -q api)" "$(docker compose ps
 echo "==> browser (node-e2e): Playwright and axe, from the pinned scripts and the pinned image"
 PLAYWRIGHT_IMAGE="$(workflow_value .github/workflows/web-ci.yml browser playwright_image)"
 AXE_PAGES="$(workflow_value .github/workflows/web-ci.yml browser axe_pages)"
-export PLAYWRIGHT_IMAGE AXE_PAGES WORKSPACE="$ROOT" GATES="$NODEDEVOPS/scripts" BASE_URL="$WEB_URL" PASS_ENV="WEB_URL"
+export PLAYWRIGHT_IMAGE AXE_PAGES WORKSPACE="$ROOT" GATES="$NODEDEVOPS/scripts" BASE_URL="$WEB_URL" PASS_ENV="WEB_URL LOGIN_PORT"
 export WEB_URL
 (
 	cd web
@@ -288,6 +288,11 @@ export WEB_URL
 	PASS_ENV="AXE_PAGES" bash "$GATES/in-browser-image.sh" node "$GATES/browser/axe.mjs"
 )
 ran browser
+
+echo "==> secrets that the server kept (secret-leak)"
+sh scripts/leak-check.sh
+python3 .cache/commondevops/scripts/check_secret_leak.py --markers leak-data/markers.env --sources leak-data/sources
+ran secret-leak
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped image-guard "runs only on a Dependabot pull request"

@@ -89,6 +89,7 @@ def test_an_operator_reaches_everything_but_the_models_and_the_access(
         "PUT /api/v1/admin/people/*/role",
         "DELETE /api/v1/admin/people/*",
         "POST /api/v1/admin/people/*/password-link",
+        "POST /api/v1/admin/people/*/factor-reset",
         "GET /api/v1/admin/invitations",
         "POST /api/v1/admin/invitations",
         "POST /api/v1/admin/invitations/*/send",

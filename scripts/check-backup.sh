@@ -32,7 +32,7 @@ check_stores() {
 	for file in docker-compose.yml docker-compose.prod.yml; do
 		volumes="$(POSTGRES_USER=x POSTGRES_PASSWORD=x POSTGRES_DB=x PUBLIC_URL=x SPORTS_VERSION=x \
 			SPORTS_API_DIGEST=sha256:0 SPORTS_WEB_DIGEST=sha256:0 \
-			docker compose -f "$file" config --volumes | sort)"
+			docker compose --profile "*" -f "$file" config --volumes | sort)"
 		[ "$volumes" = "$expected" ] || fail "$file has volumes ($volumes) that are not the backed up and left out volumes ($expected)"
 	done
 

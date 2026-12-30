@@ -3,6 +3,7 @@
 import json
 import re
 import smtplib
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -23,6 +24,7 @@ from accesskit import ORIGIN, cookies_of
 from sports_api.app import create_app
 from sports_api.config import Settings
 from sports_api.models import AccountLink, KnownPerson
+from sports_api.people_factor import FactorResets, NoAnswer
 from sports_api.people_mail import MailServer
 from sports_api.people_service import PeopleSettings, make_app, service_key
 from sports_api.schema_people import InvitationOut, InvitationsOut, PeopleListOut, PersonOut
@@ -62,6 +64,9 @@ class Club:
     mails: list[EmailMessage] = field(default_factory=list)
     mail_works: bool = True
     service_works: bool = True
+    # What the helper of the login server says, and for whom it was asked.
+    helper_says: str = "done"
+    resets: list[str] = field(default_factory=list)
 
     def users(self) -> dict[str, dict[str, object]]:
         """Read the file as the login server does."""
@@ -136,6 +141,29 @@ def know(session: Session, username: str, subject: str) -> None:
 
 
 @contextmanager
+def helper(folder: Path, word: str) -> Iterator[list[str]]:
+    """Answer the questions in a folder as deploy/factor-reset.sh does, and note the names."""
+    asked: list[str] = []
+    is_over = threading.Event()
+
+    def answer() -> None:
+        """Look for questions until the test ends."""
+        while not is_over.wait(0.01):
+            for question in folder.glob("*.ask"):
+                asked.append(question.stem)
+                question.unlink()
+                question.with_suffix(".done").write_text(word, encoding="utf-8")
+
+    thread = threading.Thread(target=answer)
+    thread.start()
+    try:
+        yield asked
+    finally:
+        is_over.set()
+        thread.join()
+
+
+@contextmanager
 def service(file: Path) -> Iterator[TestClient]:
     """Run the service that changes the file."""
     settings = PeopleSettings(
@@ -145,6 +173,7 @@ def service(file: Path) -> Iterator[TestClient]:
         oidc_client_secret=SECRET,
         mail_from="Corridas <corridas@example.org>",
         mail_file=file.with_name("mail.txt"),
+        resets_dir=file.parent,
     )
     with TestClient(make_app(settings), base_url="http://people:8001") as client:
         client.headers["Authorization"] = f"Bearer {service_key(SECRET)}"
@@ -172,7 +201,14 @@ def club_of(
             raise smtplib.SMTPRecipientsRefused({})
         club.mails.append(message)
 
+    def reset(_resets: FactorResets, username: str) -> None:
+        """Answer as the helper does."""
+        club.resets.append(username)
+        if club.helper_says != "done":
+            raise NoAnswer
+
     patch.setattr(MailServer, "send", send)
+    patch.setattr(FactorResets, "reset", reset)
     with service(file) as people:
 
         def answer(request: httpx.Request) -> httpx.Response:

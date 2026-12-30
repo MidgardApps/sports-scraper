@@ -136,6 +136,7 @@ class DevProvider:
             "sub": asked["as"],
             "nonce": asked["nonce"],
             "iat": now,
+            "auth_time": now,
             "exp": now + 60,
         }
         access = secrets.token_urlsafe(16)

@@ -50,6 +50,8 @@ services:
   cloudflared:
     image: ghcr.io/midgardapps/sports-scraper-api:gate
     command: !override ["python", "-c", "import time; time.sleep(3600)"]
+    # Where check-factor.py keeps a browser between two steps.
+    tmpfs: [/tmp]
     healthcheck: !override
       test: ["CMD", "python", "-c", "pass"]
       interval: 5s
@@ -83,7 +85,7 @@ fi
 [ "$(sh scripts/login-user.sh list | sed -n 's/^admin\t//p')" = "$(printf 'sports-admins\tadmin@example.org')" ]
 # The test knows the passwords, which the scripts never show.
 password="$(openssl rand -hex 16)"
-digest="$(docker run --rm --network none "$(stack config --images | grep authelia/)" \
+digest="$(docker run --rm --network none "$(stack config --images | grep authelia/ | sort -u)" \
 	authelia crypto hash generate argon2 --variant argon2id --memory 19456 --iterations 2 --parallelism 1 \
 	--password "$password" | sed -n 's/^Digest: //p')"
 users="$(jq --arg digest "$digest" '.users[].password = $digest | .users.stranger.groups = []' "$AUTH_DIR/users.json")"
@@ -172,8 +174,33 @@ if stack logs people api | grep -i 'eva@\|argon2\|convite#\|palavra-passe#'; the
 	exit 1
 fi
 
-echo "==> a person who lost the phone"
-stack exec -T authelia authelia storage user totp generate admin --config /config/configuration.yml >/dev/null
+echo "==> a person manages the second factor, and an admin removes the one of somebody else"
+# The code of the last mail of the login server.
+mail_code() {
+	tr -d '\r' <"$mail" | grep -xE '[A-Z0-9]{8}' | tail -1
+}
+for name in admin reader; do
+	visit scripts/check-factor.py start "$name"
+	visit scripts/check-factor.py set-up "$name" "$(mail_code)"
+done
+visit scripts/check-factor.py reset admin reader
+visit scripts/check-factor.py gone reader
+stack exec -T people python -c "print(open('/tmp/mail.txt', encoding='utf-8').read())" |
+	grep -qF 'https://auth.example.org/seguranca'
+if [ "$(stack exec -T people python -c "import os; print(os.listdir('/resets'))")" != '[]' ]; then
+	echo "a question or an answer about a second factor stays" >&2
+	exit 1
+fi
+# The helper reaches no network, and says no name.
+[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$(stack ps -q factor-reset)")" = none ]
+stack logs --no-log-prefix factor-reset | sort -u | tee "$work/resets"
+if grep -qv '^second factor reset: done$' "$work/resets"; then
+	echo "the helper said something else" >&2
+	exit 1
+fi
+
+echo "==> a person who lost the phone, without the page"
+# The admin still has the one of check-factor.py.
 COMPOSE="docker compose -f docker-compose.prod.yml -f .cache/prod-local-images.yml" \
 	sh scripts/login-user.sh reset-factor admin
 if stack exec -T authelia authelia storage user totp delete admin --config /config/configuration.yml 2>/dev/null; then

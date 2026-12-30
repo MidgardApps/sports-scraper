@@ -22,6 +22,13 @@ test("the login comes back to the page with its filters", () => {
   );
 });
 
+test("a fresh login asks for the password again", () => {
+  assert.equal(
+    loginHref("https://races.example", "/admin", true),
+    "https://races.example/api/v1/auth/login?target=%2Fadmin&is_fresh=true",
+  );
+});
+
 test("the note of a failed login is not part of the page", () => {
   assert.equal(returnPath("/", "?login=failed"), "/");
   assert.equal(returnPath("/prazos", "?login=failed&q=serra"), "/prazos?q=serra");

@@ -10,6 +10,7 @@ import hmac
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from urllib.parse import urlencode, urlsplit
 
 import httpx
@@ -66,6 +67,12 @@ class _Claims(BaseModel):
 
     sub: str = Field(min_length=1, max_length=255)
     nonce: str
+    # When the person gave the password. A login that goes on by itself keeps the old time.
+    auth_time: int | None = None
+
+    def signed_in_at(self) -> datetime | None:
+        """Return the time of the password, when the provider says it."""
+        return datetime.fromtimestamp(self.auth_time, UTC) if self.auth_time else None
 
 
 class _UserInfo(BaseModel):
@@ -106,11 +113,12 @@ class Login:
         """The address that the provider sends the browser back to."""
         return f"{self.settings.public_origin()}/api/v1/auth/callback"
 
-    def start(self, target: str) -> tuple[str, Attempt]:
+    def start(self, target: str, *, is_fresh: bool = False) -> tuple[str, Attempt]:
         """Prepare a login.
 
         Args:
             target: Path of the app to open afterwards.
+            is_fresh: Whether the provider has to ask for the password again.
 
         Returns:
             The address of the provider, and what the browser has to bring back.
@@ -132,6 +140,8 @@ class Login:
             "code_challenge": base64.urlsafe_b64encode(digest).rstrip(b"=").decode(),
             "code_challenge_method": "S256",
         }
+        if is_fresh:
+            query["prompt"] = "login"
         return f"{self._provider().authorization_endpoint}?{urlencode(query)}", attempt
 
     def finish(self, attempt: Attempt, state: str, code: str) -> Identity:
@@ -175,9 +185,9 @@ class Login:
         info = _read(_UserInfo, self._send("GET", provider.userinfo_endpoint, headers=bearer))
         if info.sub != claims.sub:
             raise LoginFailed("subject")
-        return self._person(info)
+        return self._person(info, claims.signed_in_at())
 
-    def _person(self, info: _UserInfo) -> Identity:
+    def _person(self, info: _UserInfo, signed_in_at: datetime | None) -> Identity:
         """Turn the groups into a role. Of several, the strongest counts."""
         roles: tuple[tuple[str, Role], ...] = (
             (self.settings.oidc_admin_group, "admin"),
@@ -188,7 +198,13 @@ class Login:
         if role is None:
             raise NoAccess
         name = info.name or info.preferred_username or info.sub
-        return Identity(name[:_MAX_NAME], role, info.sub, info.preferred_username[:_MAX_USERNAME])
+        return Identity(
+            name[:_MAX_NAME],
+            role,
+            info.sub,
+            info.preferred_username[:_MAX_USERNAME],
+            signed_in_at,
+        )
 
     def _provider(self) -> _Provider:
         """Read the discovery document. Its issuer has to be the configured one."""
