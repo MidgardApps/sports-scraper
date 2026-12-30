@@ -5,7 +5,7 @@
 #   sh scripts/login-user.sh reset-factor NAME
 #   sh scripts/login-user.sh remove NAME
 #   sh scripts/login-user.sh list
-# The page /ops/pessoas invites people by mail. This script makes the first admin.
+# The page /admin invites people by mail. This script makes the first admin.
 # A new person has a random password that nobody knows, and chooses one with "Reset password?" on the
 # login page. An operator and an admin also need a second factor, which the page asks for.
 # reset-factor is for a person who lost the phone. Speak to the person first, because whoever knows the
@@ -107,7 +107,7 @@ remove)
 	printf '%s\n' "$people" | jq -e --arg name "${2:?name}" \
 		'if .users | has($name) then del(.users[$name]) else error("no such person") end' | store
 	echo "removed $2. Within 24 hours an open session ends by itself."
-	echo "Delete the calendar links and tokens of this person in /ops/acessos."
+	echo "Delete the calendar links and tokens of this person in /admin/acessos."
 	;;
 list) printf '%s\n' "$people" | jq -r '.users | to_entries[] | [.key, .value.groups[0], .value.email] | @tsv' ;;
 *)

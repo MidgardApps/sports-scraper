@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "sports-scraper",
-    "version": "2.7.0"
+    "version": "2.8.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -6203,7 +6203,7 @@
     "/api/v1/results/layout": {
       "post": {
         "summary": "Results Layout",
-        "description": "Say which column of a list of results holds the name, the time, and the rank.\n\nSend titles and masked values only. A value with other letters than A and a, or other digits\nthan 9, is refused.\n\nArgs:\n    body: The masked columns.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    The column of each thing.",
+        "description": "Say which column of a list of results holds the name, the time, and the rank.\n\nDeprecated since 2.8.0, and gone in version 2 of the API. Skadi asks its own model.\n\nSend titles and masked values only. A value with other letters than A and a, or other digits\nthan 9, is refused.\n\nArgs:\n    body: The masked columns.\n    session: Database session.\n    request: Incoming HTTP request.\n\nReturns:\n    The column of each thing.",
         "operationId": "results_layout_api_v1_results_layout_post",
         "requestBody": {
           "content": {
@@ -6297,6 +6297,7 @@
             }
           }
         },
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []

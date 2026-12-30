@@ -255,7 +255,7 @@ services:
     # scripts/check-login.py does. A rule at Cloudflare stops a flood (README).
     mem_limit: 384m
 
-  # Changes the list of people of the login server for the page /ops/pessoas, and sends the mails about
+  # Changes the list of people of the login server for the page /admin, and sends the mails about
   # it. The internet reaches the API, so the hashes and the password of the mail server are here.
   people:
     <<: *hardened

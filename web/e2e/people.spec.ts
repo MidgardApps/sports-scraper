@@ -37,7 +37,7 @@ test("an invited person chooses a password, changes role, and leaves", async ({
 }, info) => {
   const name = `eva-${info.project.name}-${Date.now()}`;
   const address = `${name}@example.org`;
-  await page.goto("/ops/pessoas");
+  await page.goto("/admin");
   await page.getByTestId("invite-name").fill("Eva de Teste");
   await page.getByTestId("invite-email").fill(address);
   await page.getByTestId("invite-username").fill(name);
@@ -46,7 +46,7 @@ test("an invited person chooses a password, changes role, and leaves", async ({
   await expect(page.getByTestId("invite-note")).toHaveText("Convite enviado.");
   await expect(page.getByTestId(`invitation-state-${name}`)).toContainText("Enviado, válido até");
   await expectAccessible(page, "the people of the console");
-  await expectFitsEverywhere(page, "/ops/pessoas");
+  await expectFitsEverywhere(page, "/admin");
 
   const link = await linkFor(page, address);
   expect(link).toContain("/convite#");
@@ -83,7 +83,7 @@ test("an invited person chooses a password, changes role, and leaves", async ({
 
 test("a mail that no server takes is shown, and the invitation can go", async ({ page }, info) => {
   const name = `refused-${info.project.name}-${Date.now()}`;
-  await page.goto("/ops/pessoas");
+  await page.goto("/admin");
   await page.getByTestId("invite-name").fill("Sem Correio");
   await page.getByTestId("invite-email").fill(`${name}@example.org`);
   await page.getByTestId("invite-username").fill(name);

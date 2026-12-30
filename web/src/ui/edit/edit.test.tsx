@@ -40,6 +40,8 @@ async function type(
   await settle(() => fillControl(view.host, `[data-testid="${testId}"]`, value, eventName));
 }
 
+const pick = (view: View, testId: string, value: string) => type(view, testId, value, "change");
+
 /** An API that keeps what it was sent. */
 function recorder(more: Partial<Api> = {}) {
   const sent: EventEdit[] = [];
@@ -100,6 +102,19 @@ test("another failure can be tried again", async () => {
   view.unmount();
 });
 
+test("a date is saved only when it is whole", async () => {
+  const { sent, api } = recorder();
+  const view = await render(PATH, api);
+  await pick(view, "edit-end_date-year", "");
+  await pick(view, "edit-end_date-year", "2027");
+  await pick(view, "edit-end_date-month", "06");
+  assert.equal(find(view, "edit-end_date-month")?.value, "06");
+  await pick(view, "edit-end_date-day", "15");
+  await submit(view);
+  assert.deepEqual(sent[0]?.facts, { end_date: "2027-06-15" });
+  view.unmount();
+});
+
 test("only the changed facts are saved, and the page says so", async () => {
   const { sent, api } = recorder();
   const view = await render(PATH, api);
@@ -108,7 +123,7 @@ test("only the changed facts are saved, and the page says so", async () => {
   assert.equal(find(view, "edit-save")?.disabled, true);
   await type(view, "edit-name", "Outra");
   await type(view, "edit-edition_number", "7");
-  await type(view, "edit-end_date", "");
+  await type(view, "edit-end_date-year", "", "change");
   await type(view, "edit-event_type", "road", "change");
   await type(view, "edit-has_pacers", "yes", "change");
   await type(view, "edit-bib_pickup_info", "Na véspera.");
@@ -148,14 +163,22 @@ test("a distance is corrected with its phases", async () => {
   const { sent, api } = recorder();
   const view = await render(PATH, api);
   await type(view, "distance-d-distance_km", "19.5");
-  await type(view, "distance-d-start", "2027-06-14T09:00");
+  // Half a date is kept on the page and not sent.
+  await pick(view, "distance-d-start-year", "2027");
+  await pick(view, "distance-d-start-month", "06");
+  assert.equal(find(view, "distance-d-start-time")?.disabled, true);
+  await pick(view, "distance-d-start-day", "14");
+  await type(view, "distance-d-start-time", "09:00");
   await click(view, "distance-d-phase-0-remove");
   // The phase that moved up shows its own price, not the one of the removed phase.
   assert.equal(find(view, "distance-d-phase-0-price_cents")?.value, "15");
   await type(view, "distance-d-phase-0-price_cents", "17,5");
   await type(view, "distance-d-phase-0-insurance_cents", "2");
-  await type(view, "distance-d-phase-0-closes_at", "2027-06-02T23:59:59");
-  await type(view, "distance-d-phase-0-closes_at", "");
+  await pick(view, "distance-d-phase-0-closes_at-day", "");
+  await pick(view, "distance-d-phase-0-closes_at-day", "02");
+  await type(view, "distance-d-phase-0-closes_at-time", "23:59:59");
+  await type(view, "distance-d-phase-0-closes_at-time", "");
+  await pick(view, "distance-d-phase-0-closes_at-year", "");
   await submit(view);
   const row = firstRow(sent);
   assert.deepEqual(row.facts, { distance_km: 19.5, start_datetime: "2027-06-14T08:00:00.000Z" });

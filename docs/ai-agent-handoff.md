@@ -20,7 +20,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Review fixes and change feed (`RACE-042`, `RACE-044`) | Done (PR #251). |
 | Release (`RACE-045`) | Done: `v1.6.0`, images published from the tag push, `release.env` attached |
 | Hosted proxy check, Dependabot registry, Stryker, shared Python mutation (`RACE-046`, `RACE-047`, `RACE-049`, `PYDEVOPS-002`) | Done |
-| Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/ops/modelos` or `.env` |
+| Model profiles (`RACE-048`) | Done: a model, key, and budget per use, in `/admin/modelos` or `.env` |
 | Cards with photos (`RACE-050`) | Done |
 | Operator page and filters (`RACE-051`) | Done |
 | Release v1.7.0 (`RACE-052`) | Done: review fixes, national calendars, library updates, `v1.7.0` |
@@ -28,7 +28,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Model variable names (`RACE-056`) | Done: `LLM_DEFAULT_*` and `LLM_REGULAMENTO_*`, `v1.8.0`. |
 | Wave 9: review fixes, circuits in the edit page, weekly rescan (`RACE-057`–`RACE-060`) | Done: `v1.9.0` |
 | Wave 10, fixes: results links, sources that disagree, limits (`RACE-061`) | Done: `v1.10.0` |
-| Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Off until `LLM_RESULTS_DAILY_BUDGET` is above 0 (`RACE-062-T2`) |
+| Columns of a list of results (`RACE-062`) | Done: `v2.1.0`. Deprecated since 2.8.0, because Skadi gets its own model. Stays for the whole of API v1 |
 | AGPL-3.0-only and the source link (`RACE-063`), known codes only, HTTPS answers (`RACE-064`) | Done: `v2.2.0` |
 | Move to the organisation `MidgardApps` (`RACE-065`) | Done: `v2.2.1`. The images are private packages of the organisation, and the test VM runs them |
 | Limits per IPv6 network, refusal log, container firewall (`RACE-066`) | Done: `v2.3.0` |
@@ -36,6 +36,7 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 | Login page behind the web container, with the look of the app (`RACE-068`) | Done: `v2.5.0` |
 | Every sign-in leads back to the app (`RACE-069`), types above the list and dates from yesterday (`RACE-070`) | Done: `v2.6.0` |
 | Roles reader, operator, and admin (`RACE-071`), people and invitations (`RACE-072`) | Done: `v2.7.0` |
+| Administration apart from the races, date fields, TLS 1.3 for mail, release check (`RACE-073`) | Done: `v2.8.0` |
 | Next Python and Node lines (`RACE-053`) | Open. Python 3.13 stays until the `PY-RUN-003` review in 2027-04 |
 
 ## Commands / CI
@@ -46,7 +47,7 @@ sh scripts/check-ci-local.sh
 
 Only the last line, `check-ci-local passed`, means success. The gate uses its own Compose project (`sports-gate`), ports, and volumes.
 
-It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.1.0 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, Prettier `format:check`, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; the backup and restore scripts (ShellCheck and shfmt in pinned images, the same stores as the Compose volumes, and a round trip of the seeded stack that compares the rows of every table); and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones are image-guard, the two publish jobs, dependency-review, CodeQL, Scorecard, and the weekly mutation jobs.
+It runs, in this order: the test Postgres; `git fetch origin main`; the pin, threshold-drift, and workflow-caller checks; Gitleaks over the history; the scaffold checks from the pinned commondevops; the suppression diff; `scripts/run-ops-local.sh` for `ops.yml` (docs, policy, migration round trip, pins, scaffold-verify, threshold-drift, suppressions) and for `release.yml` (version preflight); the OpenAPI comparison with the base through the pinned script; the API gates as pydevops 4.1.0 runs them (`ruff`, `mypy`, `pylint` with `PYTHONPATH=src:tests`, `interrogate`, `pydoclint`, `bandit`, `radon`, vulture, deptry, the `ci` Hypothesis profile, `pip-audit`, `alembic check`, `pytest` with 95% branch coverage); the web gates in `node:24-bookworm-slim` (`npm audit`, ESLint, Prettier `format:check`, knip, `tsc`, the unit tests with 95% line and branch coverage, schema drift, strict tsconfig); hadolint, base age, size, dive, Trivy, and dockle (no exemption) for both images; the Compose file for a virtual machine; the root Compose stack with the header checks of `images.yml`; the backup and restore scripts (ShellCheck and shfmt in pinned images, the same stores as the Compose volumes, and a round trip of the seeded stack that compares the rows of every table); and the Playwright projects plus the axe check of `node-e2e`, from the pinned nodedevops scripts and image. It ends by checking that every job of `.github/workflows` was run or printed as `skipped: <job> (reason)`. The skipped ones need the registry, the GitHub API, a tag, or a schedule.
 
 Pinned reusable workflows:
 
@@ -60,6 +61,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 
 ## Known pitfalls
 
+- FastAPI, PostgreSQL, and Node updates of Dependabot come in one pull request. Major lines of PostgreSQL and Node wait for `RACE-053` and a dump of the database, so take the rest on a branch of your own.
 - Authelia believes every `X-Forwarded-For`. In the `tunnel` network the name `authelia` is the web container (port 9091 of `web/nginx.conf`), and Authelia itself is `login-server` in the `login` network. Never give `authelia` and `cloudflared` a common network. The look is added with `sub_filter`, so after an update of Authelia run `scripts/check-proxy-trust.sh` and look at the page.
 - Authelia refuses a default address outside its own host, so `web/nginx.conf` adds the way to the app (`/app`) to its answer `{"status":"OK"}` when the page has no `flow` in its address. After an update of Authelia, sign in on the login page itself, and look at "Manage devices" at 1300 pixels with a registered device: its columns follow the window and not our narrow page.
 - Authelia writes `auth/users.json` again as YAML when a person changes the password. `scripts/login-user.sh` reads both formats through `docker compose config`. Do not read the file with `jq` alone.
@@ -154,7 +156,7 @@ Required checks to expect on a pull request: `ci / python-quality`, `web-ci / no
 - `oidc.py` is the only code that knows the identity provider. With `OIDC_INTERNAL_URL`, its calls stay on the machine and name the public address in `X-Forwarded-Host`, so the issuer stays right.
 - The browser tests sign in at `api/dev/idp.py` (service `idp` of `docker-compose.yml`, no password, this machine only). `web/e2e/login.setup.ts` makes one session per role, because the API allows 20 logins a minute per address.
 - `deploy/authelia.yml` is a template: `X_AUTHELIA_CONFIG_FILTERS=template` fills in `.env` and `auth/secrets/`. Authelia stops without a reason in its log when it cannot write its own health file, so `disable_healthcheck` stays.
-- Roles are read at the login. `/ops/pessoas` ends the sessions of a person whose role changes or who is removed. After `scripts/login-user.sh`, the old role lasts up to 24 hours, and `python -m sports_api.tokens sign-out` ends every session.
+- Roles are read at the login. `/admin` ends the sessions of a person whose role changes or who is removed. After `scripts/login-user.sh`, the old role lasts up to 24 hours, and `python -m sports_api.tokens sign-out` ends every session.
 - `known_people` maps the short name of the login server to the subject that sessions and calendar links hold. It fills at each sign-in since 2.7.0, so a person who has not come back since has links that a removal cannot find.
 - The service `people` (`people_service.py`, API image) alone writes `auth/users.json`. Authelia writes the same file after a change of a password, so both write in place and never rename: a bind of one file follows the inode. Its key comes from `OIDC_CLIENT_SECRET` by HMAC. Do not give it another file of `auth/`, a port, or a network with the worker.
 - `deploy/authelia.yml` and `people_file.py` both hold the rule for a password (12 characters, `zxcvbn` 3) and the numbers of argon2id. Change them together.
@@ -204,6 +206,7 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 
 ## Recent history
 
+- `feature-admin-menu` (`RACE-073`): `/admin` for people, tokens, and models, date and time fields, TLS 1.3 for mail, `release-verify`, `registry-sweep.yml`, and `v2.8.0`.
 - `feature-weekly-restart` (`RACE-067`): `deploy/weekly-restart.timer`, more connections in `web/nginx.conf`, and `v2.4.0`.
 - `feature-harden-public-endpoints` (`RACE-066`): one count per /64 network, refusal lines in the log, `scripts/watch-refusals.sh`, `deploy/container-firewall.sh`, and `v2.3.0`.
 - `feature-move-to-midgardapps` (`RACE-065`): links, image names, access to the CI images, and `v2.2.1`.
@@ -234,4 +237,4 @@ The web app uses no `sessionStorage`, IndexedDB, or service worker. A new key ne
 - Ops repins (`commondevops v6.20.1`, `containerdevops 6.17.1`, `nodedevops 1.4.0`), PR image build+scan re-enabled, backlog reconciled, and `v1.0.0` / `v1.0.1` released.
 - Live Docker scrape fix: disambiguated duplicate `normalized_name` distances per event, extracted `pipeline_windows.py`, and isolated per-event/detail/job DB writes with SQLAlchemy savepoints.
 
-*Last updated: 2026-12-29 (roles, people, and invitations, v2.7.0).*
+*Last updated: 2026-12-30 (administration, v2.8.0).*

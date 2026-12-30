@@ -1,3 +1,5 @@
+import { CalendarDays, Euro, ListPlus, MapPin, Route } from "lucide-react";
+
 import type { Api, FacetsOut } from "../../api/client.ts";
 import { periodBounds, periodOf, withYearOf, yearsAround } from "../../dateParts.ts";
 import { facetText, isEmptyOption } from "../../facets.ts";
@@ -38,7 +40,7 @@ export function FilterPanel({ api, ...props }: GroupProps & { api: Api }) {
   const { filters, onChange } = props;
   return (
     <div data-testid="chips">
-      <FilterGroup testId="group-place" title={t("groupPlace")} open>
+      <FilterGroup testId="group-place" title={t("groupPlace")} icon={MapPin} open>
         <NearMe api={api} filters={filters} onChange={onChange} />
         <RegionFields {...props} />
       </FilterGroup>
@@ -77,7 +79,7 @@ function Toggle({
 function WhenGroup({ filters, onChange }: GroupProps) {
   const hidden = hidesPast(filters);
   return (
-    <FilterGroup testId="group-when" title={t("groupWhen")} open>
+    <FilterGroup testId="group-when" title={t("groupWhen")} icon={CalendarDays} open>
       <div className={WRAP_ROW}>
         {QUICK_DATES.map((code) => (
           <Toggle
@@ -145,7 +147,7 @@ function RegionFields({ filters, facets, onChange }: GroupProps) {
 
 function DistanceGroup({ filters, facets, onChange }: GroupProps) {
   return (
-    <FilterGroup testId="group-distance" title={t("groupDistance")} open>
+    <FilterGroup testId="group-distance" title={t("groupDistance")} icon={Route} open>
       <div className={WRAP_ROW}>
         {bucketsFor(filters.eventTypes).map((bucket) => {
           const active = filters.distanceBucket === bucket;
@@ -202,7 +204,7 @@ function DistanceGroup({ filters, facets, onChange }: GroupProps) {
 function PriceGroup({ filters, onChange }: GroupProps) {
   const used = filters.priceMaxEur !== "" || filters.enrollmentStatus !== "";
   return (
-    <FilterGroup testId="group-price" title={t("groupPrice")} open={used}>
+    <FilterGroup testId="group-price" title={t("groupPrice")} icon={Euro} open={used}>
       <PriceFilter value={filters.priceMaxEur} onChange={onChange} />
       <SelectFilter
         testId="enrollment"
@@ -223,7 +225,7 @@ function MoreGroup({ filters, facets, onChange }: GroupProps) {
   // The circuit of a shared address can have no race with the other filters.
   const names = new Set([...counted.map((item) => item.key), ...(circuit ? [circuit] : [])]);
   return (
-    <FilterGroup testId="group-more" title={t("groupMore")} open={used}>
+    <FilterGroup testId="group-more" title={t("groupMore")} icon={ListPlus} open={used}>
       <SelectFilter
         testId="circuit"
         label={t("circuit")}

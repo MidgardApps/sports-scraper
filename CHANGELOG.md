@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-30
+
+### Added
+
+- The menu "Administração" (`/admin`) for an admin, with "Pessoas", "Acessos", and "Modelos". "Estado" keeps "Resumo", "Por rever", and "Recolha". The old addresses lead to the new ones.
+- Icons for the tabs of both pages and for every group of filters.
+- A release checks itself: every image has to be in the registry, with the digest of the notes and a valid signature.
+- A monthly list of images that a cancelled run left in the registry. It deletes nothing.
+
+### Changed
+
+- The start and the deadline of a distance are chosen as year, month, day, and time, as every other date.
+- Mails leave only over TLS 1.3, from the app and from the login server. Restart Authelia after the upgrade (README, "Upgrade").
+- FastAPI 0.168.4 and Vite 8.4.5.
+
+### Deprecated
+
+- `POST /api/v1/results/layout`. Skadi gets its own model for the columns of a list. The route stays for the whole of version 1 of the API.
+
 ## [2.7.0] - 2026-12-29
 
 ### Added

@@ -78,12 +78,18 @@ class MailServer:
         parts = urlsplit(self.address)
         host = parts.hostname or ""
         if parts.scheme == "submissions":
-            context = ssl.create_default_context()
-            return smtplib.SMTP_SSL(host, parts.port or 465, timeout=_SECONDS, context=context)
+            return smtplib.SMTP_SSL(host, parts.port or 465, timeout=_SECONDS, context=_tls())
         link = smtplib.SMTP(host, parts.port or 587, timeout=_SECONDS)
         if parts.scheme != "smtp+plain":
-            link.starttls(context=ssl.create_default_context())
+            link.starttls(context=_tls())
         return link
+
+
+def _tls() -> ssl.SSLContext:
+    """Check the certificate, and refuse a mail server without TLS 1.3."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    return context
 
 
 @dataclass(frozen=True)

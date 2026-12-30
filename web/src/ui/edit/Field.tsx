@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { t } from "../../i18n/catalog.ts";
+import { DateField } from "../DateField.tsx";
 import { FIELD, FIELD_LABEL } from "../styles.ts";
 
 type Value = string | number | boolean | readonly string[] | null | undefined;
@@ -28,7 +29,6 @@ export interface FieldSpec {
 const INPUT: Partial<Record<FieldSpec["kind"], string>> = {
   text: "text",
   url: "url",
-  date: "date",
   time: "time",
   number: "number",
   decimal: "number",
@@ -40,7 +40,7 @@ function isWide(kind: FieldSpec["kind"]): boolean {
   return kind === "area" || kind === "lines";
 }
 
-/** Read a typed value. An empty number, date, or time is no value. */
+/** Read a typed value. An empty number or time is no value. */
 function read(kind: FieldSpec["kind"], text: string): Value {
   if (kind === "lines") {
     return text.split("\n");
@@ -48,7 +48,7 @@ function read(kind: FieldSpec["kind"], text: string): Value {
   if (kind === "number" || kind === "decimal") {
     return text === "" ? null : Number(text);
   }
-  return (kind === "date" || kind === "time") && text === "" ? null : text;
+  return kind === "time" && text === "" ? null : text;
 }
 
 /** A value as the control holds it. A list has one line per item. */
@@ -87,6 +87,20 @@ export function Field({
           />
           {spec.label}
         </label>
+        {note}
+      </div>
+    );
+  }
+  if (spec.kind === "date") {
+    return (
+      <div className="min-w-0">
+        <DateField
+          testId={testId}
+          label={spec.label}
+          value={written(value)}
+          required={spec.required === true}
+          onChange={(day) => onChange(day || null)}
+        />
         {note}
       </div>
     );

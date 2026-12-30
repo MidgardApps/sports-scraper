@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import type { Api } from "../api/client.ts";
 import { AccountPage } from "./account/AccountPage.tsx";
 import { Agenda } from "./agenda/Agenda.tsx";
@@ -14,6 +14,7 @@ import { Footer } from "./layout/Footer.tsx";
 import { Header } from "./layout/Header.tsx";
 import { LinkPage } from "./invite/LinkPage.tsx";
 import { LoginGate } from "./LoginGate.tsx";
+import { AdminPage } from "./ops/AdminPage.tsx";
 import { OpsPage } from "./ops/OpsPage.tsx";
 import { NotFound } from "./NotFound.tsx";
 import { DeadlinesPage } from "./prazos/DeadlinesPage.tsx";
@@ -48,7 +49,12 @@ export function App({ api, baseUrl }: { api: Api; baseUrl: string }) {
               <Route path="/agenda" element={<Agenda api={api} baseUrl={baseUrl} />} />
               <Route path="/calendar" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
               <Route path="/prazos" element={<DeadlinesPage api={api} baseUrl={baseUrl} />} />
+              {/* The addresses of before 2.8.0, which mails and bookmarks can still hold. */}
+              <Route path="/ops/pessoas" element={<Navigate to="/admin" replace />} />
+              <Route path="/ops/acessos" element={<Navigate to="/admin/acessos" replace />} />
+              <Route path="/ops/modelos" element={<Navigate to="/admin/modelos" replace />} />
               <Route path="/ops/:tab?" element={<OpsPage api={api} />} />
+              <Route path="/admin/:tab?" element={<AdminPage api={api} />} />
               <Route path="/conta" element={<AccountPage api={api} />} />
               <Route path="/creditos" element={<CreditsPage />} />
               <Route path="/submit" element={<SubmitPage api={api} />} />

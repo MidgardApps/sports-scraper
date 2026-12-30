@@ -2,7 +2,7 @@
 # Local parity for the API, the web app, their images, and the Compose stack (CI-008). It uses the
 # same paths, excludes, and pinned scripts as CI. A job that cannot run here prints
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish web-lint web-build web-handoff web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder
+# ci-jobs: python-quality contract-version openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish web-lint web-build web-handoff web-scan web-publish compose-smoke required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env release-verify backup proxy-trust mutation node-quality browser schema-drift eol-python eol-node rescan-api rescan-web deviation-reminder sweep
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -242,6 +242,7 @@ skipped supply-chain "needs the code scanning upload of a tag run. Its licence g
 skipped release "needs contents: write on a tag"
 skipped release-digests "needs the published images and contents: write"
 skipped release-env "needs the published images and contents: write. The stores check below reads the digest variables of the file"
+skipped release-verify "needs the published release and the registry"
 skipped images "the same jobs run below as api-lint, web-lint, api-build, web-build, the scans, and compose-smoke"
 skipped required "an aggregate of GitHub job results"
 ran python-quality node-quality schema-drift
@@ -303,6 +304,7 @@ skipped eol-node "monthly: reads endoflife.date and writes issues"
 skipped rescan-api "weekly: scans the released image, which needs the registry and the code scanning upload"
 skipped rescan-web "weekly: scans the released image, which needs the registry and the code scanning upload"
 skipped deviation-reminder "weekly: writes issues"
+skipped sweep "monthly: lists the images of the registry"
 
 echo "==> every job of the workflows is run or named above"
 .cache/scaffold-venv/bin/python - "$RAN" "$SKIPPED" <<'PY'

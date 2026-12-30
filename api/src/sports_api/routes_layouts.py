@@ -14,9 +14,11 @@ layouts_router = APIRouter(
 )
 
 
-@layouts_router.post("/api/v1/results/layout", response_model=LayoutOut)
+@layouts_router.post("/api/v1/results/layout", response_model=LayoutOut, deprecated=True)
 def results_layout(body: LayoutIn, session: SessionDep, request: Request) -> LayoutOut:
     """Say which column of a list of results holds the name, the time, and the rank.
+
+    Deprecated since 2.8.0, and gone in version 2 of the API. Skadi asks its own model.
 
     Send titles and masked values only. A value with other letters than A and a, or other digits
     than 9, is refused.
